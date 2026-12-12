@@ -1,0 +1,13 @@
+# Roadmap — VictorLaunch
+
+Victorious Framework · 2026-12-12. One PR per item. Draft PRs only; merging publishes `debug-latest`, so merge only on the owner's word.
+
+| # | Item | Why | Done when |
+|---|---|---|---|
+| L1 | Robolectric tests for the exported surfaces | `:app` has 0 tests, and `BridgeService` and `FleetThemeProvider` are the parts other apps can reach. | Tests show an unknown package or wrong certificate is refused by both, and CI runs `:app:testDebugUnitTest`. |
+| L2 | Bridge check against a live controller | Bridge traffic is documented as unverified. | `node.status.get` round trip with droidcommand-AI recorded on a device, and `docs/external-node.md` updated. |
+| L3 | Hide / Lock toggles | Placeholder in the manual (Island section). | Toggles work and the placeholder line is gone. |
+| L4 | Move logic from `:app` to `:core` | Keeps logic testable. | Island and network command building live in `:core` with tests. |
+| L5 | Release-signed build | Only debug builds exist. | Signed release from CI secrets, only when the owner asks. |
+
+Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

@@ -1,0 +1,41 @@
+# Architecture — VictorLaunch
+
+Victorious Framework · written 2026-12-12 from the code at 4326053. Labels: [Certain] read in the code, [Likely] strong inference, [Guessing] assumption.
+
+## 1. Modules
+
+| Module | Sources | Tests | Role |
+|---|---|---|---|
+| `:app` | 79 | 0 | Activities, services, widgets, receivers, providers, Compose UI |
+| `:core` | 49 | 29 | Pure Kotlin: protocol, bridge, launcher model, URL tools, GitHub, backup, fleet manifest, network, Shizuku and mods commands |
+| `:shizuku-embed` | 3 | 0 | Embedded Shizuku client pieces |
+| `:mods-embed` | 1 | 0 | Mods catalog glue |
+
+[Certain] counts from `find` on `src/main` and `src/test`.
+
+## 2. `:app` packages
+
+`launcher/` (13: `HomeActivity`, workspace pages, dock, drawer, folders, widgets host, gestures) · `island/` (6: work profile, admin receiver, commands) · `github/` (6) · `fleet/` (5: dashboard, install and update from a local manifest) · `url/` (5) · `bridge/` (4) · `dev/` (4: wireless debugging, toggles, logcat) · `network/` (4) · `settings/` (4) · `theme/` (4: gallery, `FleetThemeProvider`) · `share/` (3) · `widgets/` (3) · `command/`, `device/`, `mods/`, `notify/`, `shizuku/` (2 each) · `help/`, `inspect/`, `lockdown/`, `prefs/`, `security/`, `status/` (1 each).
+
+## 3. Surfaces that reach outside the app
+
+[Certain] from `app/src/main/AndroidManifest.xml`:
+- `HomeActivity`: exported HOME launcher.
+- `bridge.BridgeService`: exported Messenger (`com.victorious.launch.action.BRIDGE`), the `EXTERNAL_NODE` link to droidcommand-AI. Authorizes by `Message.sendingUid`, package and signing certificate. Live traffic with a running controller is unverified (`docs/external-node.md`).
+- `theme.FleetThemeProvider`: exported with no read permission so differently signed fleet apps can query; `query` checks the calling package and certificate. Writes need `READ_FLEET_THEME` and insert, update and delete are not offered.
+- `island.IslandAdminReceiver`: device admin (`BIND_DEVICE_ADMIN`) for the work profile.
+- Shizuku `ShizukuProvider`, about ten exported app widgets, `GitHubWidgetConfigureActivity`.
+- Permissions of note: `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACKAGES`, `REQUEST_DELETE_PACKAGES`, `READ_PHONE_STATE`, location, biometrics, Termux `RUN_COMMAND`. `WRITE_SECURE_SETTINGS` is granted out of band (adb, Shizuku or root).
+- Outbound network: `api.github.com` (widgets), VirusTotal (own key, on tap), is.gd, redirect expansion.
+
+## 4. Release path
+
+[Certain] Every push to `main` builds a debug-signed APK and replaces the `debug-latest` pre-release. A second job packages the root module zip and checks its layout. There is no release-signed build.
+
+## 5. Known gaps
+
+1. **[Certain] `:app` has no unit tests.** Bridge auth, theme provider auth and the Island commands run only on devices.
+2. **[Certain] No Quickstep recents or Lawnchair preference overlay**; the full Lawnchair tree is not imported (`docs/LAWNCHAIR_REBASE.md`).
+3. **[Certain] Bridge traffic against a live controller is unverified** (`docs/external-node.md`).
+4. **[Certain]** `docs/MANUAL.md` line 473 marks Hide / Lock toggles as a placeholder.
+5. **[Likely]** Merging to `main` doubles as a public pre-release, so a broken merge ships at once.

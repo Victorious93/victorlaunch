@@ -24,7 +24,11 @@ import com.victorious.launch.core.launcher.GestureAction
 import com.victorious.launch.core.launcher.GestureBinding
 import com.victorious.launch.core.launcher.GestureMap
 import com.victorious.launch.core.launcher.HomeGesture
+import com.victorious.launch.audio.HeadsetButtonService
 import com.victorious.launch.launcher.LaunchableApp
+import androidx.compose.runtime.collectAsState
+import java.text.DateFormat
+import java.util.Date
 import com.victorious.launch.launcher.LockScreenAccessibilityService
 import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.theme.LocalFleetColors
@@ -85,13 +89,27 @@ fun GestureSettingsScreen(
             GestureMap.ASSIGNABLE.forEach { rowFor(it) }
             Text("Headset", color = colors.secondary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp))
             Text(
-                "Runs when a wired, USB or Bluetooth headset connects or disconnects. Notifications and Lock screen " +
+                "Connect and disconnect run when a wired, USB or Bluetooth headset connects or disconnects. Notifications and Lock screen " +
                     "work from any app; Launch app, Open app drawer and Open search run only when the home screen is " +
                     "in front, because Android blocks launchers from opening apps in the background.",
                 color = colors.muted,
                 fontSize = 12.sp,
             )
             GestureMap.HEADSET_TRIGGERS.forEach { rowFor(it) }
+            val buttonsOn by HeadsetButtonService.enabled.collectAsState()
+            val lastSeen by HeadsetButtonService.lastSeenMs.collectAsState()
+            Text(
+                "Button presses need the optional \"VictorLaunch headset buttons\" accessibility service (" +
+                    (if (buttonsOn) "on" else "off") + "). Wired and USB headsets only; Bluetooth buttons go " +
+                    "straight to your music app. Presses are not taken away from the music app, so a double press " +
+                    "may also skip a track. Last button press seen: " +
+                    (if (lastSeen == 0L) "none yet" else DateFormat.getTimeInstance().format(Date(lastSeen))) + ".",
+                color = colors.muted,
+                fontSize = 12.sp,
+            )
+            TextButton(
+                onClick = { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+            ) { Text("Open Accessibility settings", color = colors.secondary) }
         } else if (!pickingApp) {
             Text("${gesture.label} →", color = colors.secondary, modifier = Modifier.padding(top = 12.dp))
             val current = GestureMap.resolve(gesture, bindings).action

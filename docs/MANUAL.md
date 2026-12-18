@@ -252,6 +252,21 @@ notifications, Lock screen, Open app drawer or Open search.
 - [Likely] A Bluetooth headset reconnecting after the phone sleeps fires "connected" again.
 - [Guessing] Not tested on a phone yet.
 
+**Headset button presses.** The same section lists **double press**, **triple press** and
+**long press** of the headset button. They need the optional accessibility service
+**VictorLaunch headset buttons** (Settings → Accessibility; the section has a shortcut and
+shows whether it is on). That service only looks at the headset-button key and reads no screen
+content, but Android's consent screen still lists key filtering.
+
+- Wired and USB-C headsets only. Bluetooth buttons go to the media app through Android's media
+  session and never arrive as keys.
+- The press is not taken away from your music app, so play/pause still works, and a double
+  press may also skip a track in some players. Long press may also start your phone's assistant.
+- The section shows the time of the last button press the service saw, so you can check it on
+  your phone. [Guessing] Some phones hand the headset key straight to the media system before
+  accessibility services see it; if "Last button press seen" never changes, this feature can't
+  work on that phone.
+
 ### Dock
 
 - Up to five apps plus the drawer button.

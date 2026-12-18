@@ -79,7 +79,9 @@ import com.victorious.launch.settings.SettingsScreen
 import com.victorious.launch.core.launcher.GestureAction
 import com.victorious.launch.core.launcher.GestureBinding
 import com.victorious.launch.core.launcher.GestureMap
+import com.victorious.launch.audio.HeadsetButtonService
 import com.victorious.launch.audio.HeadsetWatcher
+import kotlinx.coroutines.flow.merge
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.victorious.launch.status.ControllerClient
@@ -153,9 +155,9 @@ fun HomeScreen(
         }
     }
 
-    // Headset connected / disconnected triggers (Settings, Home gestures, Headset section).
+    // Headset triggers: connect / disconnect and button presses (Settings, Home gestures, Headset section).
     LaunchedEffect(Unit) {
-        HeadsetWatcher.triggers.collect { trigger ->
+        merge(HeadsetWatcher.triggers, HeadsetButtonService.presses).collect { trigger ->
             val binding = GestureMap.resolve(trigger, settings.gestureBindings())
             if (binding.action == GestureAction.NOOP) return@collect
             val homeInFront =

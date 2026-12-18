@@ -70,7 +70,7 @@ fun GestureSettingsScreen(
 
         val gesture = editing
         if (gesture == null) {
-            GestureMap.ASSIGNABLE.forEach { g ->
+            val rowFor: @Composable (HomeGesture) -> Unit = { g ->
                 val b = GestureMap.resolve(g, bindings)
                 val label =
                     if (b.action == GestureAction.LAUNCH_APP) {
@@ -82,10 +82,20 @@ fun GestureSettingsScreen(
                     Text("${g.label}: $label", color = colors.primary)
                 }
             }
+            GestureMap.ASSIGNABLE.forEach { rowFor(it) }
+            Text("Headset", color = colors.secondary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp))
+            Text(
+                "Runs when a wired, USB or Bluetooth headset connects or disconnects. Notifications and Lock screen " +
+                    "work from any app; Launch app, Open app drawer and Open search run only when the home screen is " +
+                    "in front, because Android blocks launchers from opening apps in the background.",
+                color = colors.muted,
+                fontSize = 12.sp,
+            )
+            GestureMap.HEADSET_TRIGGERS.forEach { rowFor(it) }
         } else if (!pickingApp) {
             Text("${gesture.label} →", color = colors.secondary, modifier = Modifier.padding(top = 12.dp))
             val current = GestureMap.resolve(gesture, bindings).action
-            GestureMap.USER_ACTIONS.forEach { a ->
+            GestureMap.actionsFor(gesture).forEach { a ->
                 TextButton(
                     onClick = {
                         if (a == GestureAction.LAUNCH_APP) pickingApp = true else save(gesture, GestureBinding(a))

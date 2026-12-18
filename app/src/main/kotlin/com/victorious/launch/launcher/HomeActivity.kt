@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import com.victorious.launch.VictorLaunchApp
+import com.victorious.launch.audio.HeadsetWatcher
 import com.victorious.launch.island.IslandManager
 import com.victorious.launch.lockdown.BiometricGate
 import com.victorious.launch.prefs.AppSettings
@@ -31,6 +32,7 @@ class HomeActivity : FragmentActivity() {
         val iconPack = IconPackManager(packageManager)
         widgets = WidgetHostHolder(this)
         widgets.start()
+        HeadsetWatcher.start(this)
         LauncherIntents.consume(intent)
         setContent {
             var themeTick by remember { mutableIntStateOf(0) }
@@ -75,6 +77,7 @@ class HomeActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        HeadsetWatcher.stop()
         if (this::widgets.isInitialized) {
             widgets.stop()
         }

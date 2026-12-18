@@ -237,6 +237,21 @@ widget bind on a phone — nothing here was device-tested.
 ![Workspace](screenshots/05-workspace.png)
 *Placeholder: pinned icons on the wallpaper.*
 
+### Headset triggers
+
+Settings → **Home gestures** → **Headset** lists two triggers, **Headset connected** and
+**Headset disconnected**. Both do nothing until you pick an action: Launch app, Expand
+notifications, Lock screen, Open app drawer or Open search.
+
+- A trigger fires when a wired, USB-C or Bluetooth headset connects or disconnects, using
+  Android's audio device callback. No permission is needed.
+- Expand notifications and Lock screen run from any app. Launch app, Open app drawer and Open
+  search run only when the home screen is in front. [Likely] Android blocks a launcher from
+  opening apps while another app is in front.
+- A headset that is already connected when VictorLaunch starts does not count as "connected".
+- [Likely] A Bluetooth headset reconnecting after the phone sleeps fires "connected" again.
+- [Guessing] Not tested on a phone yet.
+
 ### Dock
 
 - Up to five apps plus the drawer button.

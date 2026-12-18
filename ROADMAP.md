@@ -10,4 +10,12 @@ Victorious Framework · 2026-12-12. One PR per item. Draft PRs only; merging pub
 | L4 | Move logic from `:app` to `:core` | Keeps logic testable. | Island and network command building live in `:core` with tests. |
 | L5 | Release-signed build | Only debug builds exist. | Signed release from CI secrets, only when the owner asks. |
 
+## Headset (2026-12-17)
+
+| # | Item | Done when |
+|---|---|---|
+| H1 | Headset connected / disconnected triggers | PR merged and checked on a phone with wired and Bluetooth headsets. |
+| H2 | Drawer voice search through the headset mic | PR merged and checked on a phone, including Bluetooth mic routing. |
+| H3 | Headset button double / triple / long press (opt-in accessibility) | PR merged, and "Last button press seen" confirmed on at least one phone. |
+
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

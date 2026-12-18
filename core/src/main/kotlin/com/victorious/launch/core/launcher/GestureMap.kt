@@ -18,6 +18,9 @@ enum class HomeGesture(val label: String) {
     TWO_FINGER_SWIPE_DOWN("Two-finger swipe down"),
     HEADSET_CONNECTED("Headset connected"),
     HEADSET_DISCONNECTED("Headset disconnected"),
+    HEADSET_DOUBLE_PRESS("Headset button: double press"),
+    HEADSET_TRIPLE_PRESS("Headset button: triple press"),
+    HEADSET_LONG_PRESS("Headset button: long press"),
 }
 
 enum class GestureAction(val label: String) {
@@ -65,7 +68,13 @@ object GestureMap {
 
     /** Headset events, shown in their own section of the gesture settings. */
     val HEADSET_TRIGGERS: List<HomeGesture> =
-        listOf(HomeGesture.HEADSET_CONNECTED, HomeGesture.HEADSET_DISCONNECTED)
+        listOf(
+            HomeGesture.HEADSET_CONNECTED,
+            HomeGesture.HEADSET_DISCONNECTED,
+            HomeGesture.HEADSET_DOUBLE_PRESS,
+            HomeGesture.HEADSET_TRIPLE_PRESS,
+            HomeGesture.HEADSET_LONG_PRESS,
+        )
 
     /**
      * Actions offered for headset triggers. A headset can connect while another app is in front,
@@ -108,6 +117,9 @@ object GestureMap {
             HomeGesture.TWO_FINGER_SWIPE_DOWN to GestureAction.EXPAND_NOTIFICATIONS,
             HomeGesture.HEADSET_CONNECTED to GestureAction.NOOP,
             HomeGesture.HEADSET_DISCONNECTED to GestureAction.NOOP,
+            HomeGesture.HEADSET_DOUBLE_PRESS to GestureAction.NOOP,
+            HomeGesture.HEADSET_TRIPLE_PRESS to GestureAction.NOOP,
+            HomeGesture.HEADSET_LONG_PRESS to GestureAction.NOOP,
         )
 
     fun action(gesture: HomeGesture, overrides: Map<HomeGesture, GestureAction> = emptyMap()): GestureAction =

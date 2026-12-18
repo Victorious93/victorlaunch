@@ -1,5 +1,21 @@
 package com.victorious.launch.launcher
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.content.ContextCompat
+import com.victorious.launch.audio.VoiceSearch
+import com.victorious.launch.audio.VoiceState
+import com.victorious.launch.core.launcher.VoiceQuery
+import com.victorious.launch.core.launcher.VoiceQueryParser
 import com.victorious.launch.core.url.UrlToolsActions
 
 import androidx.compose.foundation.layout.height
@@ -78,6 +94,54 @@ fun AllAppsDrawer(
         com.victorious.launch.command.CommandPaletteDialog(initial) { palette = null }
     }
     val paletteQuery = com.victorious.launch.core.command.CommandCodec.paletteQuery(query)
+    // Voice search: tap the mic, speak; "open X" opens the top match, "command X" fills the palette query.
+    val voice = remember { VoiceSearch(activity) }
+    val voiceState by voice.state
+    var askMic by remember { mutableStateOf(false) }
+    var openTopMatch by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { voice.cancel() } }
+    fun startVoice() {
+        voice.start { text ->
+            val q = VoiceQueryParser.parse(text) ?: return@start
+            query = VoiceQueryParser.searchText(q)
+            openTopMatch = q is VoiceQuery.Open
+        }
+    }
+    val micPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            if (ok) startVoice() else Toast.makeText(activity, "Microphone access was not allowed", Toast.LENGTH_SHORT).show()
+        }
+    fun onMicTap() {
+        if (voiceState is VoiceState.Listening) {
+            voice.cancel()
+        } else if (ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            startVoice()
+        } else {
+            askMic = true
+        }
+    }
+    if (askMic) {
+        AlertDialog(
+            onDismissRequest = { askMic = false },
+            title = { Text("Voice search") },
+            text = {
+                Text(
+                    "VictorLaunch listens only after you tap the mic, and stops when you finish speaking. It uses your " +
+                        "headset's microphone when one is connected. Your phone's speech recognizer (often Google) turns " +
+                        "speech into text and may send audio to its servers. VictorLaunch keeps no recordings. " +
+                        "\"Open\" plus an app name opens it; \"command\" plus a name looks it up in the command " +
+                        "palette, where you still tap and confirm.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askMic = false
+                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }) { Text("Allow microphone") }
+            },
+            dismissButton = { TextButton(onClick = { askMic = false }) { Text("Not now") } },
+        )
+    }
     LaunchedEffect(searchFocused) {
         if (searchFocused) {
             try {
@@ -116,6 +180,12 @@ fun AllAppsDrawer(
                 source.filter { "cat:" + it.category.name == section }
             }
         }
+    LaunchedEffect(openTopMatch, filtered) {
+        if (openTopMatch) {
+            openTopMatch = false
+            filtered.firstOrNull()?.let(onLaunch)
+        }
+    }
     fun saveTabs(next: List<DrawerTab>) {
         settings?.setDrawerTabs(next)
         rev++
@@ -131,6 +201,15 @@ fun AllAppsDrawer(
             modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(bottom = 8.dp),
             placeholder = { Text("Search apps (> for commands)", color = colors.muted) },
             singleLine = true,
+            trailingIcon = {
+                IconButton(onClick = { onMicTap() }) {
+                    Icon(
+                        Icons.Outlined.Mic,
+                        contentDescription = if (voiceState is VoiceState.Listening) "Stop voice search" else "Voice search",
+                        tint = if (voiceState is VoiceState.Listening) colors.secondary else colors.muted,
+                    )
+                }
+            },
             colors =
                 TextFieldDefaults.colors(
                     focusedTextColor = colors.onBackground,
@@ -140,6 +219,18 @@ fun AllAppsDrawer(
                     cursorColor = colors.primary,
                 ),
         )
+        when (val v = voiceState) {
+            is VoiceState.Listening ->
+                Text(
+                    "Listening on ${v.mic}: " + v.partial.ifBlank { "say \"open\" and an app, or what to search" },
+                    color = colors.secondary,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            is VoiceState.Error ->
+                Text(v.message, color = colors.muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
+            VoiceState.Idle -> Unit
+        }
         if (paletteQuery != null) {
             TextButton(onClick = { palette = paletteQuery }) {
                 Text(

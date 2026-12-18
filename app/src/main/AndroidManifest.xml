@@ -55,6 +55,10 @@
       Messenger. There is no telemetry endpoint.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Voice search in the drawer, only after a tap on the mic; never in the background. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Route voice search to a Bluetooth headset mic (SCO / communication device). -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- Command palette: run Termux scripts via RUN_COMMAND (user must also allow it in Termux + app permissions). -->
     <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
@@ -103,6 +107,10 @@
         </intent>
         <intent>
             <action android:name="com.victorious.mango.action.VPN_TOGGLE" />
+        </intent>
+        <!-- Speech recognizer services, so SpeechRecognizer can bind on Android 11+ -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 

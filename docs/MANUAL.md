@@ -312,6 +312,15 @@ Settings → **Fleet theme**.
 3. **Island** lists work-profile launchers (`LauncherApps` across `UserManager.userProfiles`).
 4. If “Lock Island tab” is on, the Island tab asks for biometrics first.
 
+5. Tap the **mic** in the search field to search by voice. The first time, a short note explains
+   the microphone use before Android asks. Say "open Spotify" to open the top match (locked apps
+   still ask for biometrics), "command logcat" to put `>logcat` in search so the command palette
+   offers it (nothing runs until you tap and confirm there), or anything else to search. Tap the
+   mic again to stop. It uses the headset mic when one is connected: Android 12+ through the
+   communication-device route, older Android through Bluetooth SCO; a wired headset mic is
+   already the default input. [Likely] The phone's speech recognizer (often Google) does the
+   recognition and may need a network connection. [Guessing] Not tested on a phone yet.
+
 ![App drawer](screenshots/07-drawer.png)
 *Placeholder: Personal / Island tabs.*
 

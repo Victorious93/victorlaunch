@@ -77,6 +77,11 @@ import com.victorious.launch.url.UrlToolsActivity
 import com.victorious.launch.settings.GestureSettingsScreen
 import com.victorious.launch.settings.SettingsScreen
 import com.victorious.launch.core.launcher.GestureAction
+import com.victorious.launch.core.launcher.GestureBinding
+import com.victorious.launch.core.launcher.GestureMap
+import com.victorious.launch.audio.HeadsetWatcher
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import com.victorious.launch.status.ControllerClient
 import com.victorious.launch.status.PullResult
 import com.victorious.launch.widgets.FleetWidgets
@@ -128,6 +133,37 @@ fun HomeScreen(
     val remotePanel by com.victorious.launch.bridge.BridgeEvents.panel.collectAsState()
     val launchOpen by LauncherIntents.open.collectAsState()
     val remoteLayoutRev by com.victorious.launch.bridge.BridgeEvents.layoutRev.collectAsState()
+
+    val runBinding: (GestureBinding) -> Unit = { binding ->
+        when (binding.action) {
+            GestureAction.OPEN_DRAWER -> {
+                searchFocused = false
+                overlay = Overlay.DRAWER
+            }
+            GestureAction.OPEN_SEARCH -> {
+                searchFocused = true
+                overlay = Overlay.DRAWER
+            }
+            GestureAction.EXPAND_NOTIFICATIONS -> GestureActions.expandNotifications(activity)
+            GestureAction.OPEN_FLEET_TRAY -> overlay = Overlay.FLEET
+            GestureAction.LAUNCH_APP ->
+                binding.packageName?.let { GestureActions.launchPackage(activity, catalog, it) }
+            GestureAction.LOCK_SCREEN -> GestureActions.lockScreen(activity)
+            else -> Unit
+        }
+    }
+
+    // Headset connected / disconnected triggers (Settings, Home gestures, Headset section).
+    LaunchedEffect(Unit) {
+        HeadsetWatcher.triggers.collect { trigger ->
+            val binding = GestureMap.resolve(trigger, settings.gestureBindings())
+            if (binding.action == GestureAction.NOOP) return@collect
+            val homeInFront =
+                (activity as? LifecycleOwner)?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true
+            if (GestureMap.needsHomeInFront(binding.action) && !homeInFront) return@collect
+            runBinding(binding)
+        }
+    }
     LaunchedEffect(remotePanel) {
         val target =
             when (remotePanel) {
@@ -258,24 +294,7 @@ fun HomeScreen(
                 tray = tray,
                 trayNote = trayNote,
                 onOpenFleet = { overlay = Overlay.FLEET },
-                onGesture = { binding ->
-                    when (binding.action) {
-                        GestureAction.OPEN_DRAWER -> {
-                            searchFocused = false
-                            overlay = Overlay.DRAWER
-                        }
-                        GestureAction.OPEN_SEARCH -> {
-                            searchFocused = true
-                            overlay = Overlay.DRAWER
-                        }
-                        GestureAction.EXPAND_NOTIFICATIONS -> GestureActions.expandNotifications(activity)
-                        GestureAction.OPEN_FLEET_TRAY -> overlay = Overlay.FLEET
-                        GestureAction.LAUNCH_APP ->
-                            binding.packageName?.let { GestureActions.launchPackage(activity, catalog, it) }
-                        GestureAction.LOCK_SCREEN -> GestureActions.lockScreen(activity)
-                        else -> Unit
-                    }
-                },
+                onGesture = runBinding,
             )
         }
         when (overlay) {

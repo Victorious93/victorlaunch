@@ -39,3 +39,7 @@ Victorious Framework · written 2026-12-12 from the code at 4326053. Labels: [Ce
 3. **[Certain] Bridge traffic against a live controller is unverified** (`docs/external-node.md`).
 4. **[Certain]** `docs/MANUAL.md` line 473 marks Hide / Lock toggles as a placeholder.
 5. **[Likely]** Merging to `main` doubles as a public pre-release, so a broken merge ships at once.
+
+## Headset (2026-12-17)
+
+[Certain] `audio/HeadsetWatcher` (app) registers an `AudioDeviceCallback` while `HomeActivity` exists, maps device types to `core/launcher/HeadsetPort` and emits `HEADSET_CONNECTED` / `HEADSET_DISCONNECTED` through the pure, unit-tested `HeadsetLogic`. The triggers are `HomeGesture` entries outside `GestureMap.ASSIGNABLE`, stored with the other bindings, and run through the same `runBinding` in `HomeScreen`; `GestureMap.needsHomeInFront` skips home-only actions when another app is in front.

@@ -16,6 +16,8 @@ enum class HomeGesture(val label: String) {
     DOUBLE_TAP("Double-tap"),
     TWO_FINGER_SWIPE_UP("Two-finger swipe up"),
     TWO_FINGER_SWIPE_DOWN("Two-finger swipe down"),
+    HEADSET_CONNECTED("Headset connected"),
+    HEADSET_DISCONNECTED("Headset disconnected"),
 }
 
 enum class GestureAction(val label: String) {
@@ -61,6 +63,38 @@ object GestureMap {
             GestureAction.LOCK_SCREEN,
         )
 
+    /** Headset events, shown in their own section of the gesture settings. */
+    val HEADSET_TRIGGERS: List<HomeGesture> =
+        listOf(HomeGesture.HEADSET_CONNECTED, HomeGesture.HEADSET_DISCONNECTED)
+
+    /**
+     * Actions offered for headset triggers. A headset can connect while another app is in front,
+     * so only actions that make sense from anywhere, plus drawer and search (home only), are offered.
+     */
+    val TRIGGER_ACTIONS: List<GestureAction> =
+        listOf(
+            GestureAction.NOOP,
+            GestureAction.LAUNCH_APP,
+            GestureAction.EXPAND_NOTIFICATIONS,
+            GestureAction.LOCK_SCREEN,
+            GestureAction.OPEN_DRAWER,
+            GestureAction.OPEN_SEARCH,
+        )
+
+    fun actionsFor(gesture: HomeGesture): List<GestureAction> =
+        if (gesture in HEADSET_TRIGGERS) TRIGGER_ACTIONS else USER_ACTIONS
+
+    /**
+     * True for actions that need the home screen in front: they are skipped when a headset
+     * trigger fires while another app is open. Android also blocks a launcher's background
+     * activity starts, so LAUNCH_APP counts here too.
+     */
+    fun needsHomeInFront(action: GestureAction): Boolean =
+        when (action) {
+            GestureAction.NOOP, GestureAction.EXPAND_NOTIFICATIONS, GestureAction.LOCK_SCREEN -> false
+            else -> true
+        }
+
     val DEFAULT: Map<HomeGesture, GestureAction> =
         mapOf(
             HomeGesture.SWIPE_UP to GestureAction.OPEN_DRAWER,
@@ -72,6 +106,8 @@ object GestureMap {
             HomeGesture.DOUBLE_TAP to GestureAction.NOOP,
             HomeGesture.TWO_FINGER_SWIPE_UP to GestureAction.NOOP,
             HomeGesture.TWO_FINGER_SWIPE_DOWN to GestureAction.EXPAND_NOTIFICATIONS,
+            HomeGesture.HEADSET_CONNECTED to GestureAction.NOOP,
+            HomeGesture.HEADSET_DISCONNECTED to GestureAction.NOOP,
         )
 
     fun action(gesture: HomeGesture, overrides: Map<HomeGesture, GestureAction> = emptyMap()): GestureAction =

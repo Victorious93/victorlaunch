@@ -52,6 +52,7 @@ step-by-step version.
 | **Theme gallery** | One-tap palettes, including Neon ring (charcoal `#0B0F1A`, cyan, magenta), plus icon-pack previews. Published to fleet apps through a read-only provider. |
 | **Notification badges** | Opt-in icon dots and long-press previews via a notification listener. Content stays in memory only. Off until you enable it and grant notification access. |
 | **URL tools** | Offline safety check, optional VirusTotal scan (your own key, only on tap), redirect expand, is.gd shorten, tracking-parameter cleaner, QR code. Also a share / Open-with target. |
+| **Headset triggers** | Settings → Home gestures → Headset: pick an action for "headset connected" and "headset disconnected" (wired, USB-C or Bluetooth). Off until you choose one; app launches run only while the home screen is in front. |
 | **Mesh / Router VPN toggles** | Mesh VPN on/off (Victorious Mesh) and Router VPN on/off (VictorMango) in fleet long-press and the dashboard tiles. Shown only when the target app's published shortcut or intent resolves at runtime; never a silent toggle and not a bridge op. |
 
 Also included: the Island work profile, gesture actions, a drawer with fuzzy search and

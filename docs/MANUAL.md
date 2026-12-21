@@ -220,6 +220,13 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 - Tap the widget button to bind a system `AppWidget` (Android may ask
   for bind permission). [Likely] some providers need a configure
   activity that can fail.
+- Every widget has a **⋮** button in its top-right corner. **Make a stack: add a widget** opens the
+  widget picker and puts the widget you pick in the same spot, Smart Launcher style. Swipe up or down
+  inside a stack to move between its widgets; dots on the right show which one is showing. The same
+  menu removes the widget showing or the whole stack (up to 8 widgets per stack). A stack is saved
+  as one widget slot, so backups and older builds still read it. [Certain] stack add, remove and
+  order are unit-tested. [Guessing] Swiping inside a widget that scrolls itself (a long list widget)
+  may fight with the stack swipe; not tested on a phone yet.
 - Settings → **Fleet theme** is the source of truth for light / dark /
   neon fleet / Material You. VictorLaunch publishes it to other fleet
   apps (read-only ContentProvider + change broadcast, package+cert

@@ -407,6 +407,54 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_SEARCH_CONTACTS, enabled).apply()
     }
 
+    /** App shortcuts in drawer search. On by default; needs VictorLaunch to be the default home app. */
+    fun isSearchShortcutsEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_SHORTCUTS, true)
+
+    fun setSearchShortcutsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SEARCH_SHORTCUTS, enabled).apply()
+    }
+
+    /** Rank search results by what you open. On by default; counts stay on the phone and are never exported. */
+    fun isRankByUseEnabled(): Boolean = prefs.getBoolean(KEY_RANK_BY_USE, true)
+
+    fun setRankByUseEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_RANK_BY_USE, enabled).apply()
+        if (!enabled) clearUsage()
+    }
+
+    @Synchronized
+    fun recordUse(key: String) {
+        if (!isRankByUseEnabled()) return
+        val next = com.victorious.launch.core.search.UsageRank.record(usage(), key, System.currentTimeMillis())
+        prefs.edit().putString(KEY_USAGE, com.victorious.launch.core.search.UsageRank.encode(next)).apply()
+    }
+
+    /** Search-score points for [key]; 0 when ranking by use is off. */
+    fun usageBoost(key: String): Int =
+        if (!isRankByUseEnabled()) 0 else com.victorious.launch.core.search.UsageRank.boost(usage(), key, System.currentTimeMillis())
+
+    /** Reads the scores once and returns a lookup, for ranking a whole result list. */
+    fun usageBooster(): (String) -> Int {
+        if (!isRankByUseEnabled()) return { 0 }
+        val snapshot = usage()
+        val now = System.currentTimeMillis()
+        return { key -> com.victorious.launch.core.search.UsageRank.boost(snapshot, key, now) }
+    }
+
+    fun clearUsage() {
+        prefs.edit().remove(KEY_USAGE).apply()
+    }
+
+    private fun usage(): Map<String, com.victorious.launch.core.search.UsageScore> =
+        com.victorious.launch.core.search.UsageRank.decode(prefs.getString(KEY_USAGE, null))
+
+    /** System settings pages in drawer search. On by default; needs no permission. */
+    fun isSearchSettingsEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_SETTINGS, true)
+
+    fun setSearchSettingsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SEARCH_SETTINGS, enabled).apply()
+    }
+
     /** Your own named links for drawer search. */
     fun customShortcuts(): List<com.victorious.launch.core.search.CustomShortcut> =
         com.victorious.launch.core.search.CustomShortcuts.decode(prefs.getString(KEY_CUSTOM_SHORTCUTS, null))
@@ -476,6 +524,10 @@ class AppSettings(context: Context) {
         private const val KEY_THEME_UPDATED = "fleet_theme_updated_at"
         private const val KEY_FLEET_MANIFEST = "fleet_manifest_json"
         private const val KEY_NOTIF_BADGES = "notification_badges_enabled"
+        private const val KEY_SEARCH_SHORTCUTS = "search_shortcuts_enabled"
+        private const val KEY_RANK_BY_USE = "search_rank_by_use"
+        private const val KEY_USAGE = "search_usage_scores"
+        private const val KEY_SEARCH_SETTINGS = "search_settings_enabled"
         private const val KEY_DOCK_WIDGET = "dock_widget_id"
         private const val KEY_ICON_OVERRIDES = "icon_overrides"
         private const val KEY_SEARCH_CALC = "search_calculator_enabled"

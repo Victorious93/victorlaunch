@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Dock
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -88,12 +89,25 @@ fun AppCell(
     val innerDp = ((if (compact) 40 else 48) * iconScalePct + 50) / 100
     val colors = LocalFleetColors.current
     val badge = LocalNotificationBadges.current[app.packageName]
+    val override = LocalIconOverrides.current[app.packageName]
+    val label = override?.label ?: app.label
     val image =
-        remember(app.component, iconPackPackage, iconStyle, colors.primary) {
-            val packed = iconPack.loadComponentIcon(iconPackPackage, app.component)
-            val raw = packed ?: catalog.loadIcon(app)
-            raw?.toThemedImageBitmap(iconStyle, colors.primary.toArgb())
+        remember(app.component, iconPackPackage, iconStyle, colors.primary, override) {
+            // A per-app icon the user picked is shown as drawn, without the global tint.
+            val picked =
+                if (override?.hasIcon == true) iconPack.loadDrawable(override.packPackage!!, override.drawable!!) else null
+            if (picked != null) {
+                picked.toThemedImageBitmap(FleetIconStyle.SYSTEM, colors.primary.toArgb())
+            } else {
+                val packed = iconPack.loadComponentIcon(iconPackPackage, app.component)
+                val raw = packed ?: catalog.loadIcon(app)
+                raw?.toThemedImageBitmap(iconStyle, colors.primary.toArgb())
+            }
         }
+    var editIcon by remember { mutableStateOf(false) }
+    if (editIcon) {
+        IconEditDialog(app = app, current = override, iconPack = iconPack, onDismiss = { editIcon = false })
+    }
     var menu by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -142,12 +156,12 @@ fun AppCell(
                 if (image != null) {
                     Image(
                         bitmap = image,
-                        contentDescription = app.label,
+                        contentDescription = label,
                         modifier = Modifier.size(innerDp.dp).clip(CircleShape),
                         contentScale = ContentScale.Crop,
                     )
                 } else {
-                    Text(app.label.take(1), color = colors.onBackground, fontWeight = FontWeight.Bold)
+                    Text(label.take(1), color = colors.onBackground, fontWeight = FontWeight.Bold)
                 }
             }
             val countLabel = badge?.let { NotificationBadges.badgeLabel(it.count) }.orEmpty()
@@ -166,7 +180,7 @@ fun AppCell(
         if (showLabel) {
             Spacer(Modifier.height(4.dp))
             Text(
-                app.label,
+                label,
                 color = colors.onBackground,
                 fontSize = labelSp.sp,
                 maxLines = 1,
@@ -208,6 +222,7 @@ fun AppCell(
             MenuItem("Split screen", Icons.Filled.VerticalSplit, close) { AppActions.openSplit(context, app) }
             extraMenu.forEach { (label, action) -> MenuItem(label, Icons.Filled.MoreHoriz, close) { action() } }
             HorizontalDivider()
+            MenuItem("Edit icon and label", Icons.Filled.Edit, close) { editIcon = true }
             MenuItem("App info", Icons.Filled.Info, close) { AppActions.appInfo(context, app) }
             MenuItem("Inspect / extract APK", Icons.Filled.Search, close) { inspect = true }
             MenuItem("Open in store", Icons.Filled.Shop, close) { AppActions.openInPlayStore(context, app) }

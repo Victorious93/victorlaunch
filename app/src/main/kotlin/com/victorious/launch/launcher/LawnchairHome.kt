@@ -105,17 +105,24 @@ fun LawnchairWorkspace(
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { pages })
     val scope = rememberCoroutineScope()
     var picker by remember { mutableStateOf(false) }
+    var swipeRev by remember { mutableIntStateOf(0) }
+    val iconSwipes = remember(swipeRev, layoutRev) { settings.iconSwipes() }
+    var swipeEditFor by remember { mutableStateOf<LaunchableApp?>(null) }
+    // itemId of the widget slot the next picked widget joins, or null for a new slot.
+    var stackTarget by remember { mutableStateOf<String?>(null) }
+    var pendingStackTarget by remember { mutableStateOf<String?>(null) }
     var openFolder by remember { mutableStateOf<WorkspaceItem?>(null) }
     var pendingWidgetId by remember { mutableIntStateOf(AppWidgetManager.INVALID_APPWIDGET_ID) }
     val bindWidget =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val id = pendingWidgetId
             if (result.resultCode == android.app.Activity.RESULT_OK && id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                placeWidget(settings, id)
+                placeWidget(settings, id, pendingStackTarget)
             } else if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 widgets.deleteId(id)
             }
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+            pendingStackTarget = null
         }
 
     Box(
@@ -214,6 +221,11 @@ fun LawnchairWorkspace(
                     return@HorizontalPager
                 }
                 val workspacePage = page - 1
+                Column(Modifier.fillMaxSize()) {
+                if (workspacePage == 0) {
+                    com.victorious.launch.glance.GlanceStrip(settings, layoutRev)
+                }
+                Box(Modifier.weight(1f)) {
                 WorkspacePage(
                     page = workspacePage,
                     columns = columns,
@@ -228,13 +240,35 @@ fun LawnchairWorkspace(
                     widgets = widgets,
                     onLaunch = onLaunch,
                     onOpenFolder = { openFolder = it },
+                    iconSwipes = iconSwipes,
+                    onIconSwipe = { b ->
+                        when (b.action) {
+                            GestureAction.LAUNCH_APP ->
+                                b.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.let(onLaunch) ?: onGesture(b) }
+                            else -> onGesture(b)
+                        }
+                    },
+                    onEditIconSwipe = { swipeEditFor = it },
                     onRemove = { item ->
                         if (item.kind == WorkspaceItem.KIND_WIDGET) {
-                            item.widgetId?.let { widgets.deleteId(it) }
+                            com.victorious.launch.core.launcher.WidgetStacks.ids(item).forEach { widgets.deleteId(it) }
                         }
                         settings.setWorkspace(WorkspacePages.removeItem(items, item.itemId()))
                     },
+                    onAddToStack = { item ->
+                        stackTarget = item.itemId()
+                        picker = true
+                    },
+                    onRemoveWidget = { item, widgetId ->
+                        val (next, found) = com.victorious.launch.core.launcher.WidgetStacks.remove(items, item.itemId(), widgetId)
+                        if (found) {
+                            widgets.deleteId(widgetId)
+                            settings.setWorkspace(next)
+                        }
+                    },
                 )
+                }
+                }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -261,9 +295,15 @@ fun LawnchairWorkspace(
         if (picker) {
             WidgetPicker(
                 widgets = widgets,
-                onClose = { picker = false },
+                onClose = {
+                    picker = false
+                    stackTarget = null
+                },
                 onPick = { info ->
                     picker = false
+                    val target = stackTarget
+                    stackTarget = null
+                    pendingStackTarget = target
                     val id = widgets.allocateId()
                     val allowed = widgets.manager.bindAppWidgetIdIfAllowed(id, info.provider)
                     if (allowed) {
@@ -277,7 +317,8 @@ fun LawnchairWorkspace(
                                 },
                             )
                         } else {
-                            placeWidget(settings, id)
+                            placeWidget(settings, id, target)
+                            pendingStackTarget = null
                         }
                     } else {
                         pendingWidgetId = id
@@ -288,6 +329,19 @@ fun LawnchairWorkspace(
                             },
                         )
                     }
+                },
+            )
+        }
+        swipeEditFor?.let { target ->
+            IconSwipeDialog(
+                target = target,
+                current = iconSwipes[target.packageName],
+                apps = apps,
+                onDismiss = { swipeEditFor = null },
+                onSave = { binding ->
+                    settings.setIconSwipe(target.packageName, binding)
+                    swipeRev++
+                    swipeEditFor = null
                 },
             )
         }
@@ -323,6 +377,11 @@ private fun WorkspacePage(
     onLaunch: (LaunchableApp) -> Unit,
     onOpenFolder: (WorkspaceItem) -> Unit,
     onRemove: (WorkspaceItem) -> Unit,
+    iconSwipes: Map<String, GestureBinding> = emptyMap(),
+    onIconSwipe: (GestureBinding) -> Unit = {},
+    onEditIconSwipe: (LaunchableApp) -> Unit = {},
+    onAddToStack: (WorkspaceItem) -> Unit = {},
+    onRemoveWidget: (WorkspaceItem, Int) -> Unit = { _, _ -> },
 ) {
     if (items.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -357,16 +416,13 @@ private fun WorkspacePage(
         ) { item ->
             when (item.kind) {
                 WorkspaceItem.KIND_WIDGET -> {
-                    val id = item.widgetId
-                    if (id != null) {
-                        val info = widgets.manager.getAppWidgetInfo(id)
-                        if (info != null) {
-                            AndroidView(
-                                factory = { ctx -> widgets.host.createView(ctx, id, info) },
-                                modifier = Modifier.fillMaxWidth().height((item.spanY.coerceIn(1, 4) * 80).dp),
-                            )
-                        }
-                    }
+                    WidgetSlot(
+                        item = item,
+                        widgets = widgets,
+                        onAddToStack = onAddToStack,
+                        onRemoveWidget = onRemoveWidget,
+                        onRemoveSlot = onRemove,
+                    )
                 }
                 WorkspaceItem.KIND_FOLDER -> {
                     Box(Modifier.height(rowH), contentAlignment = Alignment.Center) {
@@ -389,6 +445,13 @@ private fun WorkspacePage(
                                 iconScalePct = look.iconScalePct,
                                 showLabel = look.showLabels,
                                 labelSp = look.labelSizeSp,
+                                extraMenu =
+                                    listOf(
+                                        (if (iconSwipes[app.packageName] != null) "Swipe-up action: change…" else "Swipe-up action…") to {
+                                            onEditIconSwipe(app)
+                                        },
+                                    ),
+                                onSwipeUp = iconSwipes[app.packageName]?.let { b -> { onIconSwipe(b) } },
                             )
                         }
                     }
@@ -604,8 +667,15 @@ fun createFolderFromApp(settings: AppSettings, app: LaunchableApp) {
     )
 }
 
-private fun placeWidget(settings: AppSettings, widgetId: Int) {
+private fun placeWidget(settings: AppSettings, widgetId: Int, stackTarget: String? = null) {
     val workspace = settings.launcherPreferences().workspace
+    if (stackTarget != null) {
+        val target = workspace.firstOrNull { it.itemId() == stackTarget }
+        if (target != null && com.victorious.launch.core.launcher.WidgetStacks.canAdd(target)) {
+            settings.setWorkspace(com.victorious.launch.core.launcher.WidgetStacks.add(workspace, stackTarget, widgetId))
+            return
+        }
+    }
     val (page, x, y) = WorkspacePages.nextEmptySlot(workspace, settings.launcherPreferences().gridColumns, settings.homeLayout().homeRows)
     settings.setWorkspace(
         workspace +

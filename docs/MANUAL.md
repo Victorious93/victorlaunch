@@ -399,6 +399,33 @@ Settings → **Fleet theme**.
    to a backup or `config.export`. Turn the switch off, or revoke Contacts in App info, to stop.
    [Certain] matching and ranking are unit-tested. [Guessing] Not tested on a phone yet.
 
+8. **App shortcuts.** Search also finds the shortcuts apps publish for the launcher, the same ones
+   you see when you long-press an app: a Spotify playlist, a Slack channel, a Maps destination,
+   "New incognito tab". Type two or more letters of the shortcut or its app (`liked`, `spotify`) and
+   tap a row to jump straight there. Shortcuts are read each time the drawer opens, only from apps
+   shown in it, and only while VictorLaunch is the default home app (Android gives shortcuts to
+   that app alone). Settings → **Search** → **App shortcuts** turns it off. Borrowed from Sesame.
+   [Certain] matching is unit-tested. [Guessing] Not tested on a phone yet.
+9. **Rank by what you open.** Among apps that match equally well, the ones you open most come
+   first, Sesame style. Each launch adds to an app's count and counts halve every two weeks, so old
+   habits fade. A strong habit never lifts a weak match above a much better one. Counts stay on
+   this phone, are never in `config.export`, and are cleared when you turn off Settings → **Search**
+   → **Rank by what you open**. [Certain] the scoring is unit-tested. [Guessing] Not tested on a
+   phone yet.
+10. **Phone settings.** Type two or more letters of a settings page or a word for it, such as
+   `wifi`, `bluetooth`, `hotspot`, `dnd`, `night light`, `storage` or `dev`, and up to three
+   **Settings: …** rows offer that screen of your phone's Settings app. Rows for screens your phone
+   doesn't have are hidden. Nothing changes until you tap. Settings → **Search** → **Phone settings
+   pages** turns it off. Borrowed from Sesame. [Certain] the word list and matching are
+   unit-tested. [Guessing] Not tested on a phone yet.
+11. **Your own shortcuts.** Settings → **Search** → **Your shortcuts** saves a name and a link
+   (`https://`, `http://`, `mailto:`, `tel:`, `sms:`, `geo:` or `market://`). Typing the name in
+   the drawer shows a **↗** row that opens the link. A link with `%s` takes the words after the name:
+   `yt` with `https://m.youtube.com/results?search_query=%s` turns `yt cats` into a YouTube search.
+   Links that could start hidden app parts or read files (`intent:`, `file:`, `content:`) are
+   refused. Borrowed from Sesame. [Certain] checks and matching are unit-tested. [Guessing] Not
+   tested on a phone yet.
+
 ![App drawer](screenshots/07-drawer.png)
 *Placeholder: Personal / Island tabs.*
 

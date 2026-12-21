@@ -53,6 +53,8 @@ step-by-step version.
 | **Notification badges** | Opt-in icon dots and long-press previews via a notification listener. Content stays in memory only. Off until you enable it and grant notification access. |
 | **URL tools** | Offline safety check, optional VirusTotal scan (your own key, only on tap), redirect expand, is.gd shorten, tracking-parameter cleaner, QR code. Also a share / Open-with target. |
 | **Smarter search** | Drawer search also does math (`2*(3+4)`, `sqrt(81)`) and unit conversion (`5 km to mi`, `70 f to c`) on the phone, plus a "Search the web" row that opens your words on DuckDuckGo, Brave, Startpage, Google, Bing, Ecosia, Kagi, Wikipedia, the phone's search app or a custom engine, only when tapped. Settings → Search. |
+| **Icon shapes** | Circle, squircle, rounded square, square or teardrop for every app icon, Nova style. |
+| **Swipe-to-open folders** | A home folder can act like its first app: tap opens the app, swipe up opens the folder, Nova style. |
 | **Page scroll effects** | Slide, cube, fade or zoom between home pages, Nova style. |
 | **Dock widgets and style** | Long-press the dock to put a widget above its icons. Dock & icons sets the dock background on or off, its corner radius and opacity, and dock labels. |
 | **Per-app icons and labels** | Long-press an app → Edit icon and label: rename it, or pick its icon from any installed icon pack, searchable by name. Applies on home, dock, drawer and folders; Reset undoes it. |
@@ -60,6 +62,10 @@ step-by-step version.
 | **Widget stacks** | Several widgets in one home-screen spot; swipe up or down to move between them. Each widget's ⋮ menu makes a stack, adds to it, or removes a widget or the whole stack. |
 | **At a Glance** | A strip on the first home page with the date, next alarm, next calendar event (opt-in, needs Calendar) and charging or low battery. Tap a line to open the matching app. Settings → At a Glance. |
 | **Contacts in search** | Optional, off by default. Drawer search lists up to three matching contacts by name or number, with Call and Text buttons that open the dialer or messaging app with the number filled in. Needs Contacts permission, asked after an explanation; nothing is stored. |
+| **App shortcuts in search** | Drawer search finds the shortcuts apps publish (a Spotify playlist, a Slack channel, a Maps destination) and opens them with one tap, Sesame style. Needs VictorLaunch as the default home app. |
+| **Rank by what you open** | Drawer search puts the apps you open most first among equal matches; counts fade over weeks and stay on the phone. |
+| **Settings in search** | Typing wifi, bluetooth, hotspot, dnd or dev offers that page of the phone's Settings app, Sesame style. |
+| **Your own shortcuts** | Name a link (with an optional `%s`) and open it from drawer search, like `yt cats`, Sesame style. |
 | **Voice search** | Mic button in drawer search. "Open X" opens the top match, "command X" fills the command palette (you still tap and confirm), anything else searches. Uses the headset mic when one is connected. Optional mic permission, asked after an explanation; listens only after a tap. |
 | **Headset triggers** | Settings → Home gestures → Headset: pick an action for "headset connected" and "headset disconnected" (wired, USB-C or Bluetooth). Off until you choose one; app launches run only while the home screen is in front. Double, triple and long presses of a wired or USB headset button can run actions too, through the opt-in "VictorLaunch headset buttons" accessibility service. |
 | **Mesh / Router VPN toggles** | Mesh VPN on/off (Victorious Mesh) and Router VPN on/off (VictorMango) in fleet long-press and the dashboard tiles. Shown only when the target app's published shortcut or intent resolves at runtime; never a silent toggle and not a bridge op. |

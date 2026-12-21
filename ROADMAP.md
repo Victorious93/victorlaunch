@@ -32,4 +32,16 @@ Borrowed from Lawnchair, Kvaesitso, Smart Launcher 6, Nova and Niagara. One draf
 | R6 | Per-app icon from any installed pack | Nova | PR merged and tried on a phone. |
 | R7 | Dock widgets, dock background and corner radius | Lawnchair 15 | PR merged and tried on a phone. |
 
+Second round, from Sesame and Nova (merged 2026-12-21 as #60 to #66; none tried on a phone yet):
+
+| # | Item | Seen in | Done when |
+|---|---|---|---|
+| R8 | App shortcuts in drawer search | Sesame | Tried on a phone. |
+| R9 | Rank search by what you open (apps and shortcuts) | Sesame | Tried on a phone. |
+| R10 | Phone settings pages in search | Sesame | Tried on a phone. |
+| R11 | Your own named shortcuts, with `%s` search links | Sesame | Tried on a phone. |
+| R12 | Icon shapes | Nova | Tried on a phone. |
+| R13 | Swipe-to-open folders | Nova | Tried on a phone. |
+| R14 | Page scroll effects (slide, cube, fade, zoom) | Nova | Tried on a phone; cube direction tuned. |
+
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

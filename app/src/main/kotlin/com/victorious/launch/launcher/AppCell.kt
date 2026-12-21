@@ -90,6 +90,7 @@ fun AppCell(
     val colors = LocalFleetColors.current
     val badge = LocalNotificationBadges.current[app.packageName]
     val override = LocalIconOverrides.current[app.packageName]
+    val iconShape = LocalIconShape.current
     val label = override?.label ?: app.label
     val image =
         remember(app.component, iconPackPackage, iconStyle, colors.primary, override) {
@@ -149,7 +150,7 @@ fun AppCell(
             Box(
                 Modifier
                     .size(outerDp.dp)
-                    .clip(CircleShape)
+                    .clip(iconShape)
                     .background(Brush.linearGradient(listOf(colors.primary.copy(alpha = 0.35f), colors.secondary.copy(alpha = 0.35f)))),
                 contentAlignment = Alignment.Center,
             ) {
@@ -157,7 +158,7 @@ fun AppCell(
                     Image(
                         bitmap = image,
                         contentDescription = label,
-                        modifier = Modifier.size(innerDp.dp).clip(CircleShape),
+                        modifier = Modifier.size(innerDp.dp).clip(iconShape),
                         contentScale = ContentScale.Crop,
                     )
                 } else {
@@ -253,7 +254,7 @@ private fun MenuItem(label: String, icon: ImageVector, close: () -> Unit, danger
  * before the click handler and the home screen's own swipe-up; it consumes only once the drag is a
  * clear upward swipe, so taps, long-presses and sideways page swipes are left alone.
  */
-private fun Modifier.iconSwipeUp(onSwipeUp: () -> Unit): Modifier =
+internal fun Modifier.iconSwipeUp(onSwipeUp: () -> Unit): Modifier =
     pointerInput(onSwipeUp) {
         val threshold = 36.dp.toPx()
         awaitEachGesture {

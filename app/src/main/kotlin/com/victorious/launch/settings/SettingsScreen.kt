@@ -94,6 +94,7 @@ fun SettingsScreen(
         }
     var searchCalc by remember { mutableStateOf(settings.isSearchCalculatorEnabled()) }
     var searchWeb by remember { mutableStateOf(settings.isSearchWebFallbackEnabled()) }
+    var searchSettingsPages by remember { mutableStateOf(settings.isSearchSettingsEnabled()) }
     var searchEngine by remember { mutableStateOf(settings.webSearchEngine()) }
     var customTemplate by remember { mutableStateOf(settings.customSearchTemplate().orEmpty()) }
     var searchContacts by remember { mutableStateOf(settings.isSearchContactsEnabled()) }
@@ -542,6 +543,10 @@ fun SettingsScreen(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 Text("Calculator and unit converter", color = Cyan, modifier = Modifier.weight(1f))
                 Switch(checked = searchCalc, onCheckedChange = { searchCalc = it; settings.setSearchCalculatorEnabled(it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Phone settings pages (wifi, dnd, dev)", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = searchSettingsPages, onCheckedChange = { searchSettingsPages = it; settings.setSearchSettingsEnabled(it) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Search the web row", color = Cyan, modifier = Modifier.weight(1f))

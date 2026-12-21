@@ -407,6 +407,13 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_SEARCH_CONTACTS, enabled).apply()
     }
 
+    /** System settings pages in drawer search. On by default; needs no permission. */
+    fun isSearchSettingsEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_SETTINGS, true)
+
+    fun setSearchSettingsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SEARCH_SETTINGS, enabled).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -468,6 +475,7 @@ class AppSettings(context: Context) {
         private const val KEY_THEME_UPDATED = "fleet_theme_updated_at"
         private const val KEY_FLEET_MANIFEST = "fleet_manifest_json"
         private const val KEY_NOTIF_BADGES = "notification_badges_enabled"
+        private const val KEY_SEARCH_SETTINGS = "search_settings_enabled"
         private const val KEY_DOCK_WIDGET = "dock_widget_id"
         private const val KEY_ICON_OVERRIDES = "icon_overrides"
         private const val KEY_SEARCH_CALC = "search_calculator_enabled"

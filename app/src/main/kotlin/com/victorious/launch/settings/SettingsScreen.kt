@@ -83,6 +83,10 @@ fun SettingsScreen(
     var islandLocked by remember { mutableStateOf(settings.launcherPreferences().islandTabLocked) }
     var note by remember { mutableStateOf<String?>(null) }
     var notifBadges by remember { mutableStateOf(settings.isNotificationBadgesEnabled()) }
+    var searchCalc by remember { mutableStateOf(settings.isSearchCalculatorEnabled()) }
+    var searchWeb by remember { mutableStateOf(settings.isSearchWebFallbackEnabled()) }
+    var searchEngine by remember { mutableStateOf(settings.webSearchEngine()) }
+    var customTemplate by remember { mutableStateOf(settings.customSearchTemplate().orEmpty()) }
     var listenerGranted by remember { mutableStateOf(NotificationBadgeStore.isListenerGranted(activity)) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, activity) {
@@ -483,6 +487,46 @@ fun SettingsScreen(
                 },
                 modifier = Modifier.padding(top = 8.dp),
             ) { Text("Grant usage access to VictorLaunch (Shizuku)") }
+        }
+        Section("Search") {
+            Text(
+                "Drawer search can also do math (\"2*(3+4)\", \"sqrt(81)\") and convert units (\"5 km to mi\", \"70 f to c\"). Both run on the phone. The \"Search the web\" row sends your words to the engine below only when you tap it.",
+                color = Muted,
+                fontSize = 13.sp,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Text("Calculator and unit converter", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = searchCalc, onCheckedChange = { searchCalc = it; settings.setSearchCalculatorEnabled(it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Search the web row", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = searchWeb, onCheckedChange = { searchWeb = it; settings.setSearchWebFallbackEnabled(it) })
+            }
+            Text("Web search engine", color = Cyan, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            com.victorious.launch.core.search.WebSearchEngine.entries.forEach { e ->
+                ThemeChoice(e.title, searchEngine == e) {
+                    searchEngine = e
+                    settings.setWebSearchEngine(e)
+                }
+            }
+            if (searchEngine == com.victorious.launch.core.search.WebSearchEngine.CUSTOM) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = customTemplate,
+                    onValueChange = {
+                        customTemplate = it
+                        settings.setCustomSearchTemplate(it)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text("https:// address with %s for your words") },
+                )
+                val ok = com.victorious.launch.core.search.WebSearch.isValidTemplate(customTemplate)
+                Text(
+                    if (ok) "Looks good." else "Needs https://, a host name, and one %s. Until then the phone's search app is used.",
+                    color = if (ok) Cyan else Muted,
+                    fontSize = 12.sp,
+                )
+            }
         }
         Section("Notification badges") {
             Text(

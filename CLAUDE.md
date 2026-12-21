@@ -9,7 +9,7 @@ A Launcher3-style home-screen launcher in Kotlin and Compose (`com.victorious.la
 ## Build and test
 
 ```bash
-./gradlew :core:test        # the only unit tests (29 files)
+./gradlew :core:test        # the only unit tests
 ./gradlew assembleDebug     # needs the debug keystore, see below
 ```
 

@@ -334,6 +334,33 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_NOTIF_BADGES, enabled).apply()
     }
 
+    /** Calculator and unit converter rows in drawer search. On by default; fully offline. */
+    fun isSearchCalculatorEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_CALC, true)
+
+    fun setSearchCalculatorEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SEARCH_CALC, enabled).apply()
+    }
+
+    /** "Search the web" row in drawer search. Nothing is sent until the row is tapped. */
+    fun isSearchWebFallbackEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_WEB, true)
+
+    fun setSearchWebFallbackEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SEARCH_WEB, enabled).apply()
+    }
+
+    fun webSearchEngine(): com.victorious.launch.core.search.WebSearchEngine =
+        com.victorious.launch.core.search.WebSearchEngine.parse(prefs.getString(KEY_SEARCH_ENGINE, null))
+
+    fun setWebSearchEngine(engine: com.victorious.launch.core.search.WebSearchEngine) {
+        prefs.edit().putString(KEY_SEARCH_ENGINE, engine.id).apply()
+    }
+
+    fun customSearchTemplate(): String? = prefs.getString(KEY_SEARCH_CUSTOM, null)?.ifBlank { null }
+
+    fun setCustomSearchTemplate(template: String?) {
+        prefs.edit().putString(KEY_SEARCH_CUSTOM, template?.trim().orEmpty()).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -395,6 +422,10 @@ class AppSettings(context: Context) {
         private const val KEY_THEME_UPDATED = "fleet_theme_updated_at"
         private const val KEY_FLEET_MANIFEST = "fleet_manifest_json"
         private const val KEY_NOTIF_BADGES = "notification_badges_enabled"
+        private const val KEY_SEARCH_CALC = "search_calculator_enabled"
+        private const val KEY_SEARCH_WEB = "search_web_fallback_enabled"
+        private const val KEY_SEARCH_ENGINE = "search_web_engine"
+        private const val KEY_SEARCH_CUSTOM = "search_web_custom_template"
         val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED)
     }
 }

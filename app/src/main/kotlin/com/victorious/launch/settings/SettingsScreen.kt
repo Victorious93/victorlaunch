@@ -94,6 +94,7 @@ fun SettingsScreen(
         }
     var searchCalc by remember { mutableStateOf(settings.isSearchCalculatorEnabled()) }
     var searchWeb by remember { mutableStateOf(settings.isSearchWebFallbackEnabled()) }
+    var searchShortcuts by remember { mutableStateOf(settings.isSearchShortcutsEnabled()) }
     var rankByUse by remember { mutableStateOf(settings.isRankByUseEnabled()) }
     var searchEngine by remember { mutableStateOf(settings.webSearchEngine()) }
     var customTemplate by remember { mutableStateOf(settings.customSearchTemplate().orEmpty()) }
@@ -543,6 +544,10 @@ fun SettingsScreen(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 Text("Calculator and unit converter", color = Cyan, modifier = Modifier.weight(1f))
                 Switch(checked = searchCalc, onCheckedChange = { searchCalc = it; settings.setSearchCalculatorEnabled(it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("App shortcuts (playlists, chats, places)", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = searchShortcuts, onCheckedChange = { searchShortcuts = it; settings.setSearchShortcutsEnabled(it) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Rank by what you open", color = Cyan, modifier = Modifier.weight(1f))

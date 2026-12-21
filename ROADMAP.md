@@ -18,4 +18,18 @@ Victorious Framework · 2026-12-12. One PR per item. Draft PRs only; merging pub
 | H2 | Drawer voice search through the headset mic | PR merged and checked on a phone, including Bluetooth mic routing. |
 | H3 | Headset button double / triple / long press (opt-in accessibility) | PR merged, and "Last button press seen" confirmed on at least one phone. |
 
+## Rival features (2026-12-21)
+
+Borrowed from Lawnchair, Kvaesitso, Smart Launcher 6, Nova and Niagara. One draft PR each; merge only on the owner's word.
+
+| # | Item | Seen in | Done when |
+|---|---|---|---|
+| R1 | Smarter search: calculator, unit converter, web fallback | Kvaesitso, Smart Launcher, Lawnchair, Niagara | PR merged and tried on a phone. |
+| R2 | Contacts in search (opt-in permission) | Kvaesitso, Lawnchair, Smart Launcher | PR merged and tried on a phone. |
+| R3 | At a Glance strip (date, alarm, next event, charging) | Lawnchair | PR merged and tried on a phone. |
+| R4 | Widget stacks | Smart Launcher 6 | PR merged and tried on a phone. |
+| R5 | Icon swipe actions | Nova | PR merged and tried on a phone. |
+| R6 | Per-app icon from any installed pack | Nova | PR merged and tried on a phone. |
+| R7 | Dock widgets, dock background and corner radius | Lawnchair 15 | PR merged and tried on a phone. |
+
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

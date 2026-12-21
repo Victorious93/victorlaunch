@@ -130,6 +130,8 @@ fun HomeScreen(
     var radio by remember { mutableStateOf<TrayTile?>(null) }
     val aggregator = remember { StatusTrayAggregator() }
     val notificationBadges by NotificationBadgeStore.badges.collectAsState()
+    LaunchedEffect(Unit) { IconOverrideStore.load(settings) }
+    val iconOverrides by IconOverrideStore.overrides.collectAsState()
 
     // droidcommand-AI / external control: panel.open and layout.set land here.
     val remotePanel by com.victorious.launch.bridge.BridgeEvents.panel.collectAsState()
@@ -241,7 +243,7 @@ fun HomeScreen(
         }
     }
 
-    CompositionLocalProvider(LocalNotificationBadges provides notificationBadges) {
+    CompositionLocalProvider(LocalNotificationBadges provides notificationBadges, LocalIconOverrides provides iconOverrides) {
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier

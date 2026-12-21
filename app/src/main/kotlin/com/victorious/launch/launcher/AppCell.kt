@@ -1,5 +1,9 @@
 package com.victorious.launch.launcher
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -78,6 +82,8 @@ fun AppCell(
     iconScalePct: Int = 100,
     showLabel: Boolean = true,
     labelSp: Int = 11,
+    /** Swipe-up action for this icon (home workspace). Null: the icon ignores swipes. */
+    onSwipeUp: (() -> Unit)? = null,
 ) {
     val outerDp = ((if (compact) 44 else 52) * iconScalePct + 50) / 100
     val innerDp = ((if (compact) 40 else 48) * iconScalePct + 50) / 100
@@ -128,6 +134,7 @@ fun AppCell(
         modifier =
             Modifier
                 .clip(RoundedCornerShape(16.dp))
+                .then(if (onSwipeUp != null) Modifier.iconSwipeUp(onSwipeUp) else Modifier)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = {
@@ -239,3 +246,32 @@ private fun MenuItem(label: String, icon: ImageVector, close: () -> Unit, danger
         onClick = { close(); action() },
     )
 }
+
+
+/**
+ * Detects a swipe up that starts on the icon. Watches the Initial pass so it can claim the gesture
+ * before the click handler and the home screen's own swipe-up; it consumes only once the drag is a
+ * clear upward swipe, so taps, long-presses and sideways page swipes are left alone.
+ */
+private fun Modifier.iconSwipeUp(onSwipeUp: () -> Unit): Modifier =
+    pointerInput(onSwipeUp) {
+        val threshold = 36.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var claimed = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) {
+                    if (claimed) {
+                        change.consume()
+                        onSwipeUp()
+                    }
+                    break
+                }
+                val d = change.position - down.position
+                if (!claimed && com.victorious.launch.core.launcher.IconSwipes.isSwipeUp(d.x, d.y, threshold)) claimed = true
+                if (claimed) change.consume()
+            }
+        }
+    }

@@ -39,13 +39,18 @@ object AppSearch {
         return 0
     }
 
-    /** Ranked fuzzy results; blank query returns the input order. */
-    fun fuzzy(apps: List<SearchableApp>, query: String): List<SearchableApp> {
+    /**
+     * Ranked fuzzy results; blank query returns the input order. [boost] adds points per app (for
+     * "rank by what you use") but never brings in an app that does not match.
+     */
+    fun fuzzy(apps: List<SearchableApp>, query: String, boost: (SearchableApp) -> Int = { 0 }): List<SearchableApp> {
         if (query.isBlank()) return apps
         return apps
             .map { it to score(it, query) }
             .filter { it.second > 0 }
-            .sortedWith(compareByDescending<Pair<SearchableApp, Int>> { it.second }.thenBy { it.first.label.lowercase() })
+            .sortedWith(
+                compareByDescending<Pair<SearchableApp, Int>> { it.second + boost(it.first) }.thenBy { it.first.label.lowercase() },
+            )
             .map { it.first }
     }
 

@@ -94,6 +94,12 @@ fun SettingsScreen(
         }
     var searchCalc by remember { mutableStateOf(settings.isSearchCalculatorEnabled()) }
     var searchWeb by remember { mutableStateOf(settings.isSearchWebFallbackEnabled()) }
+    var searchShortcuts by remember { mutableStateOf(settings.isSearchShortcutsEnabled()) }
+    var rankByUse by remember { mutableStateOf(settings.isRankByUseEnabled()) }
+    var searchSettingsPages by remember { mutableStateOf(settings.isSearchSettingsEnabled()) }
+    var myShortcuts by remember { mutableStateOf(settings.customShortcuts()) }
+    var newShortcutName by remember { mutableStateOf("") }
+    var newShortcutLink by remember { mutableStateOf("") }
     var searchEngine by remember { mutableStateOf(settings.webSearchEngine()) }
     var customTemplate by remember { mutableStateOf(settings.customSearchTemplate().orEmpty()) }
     var searchContacts by remember { mutableStateOf(settings.isSearchContactsEnabled()) }
@@ -544,6 +550,23 @@ fun SettingsScreen(
                 Switch(checked = searchCalc, onCheckedChange = { searchCalc = it; settings.setSearchCalculatorEnabled(it) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("App shortcuts (playlists, chats, places)", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = searchShortcuts, onCheckedChange = { searchShortcuts = it; settings.setSearchShortcutsEnabled(it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Rank by what you open", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = rankByUse, onCheckedChange = { rankByUse = it; settings.setRankByUseEnabled(it) })
+            }
+            Text(
+                "Apps you open often rise to the top of matching results. Counts fade over a few weeks, stay on this phone, and are cleared when you turn this off.",
+                color = Muted,
+                fontSize = 12.sp,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Phone settings pages (wifi, dnd, dev)", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = searchSettingsPages, onCheckedChange = { searchSettingsPages = it; settings.setSearchSettingsEnabled(it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Search the web row", color = Cyan, modifier = Modifier.weight(1f))
                 Switch(checked = searchWeb, onCheckedChange = { searchWeb = it; settings.setSearchWebFallbackEnabled(it) })
             }
@@ -572,6 +595,52 @@ fun SettingsScreen(
                     fontSize = 12.sp,
                 )
             }
+            Text("Your shortcuts", color = Cyan, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+            Text(
+                "Type a shortcut's name in the drawer to open its link. Put %s in a link to search it: \"yt\" with https://m.youtube.com/results?search_query=%s makes \"yt cats\" work.",
+                color = Muted,
+                fontSize = 12.sp,
+            )
+            myShortcuts.forEach { sc ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${sc.name}  ${sc.link}", color = Cyan, fontSize = 13.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.TextButton(onClick = {
+                        myShortcuts = com.victorious.launch.core.search.CustomShortcuts.remove(myShortcuts, sc.name)
+                        settings.setCustomShortcuts(myShortcuts)
+                    }) { Text("Remove", color = Muted, fontSize = 12.sp) }
+                }
+            }
+            androidx.compose.material3.OutlinedTextField(
+                value = newShortcutName,
+                onValueChange = { newShortcutName = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Name, like yt") },
+            )
+            androidx.compose.material3.OutlinedTextField(
+                value = newShortcutLink,
+                onValueChange = { newShortcutLink = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Link: https://, mailto:, tel:, geo: or market://") },
+            )
+            val shortcutProblem =
+                if (newShortcutName.isBlank() && newShortcutLink.isBlank()) null
+                else com.victorious.launch.core.search.CustomShortcuts.problem(newShortcutName, newShortcutLink)
+            if (shortcutProblem != null) Text(shortcutProblem, color = Muted, fontSize = 12.sp)
+            androidx.compose.material3.TextButton(
+                enabled = newShortcutName.isNotBlank() && newShortcutLink.isNotBlank() && shortcutProblem == null,
+                onClick = {
+                    myShortcuts =
+                        com.victorious.launch.core.search.CustomShortcuts.upsert(
+                            myShortcuts,
+                            com.victorious.launch.core.search.CustomShortcut(newShortcutName, newShortcutLink),
+                        )
+                    settings.setCustomShortcuts(myShortcuts)
+                    newShortcutName = ""
+                    newShortcutLink = ""
+                },
+            ) { Text("Add shortcut", color = Cyan) }
         }
         Section("Notification badges") {
             Text(

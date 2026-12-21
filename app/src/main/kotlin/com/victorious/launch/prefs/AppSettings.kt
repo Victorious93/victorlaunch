@@ -361,6 +361,13 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_SEARCH_CUSTOM, template?.trim().orEmpty()).apply()
     }
 
+    /** AppWidget id shown in the dock, or null for none. */
+    fun dockWidgetId(): Int? = prefs.getInt(KEY_DOCK_WIDGET, -1).takeIf { it >= 0 }
+
+    fun setDockWidgetId(id: Int?) {
+        prefs.edit().putInt(KEY_DOCK_WIDGET, id ?: -1).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -422,6 +429,7 @@ class AppSettings(context: Context) {
         private const val KEY_THEME_UPDATED = "fleet_theme_updated_at"
         private const val KEY_FLEET_MANIFEST = "fleet_manifest_json"
         private const val KEY_NOTIF_BADGES = "notification_badges_enabled"
+        private const val KEY_DOCK_WIDGET = "dock_widget_id"
         private const val KEY_SEARCH_CALC = "search_calculator_enabled"
         private const val KEY_SEARCH_WEB = "search_web_fallback_enabled"
         private const val KEY_SEARCH_ENGINE = "search_web_engine"

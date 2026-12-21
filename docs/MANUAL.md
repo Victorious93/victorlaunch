@@ -271,6 +271,13 @@ content, but Android's consent screen still lists key filtering.
 
 - Up to five apps plus the drawer button.
 - Long-press an app in the drawer to add it to the dock.
+- **Dock widget.** Long-press an empty part of the dock → **Add a widget to the dock** and pick one;
+  it sits above the dock icons, Lawnchair 15 style. The same menu replaces or removes it. Settings →
+  **Dock & icons** → **Dock widget height** sets its height.
+- **Dock style.** Settings → **Dock & icons** → **Dock background** turns the panel behind the dock
+  on or off, with **Corner radius** (0 to 40 dp) and **Background opacity**. **Labels under dock
+  icons** hides dock labels while keeping them on the home grid and in the drawer.
+- [Certain] the settings round-trip and clamp in unit tests. [Guessing] Not tested on a phone yet.
 
 ### URL Tools
 

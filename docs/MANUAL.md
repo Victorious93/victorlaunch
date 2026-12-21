@@ -414,6 +414,13 @@ Settings → **Fleet theme**.
    doesn't have are hidden. Nothing changes until you tap. Settings → **Search** → **Phone settings
    pages** turns it off. Borrowed from Sesame. [Certain] the word list and matching are
    unit-tested. [Guessing] Not tested on a phone yet.
+11. **Your own shortcuts.** Settings → **Search** → **Your shortcuts** saves a name and a link
+   (`https://`, `http://`, `mailto:`, `tel:`, `sms:`, `geo:` or `market://`). Typing the name in
+   the drawer shows a **↗** row that opens the link. A link with `%s` takes the words after the name:
+   `yt` with `https://m.youtube.com/results?search_query=%s` turns `yt cats` into a YouTube search.
+   Links that could start hidden app parts or read files (`intent:`, `file:`, `content:`) are
+   refused. Borrowed from Sesame. [Certain] checks and matching are unit-tested. [Guessing] Not
+   tested on a phone yet.
 
 ![App drawer](screenshots/07-drawer.png)
 *Placeholder: Personal / Island tabs.*

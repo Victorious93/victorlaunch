@@ -361,6 +361,15 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_SEARCH_CUSTOM, template?.trim().orEmpty()).apply()
     }
 
+    /** Per-app icon (from any installed pack) and label edits. Not secret; kept in launcher prefs. */
+    fun iconOverrides(): Map<String, com.victorious.launch.core.launcher.IconOverride> =
+        com.victorious.launch.core.launcher.IconOverrides.decode(prefs.getString(KEY_ICON_OVERRIDES, null))
+
+    fun setIconOverride(packageName: String, override: com.victorious.launch.core.launcher.IconOverride?) {
+        val next = com.victorious.launch.core.launcher.IconOverrides.set(iconOverrides(), packageName, override)
+        prefs.edit().putString(KEY_ICON_OVERRIDES, com.victorious.launch.core.launcher.IconOverrides.encode(next)).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -422,6 +431,7 @@ class AppSettings(context: Context) {
         private const val KEY_THEME_UPDATED = "fleet_theme_updated_at"
         private const val KEY_FLEET_MANIFEST = "fleet_manifest_json"
         private const val KEY_NOTIF_BADGES = "notification_badges_enabled"
+        private const val KEY_ICON_OVERRIDES = "icon_overrides"
         private const val KEY_SEARCH_CALC = "search_calculator_enabled"
         private const val KEY_SEARCH_WEB = "search_web_fallback_enabled"
         private const val KEY_SEARCH_ENGINE = "search_web_engine"

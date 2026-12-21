@@ -57,6 +57,40 @@ class IconPackManager(private val pm: PackageManager) {
         }
     }
 
+    /** Every icon name a pack offers: its appfilter.xml targets plus drawable.xml, when present. */
+    fun drawableNames(packPackage: String): List<String> {
+        namesCache[packPackage]?.let { return it }
+        val names = LinkedHashSet<String>(appFilter(packPackage).values)
+        try {
+            val res = pm.getResourcesForApplication(packPackage)
+            val id = res.getIdentifier("drawable", "xml", packPackage)
+            if (id != 0) {
+                val parser = res.getXml(id)
+                var event = parser.eventType
+                while (event != XmlPullParser.END_DOCUMENT) {
+                    if (event == XmlPullParser.START_TAG && parser.name == "item") {
+                        parser.getAttributeValue(null, "drawable")?.takeIf { it.isNotBlank() }?.let { names += it }
+                    }
+                    event = parser.next()
+                }
+            }
+        } catch (_: Exception) {
+        }
+        val list = names.toList()
+        namesCache[packPackage] = list
+        return list
+    }
+
+    /** One named drawable from [packPackage], or null when the pack or the name is gone. */
+    fun loadDrawable(packPackage: String, name: String): Drawable? =
+        try {
+            val res = pm.getResourcesForApplication(packPackage)
+            val id = res.getIdentifier(name, "drawable", packPackage)
+            if (id == 0) null else res.getDrawable(id, null)
+        } catch (_: Exception) {
+            null
+        }
+
     private fun appFilter(packPackage: String): Map<String, String> {
         cache[packPackage]?.let { return it }
         val parsed = parseAppFilter(packPackage)
@@ -102,6 +136,7 @@ class IconPackManager(private val pm: PackageManager) {
 
     companion object {
         private val cache = HashMap<String, Map<String, String>>()
+        private val namesCache = HashMap<String, List<String>>()
 
         fun normalizeComponent(raw: String): String {
             val trimmed = raw.trim()

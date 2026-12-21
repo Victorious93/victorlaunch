@@ -1,7 +1,7 @@
 # Shared fleet theme (schemaVersion 1)
 
 VictorLaunch (`com.victorious.launch`) is the **single source of truth**
-for the fleet palette. Don picks a mode in Settings → **Fleet theme**.
+for the fleet palette. Victorious picks a mode in Settings → **Fleet theme**.
 Other fleet apps **read** that snapshot and re-apply it live. They do
 not write it.
 
@@ -171,7 +171,7 @@ icons on the workspace, dock, folders, and drawer:
    (exported, because the send is explicit to your package).
 4. On either callback, query again and apply `palette.*` to your theme.
 5. If query throws `SecurityException`, your package+cert is not pinned.
-   Ask Don to **Trust installed fleet share apps** or add a pin. Do not
+   Ask Victorious to **Trust installed fleet share apps** or add a pin. Do not
    invent colors.
 6. Never write the provider. Never treat a payload field as auth.
 

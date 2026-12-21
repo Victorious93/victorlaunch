@@ -6,7 +6,7 @@ GPLv3. Upstream:
 |---|---|---|
 | LSPosed | github.com/LSPosed/LSPosed | `org.lsposed.manager` |
 | LSPatch | github.com/LSPosed/LSPatch | `org.lsposed.lspatch` |
-| Geto (90% confidence; Don's spelling) | github.com/JackEblan/Geto | `com.android.geto` |
+| Geto (90% confidence; Victorious's spelling) | github.com/JackEblan/Geto | `com.android.geto` |
 | MMRL | github.com/MMRLApp/MMRL | `com.dergoogler.mmrl` |
 
 ## What this PR actually ships

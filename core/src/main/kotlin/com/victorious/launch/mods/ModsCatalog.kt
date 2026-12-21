@@ -138,7 +138,7 @@ object ModsGate {
 }
 
 /**
- * Don wrote "Geto" (no URL). Identification for the Mods row.
+ * Victorious wrote "Geto" (no URL). Identification for the Mods row.
  *
  * **Identified as:** [JackEblan/Geto](https://github.com/JackEblan/Geto),
  * F-Droid / GitHub app `com.android.geto`, license GPL-3.0-only.
@@ -146,7 +146,7 @@ object ModsGate {
  * **Confidence: 90%.** It is the well-known Android "Geto" that applies
  * per-app `WRITE_SECURE_SETTINGS` (developer options, animations, and
  * similar). That sits next to LSPosed / LSPatch / MMRL on a Shizuku or
- * rooted phone. Don did not paste a repository URL, so this is not 100%.
+ * rooted phone. Victorious did not paste a repository URL, so this is not 100%.
  *
  * Rejected: unrelated "GETO" acronyms; other apps with similar names
  * that are not settings-override tools.
@@ -158,7 +158,7 @@ object GetoIdentification {
     const val LICENSE = "GPL-3.0-only"
     const val CONFIDENCE_PERCENT = 90
     const val RATIONALE =
-        "Don named Geto next to LSPosed, LSPatch and MMRL. JackEblan/Geto " +
+        "Victorious named Geto next to LSPosed, LSPatch and MMRL. JackEblan/Geto " +
             "(com.android.geto, GPL-3.0-only) is the Android app that applies " +
             "per-app WRITE_SECURE_SETTINGS. No URL was given, so confidence is 90%."
 }

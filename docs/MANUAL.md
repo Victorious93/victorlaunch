@@ -87,7 +87,7 @@ The debug controller is **pre-pinned**:
 
 The release cert slot is **TBD** and does not authorize.
 
-**Risk:** Don chose that this pinned debug controller has **full control** of VictorLaunch (`app.launch`, `layout.set`, `panel.open`, no confirmation). That **deviates** from the fleet rule “destructive ops always gated”. Revoke it with Settings → **Allow controller full control**. Other peers stay off and still need confirmation.
+**Risk:** Victorious chose that this pinned debug controller has **full control** of VictorLaunch (`app.launch`, `layout.set`, `panel.open`, no confirmation). That **deviates** from the fleet rule “destructive ops always gated”. Revoke it with Settings → **Allow controller full control**. Other peers stay off and still need confirmation.
 
 1. Install DroidCommand AI (debug build) on the same phone.
 2. If that APK’s cert matches the pin, VictorLaunch binds its bridge every 15 seconds and sends `node.status.get` targeted at `controller`. No Settings tap is required.
@@ -173,7 +173,7 @@ Stock package: `org.lsposed.lspatch`.
 
 #### Geto (identified as JackEblan/Geto)
 
-Don wrote **“Geto”** with no URL. This tree treats that as **[JackEblan/Geto](https://github.com/JackEblan/Geto)** (`com.android.geto`, **GPL-3.0-only**). **Confidence: 90%.** It is the well-known Android app that applies per-app `WRITE_SECURE_SETTINGS` (developer options, animations, and similar) and sits next to LSPosed / LSPatch / MMRL on a Shizuku or rooted phone. Don did not paste a repository URL, so this is not 100%. Unrelated “GETO” acronyms were rejected.
+Victorious wrote **“Geto”** with no URL. This tree treats that as **[JackEblan/Geto](https://github.com/JackEblan/Geto)** (`com.android.geto`, **GPL-3.0-only**). **Confidence: 90%.** It is the well-known Android app that applies per-app `WRITE_SECURE_SETTINGS` (developer options, animations, and similar) and sits next to LSPosed / LSPatch / MMRL on a Shizuku or rooted phone. Victorious did not paste a repository URL, so this is not 100%. Unrelated “GETO” acronyms were rejected.
 
 | Path | What this build does |
 |---|---|
@@ -606,7 +606,7 @@ Wallpaper is shown with `windowShowWallpaper`. VictorLaunch does not need `SET_W
 - **Envelope:** v1.1 flat fields. See `docs/external-node.md`.
 - **Always-on reads (when the caller is paired):** `capabilities.get`, `node.status.get`, `network.status`, `fleet.list`, `layout.get`, `installed.list`, `running.list`.
 - **Own settings:** `config.export` / `config.import` with `remoteAllowed: false`. Import `requiresConfirm: true` and supports `dryRun`.
-- **Actions (pinned debug controller):** `app.launch`, `layout.set`, `panel.open` run with **no confirmation** while Settings → **Allow controller full control** is on (default ON). Don chose this; it **deviates** from the fleet rule that destructive ops stay gated. Turn the kill switch **off** to revoke it. Package+cert, replay/nonce/ttl, and an audit log still apply.
+- **Actions (pinned debug controller):** `app.launch`, `layout.set`, `panel.open` run with **no confirmation** while Settings → **Allow controller full control** is on (default ON). Victorious chose this; it **deviates** from the fleet rule that destructive ops stay gated. Turn the kill switch **off** to revoke it. Package+cert, replay/nonce/ttl, and an audit log still apply.
 - **Actions (every other peer):** those ops run only if **Allow other peers** is on (default **off**). `layout.set` still needs on-device confirmation. Backup import cannot turn this on.
 - **Status consumer:** `node.status.get` to **controller** every 15s.
 - **Status producer:** this process’s `node_health` plus `network` when the monitor is enabled. No scraping of other packages. `network.status` is the richer on-device radio JSON.

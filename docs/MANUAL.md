@@ -220,6 +220,14 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 - Tap the widget button to bind a system `AppWidget` (Android may ask
   for bind permission). [Likely] some providers need a configure
   activity that can fail.
+- **Edit icon and label** (Nova style). Long-press any app → **Edit icon and label**. Type a new
+  label, or leave it blank to keep the app's own name. To change just this app's icon, tap
+  **Pick from …** under an installed ADW / GO / Nova icon pack, search the pack's icons (the box
+  starts with the app's name) and tap one. The change shows everywhere the app appears: home, dock,
+  drawer and folders. A picked icon is shown as drawn, without the theme's tint. **Reset** puts the
+  app's own icon and name back. Edits are kept in launcher prefs and are not in `config.export`
+  yet. [Certain] storage, validation and icon search are unit-tested. [Guessing] Not tested on a
+  phone yet.
 - Settings → **Fleet theme** is the source of truth for light / dark /
   neon fleet / Material You. VictorLaunch publishes it to other fleet
   apps (read-only ContentProvider + change broadcast, package+cert

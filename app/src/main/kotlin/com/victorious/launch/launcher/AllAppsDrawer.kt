@@ -242,6 +242,9 @@ fun AllAppsDrawer(
             }
         }
         if (query.isNotBlank() && paletteQuery == null) {
+            com.victorious.launch.search.CustomShortcutRows(query, activity, settings)
+        }
+        if (query.isNotBlank() && paletteQuery == null) {
             com.victorious.launch.search.ContactRows(query, activity, settings)
         }
         if (query.isNotBlank() && paletteQuery == null) {

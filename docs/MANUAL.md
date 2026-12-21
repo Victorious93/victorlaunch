@@ -395,6 +395,14 @@ Settings → **Fleet theme**.
    to a backup or `config.export`. Turn the switch off, or revoke Contacts in App info, to stop.
    [Certain] matching and ranking are unit-tested. [Guessing] Not tested on a phone yet.
 
+8. **App shortcuts.** Search also finds the shortcuts apps publish for the launcher, the same ones
+   you see when you long-press an app: a Spotify playlist, a Slack channel, a Maps destination,
+   "New incognito tab". Type two or more letters of the shortcut or its app (`liked`, `spotify`) and
+   tap a row to jump straight there. Shortcuts are read each time the drawer opens, only from apps
+   shown in it, and only while VictorLaunch is the default home app (Android gives shortcuts to
+   that app alone). Settings → **Search** → **App shortcuts** turns it off. Borrowed from Sesame.
+   [Certain] matching is unit-tested. [Guessing] Not tested on a phone yet.
+
 ![App drawer](screenshots/07-drawer.png)
 *Placeholder: Personal / Island tabs.*
 

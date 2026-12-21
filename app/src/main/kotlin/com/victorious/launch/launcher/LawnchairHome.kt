@@ -218,6 +218,11 @@ fun LawnchairWorkspace(
                     return@HorizontalPager
                 }
                 val workspacePage = page - 1
+                Column(Modifier.fillMaxSize()) {
+                if (workspacePage == 0) {
+                    com.victorious.launch.glance.GlanceStrip(settings, layoutRev)
+                }
+                Box(Modifier.weight(1f)) {
                 WorkspacePage(
                     page = workspacePage,
                     columns = columns,
@@ -250,6 +255,8 @@ fun LawnchairWorkspace(
                         }
                     },
                 )
+                }
+                }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),

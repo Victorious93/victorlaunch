@@ -83,10 +83,27 @@ fun SettingsScreen(
     var islandLocked by remember { mutableStateOf(settings.launcherPreferences().islandTabLocked) }
     var note by remember { mutableStateOf<String?>(null) }
     var notifBadges by remember { mutableStateOf(settings.isNotificationBadgesEnabled()) }
+    var glanceOn by remember { mutableStateOf(settings.isGlanceEnabled()) }
+    var glanceCalendar by remember { mutableStateOf(settings.isGlanceCalendarEnabled()) }
+    var askCalendar by remember { mutableStateOf(false) }
+    val calendarPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            settings.setGlanceCalendarEnabled(ok)
+            glanceCalendar = ok
+            note = if (ok) "Next event will show in At a Glance" else "Calendar access was not allowed, so no events are shown."
+        }
     var searchCalc by remember { mutableStateOf(settings.isSearchCalculatorEnabled()) }
     var searchWeb by remember { mutableStateOf(settings.isSearchWebFallbackEnabled()) }
     var searchEngine by remember { mutableStateOf(settings.webSearchEngine()) }
     var customTemplate by remember { mutableStateOf(settings.customSearchTemplate().orEmpty()) }
+    var searchContacts by remember { mutableStateOf(settings.isSearchContactsEnabled()) }
+    var askContacts by remember { mutableStateOf(false) }
+    val contactsPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            settings.setSearchContactsEnabled(ok)
+            searchContacts = ok
+            note = if (ok) "Contacts in search on" else "Contacts access was not allowed, so contacts stay out of search."
+        }
     var listenerGranted by remember { mutableStateOf(NotificationBadgeStore.isListenerGranted(activity)) }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, activity) {
@@ -199,6 +216,34 @@ fun SettingsScreen(
             ThemeChoice("Icon pack", settings.iconStyle() == FleetIconStyle.ICON_PACK) {
                 settings.setIconStyle(FleetIconStyle.ICON_PACK)
                 note = "Icons: icon pack"
+            }
+        }
+        Section("At a Glance") {
+            Text(
+                "A strip at the top of the first home page: the date, your next alarm and next calendar event when they are within 12 hours, and battery when charging or low. Tap a line to open the calendar, clock or battery screen. The calendar line is off until you turn it on and allow Calendar; nothing is stored.",
+                color = Muted,
+                fontSize = 13.sp,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Text("Show At a Glance", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = glanceOn, onCheckedChange = { glanceOn = it; settings.setGlanceEnabled(it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Next calendar event", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = glanceCalendar,
+                    onCheckedChange = { on ->
+                        if (!on) {
+                            settings.setGlanceCalendarEnabled(false)
+                            glanceCalendar = false
+                        } else if (com.victorious.launch.glance.GlanceSource.calendarGranted(activity)) {
+                            settings.setGlanceCalendarEnabled(true)
+                            glanceCalendar = true
+                        } else {
+                            askCalendar = true
+                        }
+                    },
+                )
             }
         }
         Section("Home (Lawnchair lineage)") {
@@ -569,6 +614,31 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp),
             ) { Text("Open notification access settings") }
         }
+        Section("Contacts in search") {
+            Text(
+                "Off by default. When on, drawer search also lists up to three matching contacts by name or number, with Call and Text buttons that open your dialer or messaging app with the number filled in. VictorLaunch never dials or sends anything itself. Contacts are read from the phone for each search, kept in memory only, never logged and never included in a backup or config.export.",
+                color = Muted,
+                fontSize = 13.sp,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Text("Show contacts in search", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = searchContacts,
+                    onCheckedChange = { on ->
+                        if (!on) {
+                            settings.setSearchContactsEnabled(false)
+                            searchContacts = false
+                            note = "Contacts in search off. You can also revoke Contacts in App info."
+                        } else if (com.victorious.launch.search.ContactsSource.isGranted(activity)) {
+                            settings.setSearchContactsEnabled(true)
+                            searchContacts = true
+                        } else {
+                            askContacts = true
+                        }
+                    },
+                )
+            }
+        }
         Section("Backup") {
             Text(
                 "VictorLaunch can export its own launcher preferences (dock, workspace, hidden/locked apps). It never holds the fleet wrapping key. Ask the controller to build or restore a fleet bundle.",
@@ -680,6 +750,42 @@ fun SettingsScreen(
         val currentNote = note
         if (currentNote != null) {
             Text(currentNote, color = Magenta, modifier = Modifier.padding(top = 12.dp))
+        }
+        if (askContacts) {
+            AlertDialog(
+                onDismissRequest = { askContacts = false },
+                title = { Text("Contacts in search") },
+                text = {
+                    Text(
+                        "Android will ask whether VictorLaunch may read your contacts. They are used only to match what you type in drawer search, stay on the phone and are never saved by VictorLaunch.",
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        askContacts = false
+                        contactsPermission.launch(android.Manifest.permission.READ_CONTACTS)
+                    }) { Text("Continue") }
+                },
+                dismissButton = { TextButton(onClick = { askContacts = false }) { Text("Not now") } },
+            )
+        }
+        if (askCalendar) {
+            AlertDialog(
+                onDismissRequest = { askCalendar = false },
+                title = { Text("Calendar in At a Glance") },
+                text = {
+                    Text(
+                        "Android will ask whether VictorLaunch may read your calendar. It reads only the next event within the next day and a half, to show its title and time on the home screen, and saves nothing.",
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        askCalendar = false
+                        calendarPermission.launch(android.Manifest.permission.READ_CALENDAR)
+                    }) { Text("Continue") }
+                },
+                dismissButton = { TextButton(onClick = { askCalendar = false }) { Text("Not now") } },
+            )
         }
         if (confirmShizuku) {
             AlertDialog(

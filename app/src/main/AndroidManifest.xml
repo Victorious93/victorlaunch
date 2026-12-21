@@ -59,6 +59,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Optional: next event in the At a Glance strip, asked only after its Settings switch is turned on. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Optional: contacts in drawer search, asked only after the Settings switch is turned on. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Route voice search to a Bluetooth headset mic (SCO / communication device). -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 

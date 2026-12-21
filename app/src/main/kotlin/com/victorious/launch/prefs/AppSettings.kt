@@ -375,6 +375,13 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_GLANCE_CALENDAR, enabled).apply()
     }
 
+    /** Contacts in drawer search. Off by default; also needs READ_CONTACTS. */
+    fun isSearchContactsEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_CONTACTS, false)
+
+    fun setSearchContactsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SEARCH_CONTACTS, enabled).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -442,6 +449,7 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_CUSTOM = "search_web_custom_template"
         private const val KEY_GLANCE = "glance_enabled"
         private const val KEY_GLANCE_CALENDAR = "glance_calendar_enabled"
+        private const val KEY_SEARCH_CONTACTS = "search_contacts_enabled"
         val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED)
     }
 }

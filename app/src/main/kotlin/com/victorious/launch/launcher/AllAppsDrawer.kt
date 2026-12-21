@@ -246,6 +246,7 @@ fun AllAppsDrawer(
         }
         if (query.isNotBlank() && paletteQuery == null) {
             com.victorious.launch.search.ShortcutRows(query, activity, source, settings)
+            com.victorious.launch.search.SettingsRows(query, activity, settings)
         }
         if (query.isNotBlank() && UrlToolsActions.matches(query)) {
             TextButton(onClick = onOpenUrlTools) {

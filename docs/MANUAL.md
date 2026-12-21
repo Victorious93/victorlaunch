@@ -237,6 +237,17 @@ widget bind on a phone — nothing here was device-tested.
 ![Workspace](screenshots/05-workspace.png)
 *Placeholder: pinned icons on the wallpaper.*
 
+### At a Glance
+
+The first home page opens with a short strip, like the Pixel launcher and Lawnchair:
+
+- the date (tap for your calendar app)
+- your next alarm, when it is within 12 hours (tap for the clock app)
+- your next calendar event, when it is within 12 hours, plus today's or tomorrow's all-day event (tap to open it). This line is **off** until Settings → **At a Glance** → **Next calendar event** is on and you allow Calendar.
+- **Charging, 64%**, **Charged** or **Battery low, 9%** (tap for battery usage)
+
+It refreshes once a minute while shown. Alarm and battery use public Android APIs and need no permission. Nothing is stored or logged. Turn the whole strip off in Settings → **At a Glance**. Weather is not included. [Certain] the wording and the 12-hour window are unit-tested. [Guessing] Not tested on a phone yet.
+
 ### Headset triggers
 
 Settings → **Home gestures** → **Headset** lists two triggers, **Headset connected** and

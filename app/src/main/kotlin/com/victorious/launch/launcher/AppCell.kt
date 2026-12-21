@@ -1,5 +1,9 @@
 package com.victorious.launch.launcher
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -19,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Dock
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -77,17 +82,32 @@ fun AppCell(
     iconScalePct: Int = 100,
     showLabel: Boolean = true,
     labelSp: Int = 11,
+    /** Swipe-up action for this icon (home workspace). Null: the icon ignores swipes. */
+    onSwipeUp: (() -> Unit)? = null,
 ) {
     val outerDp = ((if (compact) 44 else 52) * iconScalePct + 50) / 100
     val innerDp = ((if (compact) 40 else 48) * iconScalePct + 50) / 100
     val colors = LocalFleetColors.current
     val badge = LocalNotificationBadges.current[app.packageName]
+    val override = LocalIconOverrides.current[app.packageName]
+    val label = override?.label ?: app.label
     val image =
-        remember(app.component, iconPackPackage, iconStyle, colors.primary) {
-            val packed = iconPack.loadComponentIcon(iconPackPackage, app.component)
-            val raw = packed ?: catalog.loadIcon(app)
-            raw?.toThemedImageBitmap(iconStyle, colors.primary.toArgb())
+        remember(app.component, iconPackPackage, iconStyle, colors.primary, override) {
+            // A per-app icon the user picked is shown as drawn, without the global tint.
+            val picked =
+                if (override?.hasIcon == true) iconPack.loadDrawable(override.packPackage!!, override.drawable!!) else null
+            if (picked != null) {
+                picked.toThemedImageBitmap(FleetIconStyle.SYSTEM, colors.primary.toArgb())
+            } else {
+                val packed = iconPack.loadComponentIcon(iconPackPackage, app.component)
+                val raw = packed ?: catalog.loadIcon(app)
+                raw?.toThemedImageBitmap(iconStyle, colors.primary.toArgb())
+            }
         }
+    var editIcon by remember { mutableStateOf(false) }
+    if (editIcon) {
+        IconEditDialog(app = app, current = override, iconPack = iconPack, onDismiss = { editIcon = false })
+    }
     var menu by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -114,6 +134,7 @@ fun AppCell(
         modifier =
             Modifier
                 .clip(RoundedCornerShape(16.dp))
+                .then(if (onSwipeUp != null) Modifier.iconSwipeUp(onSwipeUp) else Modifier)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = {
@@ -135,12 +156,12 @@ fun AppCell(
                 if (image != null) {
                     Image(
                         bitmap = image,
-                        contentDescription = app.label,
+                        contentDescription = label,
                         modifier = Modifier.size(innerDp.dp).clip(CircleShape),
                         contentScale = ContentScale.Crop,
                     )
                 } else {
-                    Text(app.label.take(1), color = colors.onBackground, fontWeight = FontWeight.Bold)
+                    Text(label.take(1), color = colors.onBackground, fontWeight = FontWeight.Bold)
                 }
             }
             val countLabel = badge?.let { NotificationBadges.badgeLabel(it.count) }.orEmpty()
@@ -159,7 +180,7 @@ fun AppCell(
         if (showLabel) {
             Spacer(Modifier.height(4.dp))
             Text(
-                app.label,
+                label,
                 color = colors.onBackground,
                 fontSize = labelSp.sp,
                 maxLines = 1,
@@ -201,6 +222,7 @@ fun AppCell(
             MenuItem("Split screen", Icons.Filled.VerticalSplit, close) { AppActions.openSplit(context, app) }
             extraMenu.forEach { (label, action) -> MenuItem(label, Icons.Filled.MoreHoriz, close) { action() } }
             HorizontalDivider()
+            MenuItem("Edit icon and label", Icons.Filled.Edit, close) { editIcon = true }
             MenuItem("App info", Icons.Filled.Info, close) { AppActions.appInfo(context, app) }
             MenuItem("Inspect / extract APK", Icons.Filled.Search, close) { inspect = true }
             MenuItem("Open in store", Icons.Filled.Shop, close) { AppActions.openInPlayStore(context, app) }
@@ -224,3 +246,32 @@ private fun MenuItem(label: String, icon: ImageVector, close: () -> Unit, danger
         onClick = { close(); action() },
     )
 }
+
+
+/**
+ * Detects a swipe up that starts on the icon. Watches the Initial pass so it can claim the gesture
+ * before the click handler and the home screen's own swipe-up; it consumes only once the drag is a
+ * clear upward swipe, so taps, long-presses and sideways page swipes are left alone.
+ */
+private fun Modifier.iconSwipeUp(onSwipeUp: () -> Unit): Modifier =
+    pointerInput(onSwipeUp) {
+        val threshold = 36.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            var claimed = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) {
+                    if (claimed) {
+                        change.consume()
+                        onSwipeUp()
+                    }
+                    break
+                }
+                val d = change.position - down.position
+                if (!claimed && com.victorious.launch.core.launcher.IconSwipes.isSwipeUp(d.x, d.y, threshold)) claimed = true
+                if (claimed) change.consume()
+            }
+        }
+    }

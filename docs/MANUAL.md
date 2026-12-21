@@ -220,6 +220,27 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 - Tap the widget button to bind a system `AppWidget` (Android may ask
   for bind permission). [Likely] some providers need a configure
   activity that can fail.
+- **Edit icon and label** (Nova style). Long-press any app → **Edit icon and label**. Type a new
+  label, or leave it blank to keep the app's own name. To change just this app's icon, tap
+  **Pick from …** under an installed ADW / GO / Nova icon pack, search the pack's icons (the box
+  starts with the app's name) and tap one. The change shows everywhere the app appears: home, dock,
+  drawer and folders. A picked icon is shown as drawn, without the theme's tint. **Reset** puts the
+  app's own icon and name back. Edits are kept in launcher prefs and are not in `config.export`
+  yet. [Certain] storage, validation and icon search are unit-tested. [Guessing] Not tested on a
+  phone yet.
+- **Swipe-up actions on icons** (Nova style). Long-press an app on the home workspace → **Swipe-up
+  action…** and pick what a swipe up on that icon does: open the drawer, expand notifications, open
+  search, open the fleet tray, launch another app, or lock the screen. A tap still opens the app.
+  Pick **None** to clear it. Icons without a swipe action ignore swipes, so swiping up over them
+  still opens the drawer. Dock icons do not have swipe actions yet. [Certain] storage and the
+  swipe test are unit-tested. [Guessing] Not tested on a phone yet.
+- Every widget has a **⋮** button in its top-right corner. **Make a stack: add a widget** opens the
+  widget picker and puts the widget you pick in the same spot, Smart Launcher style. Swipe up or down
+  inside a stack to move between its widgets; dots on the right show which one is showing. The same
+  menu removes the widget showing or the whole stack (up to 8 widgets per stack). A stack is saved
+  as one widget slot, so backups and older builds still read it. [Certain] stack add, remove and
+  order are unit-tested. [Guessing] Swiping inside a widget that scrolls itself (a long list widget)
+  may fight with the stack swipe; not tested on a phone yet.
 - Settings → **Fleet theme** is the source of truth for light / dark /
   neon fleet / Material You. VictorLaunch publishes it to other fleet
   apps (read-only ContentProvider + change broadcast, package+cert
@@ -236,6 +257,17 @@ widget bind on a phone — nothing here was device-tested.
 
 ![Workspace](screenshots/05-workspace.png)
 *Placeholder: pinned icons on the wallpaper.*
+
+### At a Glance
+
+The first home page opens with a short strip, like the Pixel launcher and Lawnchair:
+
+- the date (tap for your calendar app)
+- your next alarm, when it is within 12 hours (tap for the clock app)
+- your next calendar event, when it is within 12 hours, plus today's or tomorrow's all-day event (tap to open it). This line is **off** until Settings → **At a Glance** → **Next calendar event** is on and you allow Calendar.
+- **Charging, 64%**, **Charged** or **Battery low, 9%** (tap for battery usage)
+
+It refreshes once a minute while shown. Alarm and battery use public Android APIs and need no permission. Nothing is stored or logged. Turn the whole strip off in Settings → **At a Glance**. Weather is not included. [Certain] the wording and the 12-hour window are unit-tested. [Guessing] Not tested on a phone yet.
 
 ### Headset triggers
 
@@ -353,6 +385,15 @@ Settings → **Fleet theme**.
    tap. Settings → **Search** turns either row off. `>` queries stay with the command palette and are
    never sent to the web. [Certain] the parser, units and URLs are unit-tested. [Guessing] Not tested
    on a phone yet.
+
+7. **Contacts (optional, off by default).** Settings → **Contacts in search** → turn on, read the note,
+   then allow Contacts when Android asks. Drawer search then lists up to three matching contacts by
+   name (prefix, word or initials, like app search) or by number (three or more digits). **Call** opens
+   your dialer and **Text** opens your messaging app with the number filled in; VictorLaunch never
+   dials or sends itself, and needs no phone or SMS permission for this. Tap the name to open the
+   contact. Contacts are read for each search, kept in memory only, never logged and never written
+   to a backup or `config.export`. Turn the switch off, or revoke Contacts in App info, to stop.
+   [Certain] matching and ranking are unit-tested. [Guessing] Not tested on a phone yet.
 
 ![App drawer](screenshots/07-drawer.png)
 *Placeholder: Personal / Island tabs.*

@@ -110,6 +110,8 @@ fun LawnchairWorkspace(
     var picker by remember { mutableStateOf(false) }
     var swipeRev by remember { mutableIntStateOf(0) }
     val iconSwipes = remember(swipeRev, layoutRev) { settings.iconSwipes() }
+    var folderRev by remember { mutableIntStateOf(0) }
+    val swipeFolders = remember(folderRev, layoutRev) { settings.swipeFolders() }
     var swipeEditFor by remember { mutableStateOf<LaunchableApp?>(null) }
     // itemId of the widget slot the next picked widget joins, or null for a new slot.
     var stackTarget by remember { mutableStateOf<String?>(null) }
@@ -257,6 +259,12 @@ fun LawnchairWorkspace(
                     widgets = widgets,
                     onLaunch = onLaunch,
                     onOpenFolder = { openFolder = it },
+                    swipeFolders = swipeFolders,
+                    onToggleSwipeFolder = { item ->
+                        val key = com.victorious.launch.core.launcher.SwipeFolders.key(item)
+                        settings.setSwipeFolders(com.victorious.launch.core.launcher.SwipeFolders.toggle(settings.swipeFolders(), key))
+                        folderRev++
+                    },
                     iconSwipes = iconSwipes,
                     onIconSwipe = { b ->
                         when (b.action) {
@@ -410,6 +418,8 @@ private fun WorkspacePage(
     onLaunch: (LaunchableApp) -> Unit,
     onOpenFolder: (WorkspaceItem) -> Unit,
     onRemove: (WorkspaceItem) -> Unit,
+    swipeFolders: Set<String> = emptySet(),
+    onToggleSwipeFolder: (WorkspaceItem) -> Unit = {},
     iconSwipes: Map<String, GestureBinding> = emptyMap(),
     onIconSwipe: (GestureBinding) -> Unit = {},
     onEditIconSwipe: (LaunchableApp) -> Unit = {},
@@ -459,7 +469,24 @@ private fun WorkspacePage(
                 }
                 WorkspaceItem.KIND_FOLDER -> {
                     Box(Modifier.height(rowH), contentAlignment = Alignment.Center) {
-                        FolderCell(item, onClick = { onOpenFolder(item) }, onRemove = { onRemove(item) })
+                        val swipeMode = com.victorious.launch.core.launcher.SwipeFolders.key(item) in swipeFolders
+                        val launchable: (String) -> Boolean = { pkg -> pkg !in hidden && apps.any { it.packageName == pkg } }
+                        val coverPkg = if (swipeMode) com.victorious.launch.core.launcher.SwipeFolders.cover(item, launchable) else null
+                        FolderCell(
+                            item,
+                            swipeMode = swipeMode,
+                            coverLabel = coverPkg?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label },
+                            onClick = {
+                                when (val tap = com.victorious.launch.core.launcher.SwipeFolders.onTap(item, swipeMode, launchable)) {
+                                    is com.victorious.launch.core.launcher.SwipeFolders.Tap.OpenApp ->
+                                        apps.firstOrNull { it.packageName == tap.packageName }?.let(onLaunch) ?: onOpenFolder(item)
+                                    com.victorious.launch.core.launcher.SwipeFolders.Tap.OpenFolder -> onOpenFolder(item)
+                                }
+                            },
+                            onSwipeUp = { onOpenFolder(item) },
+                            onToggleSwipe = { onToggleSwipeFolder(item) },
+                            onRemove = { onRemove(item) },
+                        )
                     }
                 }
                 else -> {
@@ -495,19 +522,47 @@ private fun WorkspacePage(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun FolderCell(item: WorkspaceItem, onClick: () -> Unit, onRemove: () -> Unit) {
+private fun FolderCell(
+    item: WorkspaceItem,
+    swipeMode: Boolean,
+    coverLabel: String?,
+    onClick: () -> Unit,
+    onSwipeUp: () -> Unit,
+    onToggleSwipe: () -> Unit,
+    onRemove: () -> Unit,
+) {
     val colors = LocalFleetColors.current
+    var menu by remember { mutableStateOf(false) }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.tile,
-        modifier = Modifier.padding(6.dp),
-        onClick = onClick,
+        modifier =
+            Modifier
+                .padding(6.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .then(if (swipeMode) Modifier.iconSwipeUp(onSwipeUp) else Modifier)
+                .combinedClickable(onClick = onClick, onLongClick = { menu = true }),
     ) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(item.title ?: "Folder", color = colors.primary, fontSize = 12.sp)
-            Text("${item.children.size} apps", color = colors.muted, fontSize = 10.sp)
+            if (swipeMode && coverLabel != null) {
+                Text("Tap: $coverLabel", color = colors.muted, fontSize = 10.sp, maxLines = 1)
+                Text("↑ ${item.children.size} apps", color = colors.muted, fontSize = 10.sp)
+            } else {
+                Text("${item.children.size} apps", color = colors.muted, fontSize = 10.sp)
+            }
             TextButton(onClick = onRemove) { Text("Remove", color = colors.secondary, fontSize = 10.sp) }
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(
+                text = { Text(if (swipeMode) "Tap opens the folder" else "Tap opens first app, swipe up opens folder") },
+                onClick = {
+                    menu = false
+                    onToggleSwipe()
+                },
+            )
         }
     }
 }

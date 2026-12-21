@@ -217,6 +217,11 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 - Swipe right from the first home page to open the **Fleet dashboard** (live status of fleet apps).
 - Long-press an app in the drawer or on the workspace for shortcuts, pin to workspace/dock, or
   start a **folder** (needs one other pinned app).
+- **Swipe-to-open folders.** Long-press a home folder and pick **Tap opens first app, swipe up
+  opens folder**. The folder then opens its first installed app on a tap (shown as "Tap: …") and
+  opens as a folder when you swipe up on it. Long-press again and pick **Tap opens the folder** to
+  undo. Borrowed from Nova. [Certain] the tap and swipe choice is unit-tested. [Guessing] Not
+  tested on a phone yet.
 - Tap the widget button to bind a system `AppWidget` (Android may ask
   for bind permission). [Likely] some providers need a configure
   activity that can fail.

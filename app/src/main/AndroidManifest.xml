@@ -51,6 +51,10 @@
           and https://is.gd when the user explicitly taps Scan or Shorten, and
           which follow redirects to the user-supplied URL's hosts only when the
           user taps Expand. Nothing is sent anywhere without that tap.
+        - Install / Update fleet apps, which reads the public fleet feed from
+          https://victorious93.github.io when you open that screen and
+          downloads an APK from github.com/Victorious93 release pages only
+          when you tap Install or Update.
       Status, pairing and backup still talk to other on-device apps over
       Messenger. There is no telemetry endpoint.
     -->

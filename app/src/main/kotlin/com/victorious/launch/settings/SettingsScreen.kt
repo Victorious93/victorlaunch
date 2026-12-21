@@ -807,7 +807,7 @@ fun SettingsScreen(
         }
         Section("Fleet apps") {
             Text(
-                "Load a local fleet-manifest.json (schema v1). Fleet install does not use the network and will not poll GitHub. Unpinned certs stay untrusted. Install uses PackageInstaller confirm.",
+                "Install or update your fleet apps from the live fleet feed. Each download is checked against its checksum and pinned signer, and Android asks you to confirm. A local fleet-manifest.json still works offline.",
                 color = Muted,
                 fontSize = 13.sp,
             )

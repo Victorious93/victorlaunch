@@ -492,7 +492,7 @@ For each known fleet app it shows:
 - **Running** only if you have granted usage access (Settings → Grant usage access). Otherwise it says usage access is needed and does not invent a running state
 - Mesh / VPN / Browser / Messaging tiles from the same `node.status.get` tray as the status strip (fresh under 30s, stale under 5 minutes, dropped after that; pulled every 15s)
 
-Tap an installed app to launch it. **Install…** / **Update…** opens the existing one-tap fleet install screen (local manifest + local APK + PackageInstaller confirm). The last loaded manifest is remembered so the dashboard can compare versions; fleet install still does not use the network.
+Tap an installed app to launch it. **Install…** / **Update…** opens the fleet install screen. The last feed or manifest is remembered so the dashboard can compare versions; the feed is read only when you open Install / Update.
 
 The **Mesh** and **VPN** tiles are tappable when the matching on/off (or toggle) contract resolves. Mesh tile actions go to Victorious Mesh (**Mesh VPN on/off**). VPN tile actions go to VictorMango (**Router VPN on/off**), not Mesh — Mango is the router VPN. A tap opens a short menu of the actions that resolved (it does not silently flip anything). If Mesh or Mango is missing or has not published the shortcuts/intents yet, the tile stays status-only and is not clickable.
 
@@ -625,19 +625,32 @@ Forbidden names (`password`, `token`, `secret`, Twilio fields, …) refuse the f
 
 Settings → **Install / Update fleet apps**.
 
-1. Tap **Load local manifest** and pick a `fleet-manifest.json`
-   (`schemaVersion` 1 from Victorious93/fleet-manifest). Fleet install
-   does not use the network, so it will not download the live feed.
-2. Each row shows manifest version vs installed version. Rows whose
-   `certSha256` is missing or not on the pin allow-list stay
-   **UNTRUSTED** and will not install.
-3. Tap **Install APK…** / **Update APK…**, pick the matching APK.
-   VictorLaunch checks the APK signer (and asset SHA-256 when present)
-   then opens the **system PackageInstaller confirm sheet**. It never
-   silent-installs.
+1. Opening the screen reads the live fleet feed,
+   `https://victorious93.github.io/fleet-manifest/fleet-manifest.json`
+   (`schemaVersion` 1 from Victorious93/fleet-manifest). **Check for
+   updates** reads it again. If the phone is offline, the last feed is
+   shown.
+2. Each row shows the feed's version and the installed one. Rows whose
+   signer is not pinned in VictorLaunch stay **UNTRUSTED** and will not
+   install. All 16 apps in the feed are pinned (signers read from each
+   release APK on 2026-12-21).
+3. The first time, Android asks you to allow installs from VictorLaunch:
+   tap **Allow installs from VictorLaunch** and turn it on.
+4. Tap **Install** or **Update**. VictorLaunch downloads the APK for your
+   phone's processor (or the universal one) from that app's own
+   `github.com/Victorious93/<repo>/releases`, refuses any other site,
+   checks the file's SHA-256 against the feed and its signer against the
+   pin, then opens the **system install confirm sheet**. It never
+   silent-installs. If the feed is older than the release (for example
+   the rolling `debug-latest` build), the checksum won't match and
+   nothing is installed until the feed refreshes.
+5. **From a file…** and **Load local manifest** still work without a
+   connection: pick a `fleet-manifest.json` and then the APK.
 
 See `docs/fleet-manifest.md`. [Certain] the parser and pin checks have
-unit tests. [Guessing] PackageInstaller on a phone — not device-tested.
+unit tests, and so do the download rules (own repo only, https,
+checksum and signer). [Guessing] Downloading and installing on a phone
+are not device-tested yet.
 
 ![Fleet install](screenshots/12-fleet-stub.png)
 *Placeholder: manifest rows with Install / Update.*

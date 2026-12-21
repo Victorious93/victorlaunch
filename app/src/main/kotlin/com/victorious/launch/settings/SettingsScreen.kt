@@ -96,6 +96,7 @@ fun SettingsScreen(
     var searchWeb by remember { mutableStateOf(settings.isSearchWebFallbackEnabled()) }
     var searchShortcuts by remember { mutableStateOf(settings.isSearchShortcutsEnabled()) }
     var rankByUse by remember { mutableStateOf(settings.isRankByUseEnabled()) }
+    var searchSettingsPages by remember { mutableStateOf(settings.isSearchSettingsEnabled()) }
     var searchEngine by remember { mutableStateOf(settings.webSearchEngine()) }
     var customTemplate by remember { mutableStateOf(settings.customSearchTemplate().orEmpty()) }
     var searchContacts by remember { mutableStateOf(settings.isSearchContactsEnabled()) }
@@ -558,6 +559,10 @@ fun SettingsScreen(
                 color = Muted,
                 fontSize = 12.sp,
             )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Phone settings pages (wifi, dnd, dev)", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = searchSettingsPages, onCheckedChange = { searchSettingsPages = it; settings.setSearchSettingsEnabled(it) })
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Search the web row", color = Cyan, modifier = Modifier.weight(1f))
                 Switch(checked = searchWeb, onCheckedChange = { searchWeb = it; settings.setSearchWebFallbackEnabled(it) })

@@ -94,6 +94,33 @@ object AppActions {
         } catch (e: Exception) { emptyList() }
     }
 
+    /**
+     * Every enabled shortcut that [apps] publish, for drawer search. Needs VictorLaunch to be the
+     * default home app; otherwise Android returns nothing and search simply shows no shortcuts.
+     */
+    fun allShortcuts(ctx: Context, apps: List<LaunchableApp>): List<Pair<LaunchableApp, AppShortcut>> {
+        if (Build.VERSION.SDK_INT < 25) return emptyList()
+        val launcher = la(ctx)
+        return try {
+            if (!launcher.hasShortcutHostPermission()) return emptyList()
+            apps.map { it.user }.distinct().flatMap { user ->
+                val q = LauncherApps.ShortcutQuery().setQueryFlags(
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                        LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+                )
+                (launcher.getShortcuts(q, user) ?: emptyList())
+                    .filter { it.isEnabled }
+                    .mapNotNull { info ->
+                        val app = apps.firstOrNull { it.packageName == info.`package` && it.user == user } ?: return@mapNotNull null
+                        val label = info.shortLabel?.toString()?.ifBlank { null } ?: info.longLabel?.toString() ?: return@mapNotNull null
+                        app to AppShortcut(label, info)
+                    }
+            }.distinctBy { (app, s) -> "${app.userSerial}/${app.packageName}/${s.info.id}" }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
     fun startShortcut(ctx: Context, s: AppShortcut) {
         if (Build.VERSION.SDK_INT < 25) return
         try { la(ctx).startShortcut(s.info, null, null) } catch (e: Exception) { toast(ctx, "Couldn't open shortcut") }

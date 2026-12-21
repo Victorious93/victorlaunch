@@ -1,6 +1,13 @@
 package com.victorious.launch.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import com.victorious.launch.launcher.toComposeShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -98,6 +105,24 @@ fun DockIconSettingsScreen(
 
         Header("Icons")
         Stepper("Icon size", cfg.iconScalePct, HomeLayoutConfig.ICON_SCALE, step = 10, suffix = "%") { save(cfg.copy(iconScalePct = it)) }
+        Text("Icon shape", color = colors.onBackground, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            com.victorious.launch.core.launcher.IconShape.entries.forEach { shape ->
+                val picked = cfg.iconShape == shape
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(end = 10.dp).clickable { save(cfg.copy(iconShape = shape)) }.padding(4.dp),
+                ) {
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .clip(shape.toComposeShape())
+                            .background(if (picked) colors.primary else colors.muted.copy(alpha = 0.5f)),
+                    )
+                    Text(shape.title, color = if (picked) colors.primary else colors.muted, fontSize = 11.sp)
+                }
+            }
+        }
         Toggle("Show labels", cfg.showLabels) { save(cfg.copy(showLabels = it)) }
         if (cfg.showLabels) {
             Stepper("Label size", cfg.labelSizeSp, HomeLayoutConfig.LABEL_SP, suffix = "sp") { save(cfg.copy(labelSizeSp = it)) }

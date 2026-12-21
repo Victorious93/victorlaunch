@@ -358,6 +358,15 @@ Settings → **Fleet theme**.
    never sent to the web. [Certain] the parser, units and URLs are unit-tested. [Guessing] Not tested
    on a phone yet.
 
+7. **Contacts (optional, off by default).** Settings → **Contacts in search** → turn on, read the note,
+   then allow Contacts when Android asks. Drawer search then lists up to three matching contacts by
+   name (prefix, word or initials, like app search) or by number (three or more digits). **Call** opens
+   your dialer and **Text** opens your messaging app with the number filled in; VictorLaunch never
+   dials or sends itself, and needs no phone or SMS permission for this. Tap the name to open the
+   contact. Contacts are read for each search, kept in memory only, never logged and never written
+   to a backup or `config.export`. Turn the switch off, or revoke Contacts in App info, to stop.
+   [Certain] matching and ranking are unit-tested. [Guessing] Not tested on a phone yet.
+
 ![App drawer](screenshots/07-drawer.png)
 *Placeholder: Personal / Island tabs.*
 

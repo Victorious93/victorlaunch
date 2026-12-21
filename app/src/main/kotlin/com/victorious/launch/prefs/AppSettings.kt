@@ -41,7 +41,7 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_EXTERNAL, enabled).apply()
     }
 
-    /** Kill switch for Don's pinned-controller full control. Default ON. */
+    /** Kill switch for Victorious's pinned-controller full control. Default ON. */
     fun isControllerFullControlEnabled(): Boolean = prefs.getBoolean(KEY_CONTROLLER_FULL, true)
 
     fun setControllerFullControlEnabled(enabled: Boolean) {

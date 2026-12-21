@@ -4,7 +4,7 @@ package com.victorious.launch.core.protocol
  * Who may run remote action ops, and whether they skip on-device
  * confirmation.
  *
- * Don's choice (deviates from the fleet default that destructive ops
+ * Victorious's choice (deviates from the fleet default that destructive ops
  * stay gated): the **pinned debug controller**
  * (`ai.droidcommand.app` + debug cert) has full control of
  * `app.launch` / `layout.set` / `panel.open` with no confirmation,

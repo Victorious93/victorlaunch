@@ -34,7 +34,7 @@ rebased) remains GPL v3.0.
 |---|---|---|
 | [LSPosed](https://github.com/LSPosed/LSPosed) | GPL-3.0 | Stock manager hand-off (`org.lsposed.manager`); detect `/data/adb/modules`. Skeleton in `mods-embed/lsposed/`. |
 | [LSPatch](https://github.com/LSPosed/LSPatch) | GPL-3.0 | Stock patcher hand-off (`org.lsposed.lspatch`); Shizuku `pm path`; PackageInstaller confirm-to-install. Skeleton in `mods-embed/lspatch/`. `lspatch.jar` not copied. |
-| [Geto](https://github.com/JackEblan/Geto) | GPL-3.0-only | Don's "Geto" identified as this app at **90% confidence** (`com.android.geto`). `WRITE_SECURE_SETTINGS` grant + hand-off. Skeleton in `mods-embed/geto/`. |
+| [Geto](https://github.com/JackEblan/Geto) | GPL-3.0-only | Victorious's "Geto" identified as this app at **90% confidence** (`com.android.geto`). `WRITE_SECURE_SETTINGS` grant + hand-off. Skeleton in `mods-embed/geto/`. |
 | [MMRL](https://github.com/MMRLApp/MMRL) | GPL-3.0 | Stock manager hand-off (`com.dergoogler.mmrl`); static read-only repo names; optional Magisk/KernelSU/APatch zip install via Shizuku after confirm. Skeleton in `mods-embed/mmrl/`. |
 
 Gradle, the Android Gradle Plugin, and the JDK are tools, not

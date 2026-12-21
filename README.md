@@ -46,7 +46,8 @@ step-by-step version.
 | **Command palette** | Type `>` in drawer search. Run commands through Shizuku, opted-in root, or Termux `RUN_COMMAND`, with saved commands and a confirm step for destructive-looking commands. Every run is an explicit tap. |
 | **GitHub widgets** | Pull requests, Actions, and releases home-screen widgets backed by `api.github.com`. The token is kept in encrypted preferences and never exported. |
 | **Device widgets** | Device info, root status, and CPU / RAM / battery widgets. |
-| **Fleet dashboard** | A home page you swipe to: install state, version, update-available (from a local manifest), optional running state (needs usage access), and Mesh / VPN / Browser / Messaging tiles from the controller's tray. |
+| **Fleet dashboard** | A home page you swipe to: install state, version, update-available (from the fleet feed), optional running state (needs usage access), and Mesh / VPN / Browser / Messaging tiles from the controller's tray. |
+| **Install your apps** | Settings → Install / Update lists every app in your fleet feed with an Install or Update button. Each download comes only from that app's own GitHub release, is checked against its checksum and pinned signer, and Android asks you to confirm. |
 | **Fleet long-press actions** | Extra actions for known fleet apps using only public intents and shortcuts the target app publishes. |
 | **Layout backup / restore** | Export launcher preferences through the system file picker; import runs a dry-run with a preview diff and needs confirmation. Secrets and risky switches are never written or enabled by an import. |
 | **Theme gallery** | One-tap palettes, including Neon ring (charcoal `#0B0F1A`, cyan, magenta), plus icon-pack previews. Published to fleet apps through a read-only provider. |
@@ -71,8 +72,8 @@ step-by-step version.
 | **Mesh / Router VPN toggles** | Mesh VPN on/off (Victorious Mesh) and Router VPN on/off (VictorMango) in fleet long-press and the dashboard tiles. Shown only when the target app's published shortcut or intent resolves at runtime; never a silent toggle and not a bridge op. |
 
 Also included: the Island work profile, gesture actions, a drawer with fuzzy search and
-categories, fleet status widgets, share-to-fleet targets, fleet install/update from a local
-manifest, a gated Network Monitor, and gated Shizuku and Mods integrations (details below).
+categories, fleet status widgets, share-to-fleet targets, one-tap fleet install/update from
+your fleet feed, a gated Network Monitor, and gated Shizuku and Mods integrations (details below).
 
 ## Victorious fleet
 
@@ -131,9 +132,11 @@ Island: profile-owner work profile with clone / freeze / unfreeze,
 offline (DPM restrictions + Quiet mode; does **not** drop packets),
 and lockdown (freeze all + pause). Wipe requires an in-app confirm.
 
-Fleet install: Settings → Install / Update loads a **local**
-`fleet-manifest.json` (schema v1) and installs a user-picked APK
-through PackageInstaller after cert-pin checks. Fleet install does not use the network.
+Fleet install: Settings → Install / Update reads the live fleet feed
+(Victorious93/fleet-manifest on GitHub Pages) when you open it. **Install** or **Update**
+downloads that app's APK from its own GitHub release, checks its SHA-256 against the feed and
+its signer against the pin built into VictorLaunch, then Android asks you to confirm. All 16
+apps in the feed are pinned. A local manifest and a local APK still work offline.
 
 Network Monitor: gated `TelephonyCallback` / `PhoneStateListener` for
 RAT, signal, cell ID, and 2G-drop alerts. RAT lock needs Shizuku/root

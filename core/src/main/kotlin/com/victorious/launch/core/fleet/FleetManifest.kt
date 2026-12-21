@@ -127,7 +127,7 @@ object FleetPlanner {
         extraPins: List<String> = emptyList(),
     ): List<FleetPlanRow> {
         return manifest.apps.map { app ->
-            val trusted = FleetPins.isTrusted(app.applicationId, app.certSha256, extraPins)
+            val trusted = FleetInstallPins.isTrusted(app.applicationId, app.certSha256, extraPins)
             val live = installed[app.applicationId]
             val state =
                 when {
@@ -151,9 +151,10 @@ object FleetPlanner {
         if (!row.trusted) return false
         val pinned = FleetPins.normalize(row.app.certSha256 ?: return false)
         if (apkCerts.none { FleetPins.normalize(it) == pinned }) return false
-        val expected = row.app.assets.firstOrNull()?.sha256
-        if (!expected.isNullOrBlank() && !apkSha256.isNullOrBlank()) {
-            return expected.equals(apkSha256, ignoreCase = true)
+        // A row can list one APK per ABI; the picked file must match one of them.
+        val expected = row.app.assets.map { it.sha256 }.filter { it.isNotBlank() }
+        if (expected.isNotEmpty() && !apkSha256.isNullOrBlank()) {
+            return expected.any { it.equals(apkSha256, ignoreCase = true) }
         }
         return true
     }

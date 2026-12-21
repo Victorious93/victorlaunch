@@ -19,6 +19,21 @@ class HomeLayoutConfigTest {
     }
 
     @Test
+    fun dockStyleRoundTripsAndClamps() {
+        val c = HomeLayoutConfig(dockBackground = false, dockRadiusDp = 12, dockOpacityPct = 40, dockLabels = false, dockWidgetDp = 120)
+        assertEquals(c, HomeLayoutConfig.decode(c.encode()))
+        val old = HomeLayoutConfig.decode("dockIcons=5;showLabels=true")
+        assertTrue(old.dockBackground)
+        assertEquals(28, old.dockRadiusDp)
+        assertTrue(old.dockLabelsShown)
+        assertFalse(HomeLayoutConfig(showLabels = false, dockLabels = true).dockLabelsShown)
+        val x = HomeLayoutConfig.decode("dockRadiusDp=99;dockOpacityPct=-5;dockWidgetDp=9")
+        assertEquals(40, x.dockRadiusDp)
+        assertEquals(0, x.dockOpacityPct)
+        assertEquals(56, x.dockWidgetDp)
+    }
+
+    @Test
     fun clampsOutOfRange() {
         val c = HomeLayoutConfig.decode("dockIcons=99;dockRows=0;iconScalePct=10;labelSizeSp=40;homeRows=1;drawerColumns=12;drawerRows=1")
         assertEquals(7, c.dockIcons)

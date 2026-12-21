@@ -16,6 +16,9 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -111,17 +114,31 @@ fun LawnchairWorkspace(
     // itemId of the widget slot the next picked widget joins, or null for a new slot.
     var stackTarget by remember { mutableStateOf<String?>(null) }
     var pendingStackTarget by remember { mutableStateOf<String?>(null) }
+    // True while the widget picker was opened from the dock's long-press menu.
+    var dockTarget by remember { mutableStateOf(false) }
+    var pendingDockTarget by remember { mutableStateOf(false) }
+    var dockWidgetId by remember { mutableStateOf(settings.dockWidgetId()) }
+    fun placePicked(id: Int, toDock: Boolean, stack: String?) {
+        if (toDock) {
+            dockWidgetId?.let { old -> if (old != id) widgets.deleteId(old) }
+            settings.setDockWidgetId(id)
+            dockWidgetId = id
+        } else {
+            placeWidget(settings, id, stack)
+        }
+    }
     var openFolder by remember { mutableStateOf<WorkspaceItem?>(null) }
     var pendingWidgetId by remember { mutableIntStateOf(AppWidgetManager.INVALID_APPWIDGET_ID) }
     val bindWidget =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val id = pendingWidgetId
             if (result.resultCode == android.app.Activity.RESULT_OK && id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                placeWidget(settings, id, pendingStackTarget)
+                placePicked(id, pendingDockTarget, pendingStackTarget)
             } else if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 widgets.deleteId(id)
             }
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+            pendingDockTarget = false
             pendingStackTarget = null
         }
 
@@ -290,6 +307,17 @@ fun LawnchairWorkspace(
                 iconPack = iconPack,
                 onLaunch = onLaunch,
                 onOpenDrawer = onOpenDrawer,
+                widgets = widgets,
+                dockWidgetId = dockWidgetId,
+                onAddDockWidget = {
+                    dockTarget = true
+                    picker = true
+                },
+                onRemoveDockWidget = {
+                    dockWidgetId?.let { widgets.deleteId(it) }
+                    settings.setDockWidgetId(null)
+                    dockWidgetId = null
+                },
             )
         }
         if (picker) {
@@ -297,12 +325,16 @@ fun LawnchairWorkspace(
                 widgets = widgets,
                 onClose = {
                     picker = false
+                    dockTarget = false
                     stackTarget = null
                 },
                 onPick = { info ->
                     picker = false
+                    val toDock = dockTarget
                     val target = stackTarget
+                    dockTarget = false
                     stackTarget = null
+                    pendingDockTarget = toDock
                     pendingStackTarget = target
                     val id = widgets.allocateId()
                     val allowed = widgets.manager.bindAppWidgetIdIfAllowed(id, info.provider)
@@ -317,7 +349,8 @@ fun LawnchairWorkspace(
                                 },
                             )
                         } else {
-                            placeWidget(settings, id, target)
+                            placePicked(id, toDock, target)
+                            pendingDockTarget = false
                             pendingStackTarget = null
                         }
                     } else {
@@ -479,6 +512,7 @@ private fun FolderCell(item: WorkspaceItem, onClick: () -> Unit, onRemove: () ->
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DockRow(
     settings: AppSettings,
@@ -488,8 +522,13 @@ private fun DockRow(
     iconPack: IconPackManager,
     onLaunch: (LaunchableApp) -> Unit,
     onOpenDrawer: () -> Unit,
+    widgets: WidgetHostHolder? = null,
+    dockWidgetId: Int? = null,
+    onAddDockWidget: () -> Unit = {},
+    onRemoveDockWidget: () -> Unit = {},
 ) {
     val colors = LocalFleetColors.current
+    var dockMenu by remember { mutableStateOf(false) }
     val hidden = settings.launcherPreferences().hiddenPackages.toSet()
     val dock =
         settings.launcherPreferences().dock.mapNotNull { pkg ->
@@ -524,10 +563,41 @@ private fun DockRow(
         AnimatedVisibility(visible = revealed, enter = expandVertically(), exit = shrinkVertically()) {
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                shape = RoundedCornerShape(28.dp),
-                color = colors.tile,
+                shape = RoundedCornerShape(look.dockRadiusDp.dp),
+                color =
+                    if (look.dockBackground) colors.tile.copy(alpha = colors.tile.alpha * look.dockOpacityPct / 100f)
+                    else androidx.compose.ui.graphics.Color.Transparent,
             ) {
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Column(
+                    Modifier
+                        .combinedClickable(onClick = {}, onLongClick = { dockMenu = true })
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    DropdownMenu(expanded = dockMenu, onDismissRequest = { dockMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(if (dockWidgetId == null) "Add a widget to the dock" else "Replace the dock widget") },
+                            onClick = {
+                                dockMenu = false
+                                onAddDockWidget()
+                            },
+                        )
+                        if (dockWidgetId != null) {
+                            DropdownMenuItem(
+                                text = { Text("Remove the dock widget") },
+                                onClick = {
+                                    dockMenu = false
+                                    onRemoveDockWidget()
+                                },
+                            )
+                        }
+                    }
+                    val info = if (widgets != null && dockWidgetId != null) widgets.manager.getAppWidgetInfo(dockWidgetId) else null
+                    if (widgets != null && dockWidgetId != null && info != null) {
+                        AndroidView(
+                            factory = { ctx -> widgets.host.createView(ctx, dockWidgetId, info) },
+                            modifier = Modifier.fillMaxWidth().height(look.dockWidgetDp.dp).padding(bottom = 6.dp),
+                        )
+                    }
                     val shown = if (rows.isEmpty()) listOf(emptyList()) else rows
                     shown.forEachIndexed { index, rowPkgs ->
                         Row(
@@ -547,7 +617,7 @@ private fun DockRow(
                                     onClick = { onLaunch(app) },
                                     onLong = { },
                                     iconScalePct = look.iconScalePct,
-                                    showLabel = look.showLabels,
+                                    showLabel = look.dockLabelsShown,
                                     labelSp = look.labelSizeSp,
                                 )
                             }

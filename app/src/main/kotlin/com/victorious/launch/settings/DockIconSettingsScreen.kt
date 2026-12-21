@@ -78,6 +78,18 @@ fun DockIconSettingsScreen(
         Stepper("Icons per row", cfg.dockIcons, HomeLayoutConfig.DOCK_ICONS) { save(cfg.copy(dockIcons = it)) }
         Stepper("Rows", cfg.dockRows, HomeLayoutConfig.DOCK_ROWS) { save(cfg.copy(dockRows = it)) }
         Toggle("Swipe-up dock (hidden behind a handle)", cfg.dockSwipeUp) { save(cfg.copy(dockSwipeUp = it)) }
+        Toggle("Dock background", cfg.dockBackground) { save(cfg.copy(dockBackground = it)) }
+        if (cfg.dockBackground) {
+            Stepper("Corner radius", cfg.dockRadiusDp, HomeLayoutConfig.DOCK_RADIUS, step = 4, suffix = "dp") { save(cfg.copy(dockRadiusDp = it)) }
+            Stepper("Background opacity", cfg.dockOpacityPct, HomeLayoutConfig.DOCK_OPACITY, step = 10, suffix = "%") { save(cfg.copy(dockOpacityPct = it)) }
+        }
+        Toggle("Labels under dock icons", cfg.dockLabels) { save(cfg.copy(dockLabels = it)) }
+        Stepper("Dock widget height", cfg.dockWidgetDp, HomeLayoutConfig.DOCK_WIDGET_DP, step = 8, suffix = "dp") { save(cfg.copy(dockWidgetDp = it)) }
+        Text(
+            "Long-press an empty part of the dock to add, replace or remove a dock widget.",
+            color = colors.muted,
+            fontSize = 12.sp,
+        )
         Text(
             "Dock holds ${cfg.dockCapacity} apps. Pinning past that drops the oldest.",
             color = colors.muted,

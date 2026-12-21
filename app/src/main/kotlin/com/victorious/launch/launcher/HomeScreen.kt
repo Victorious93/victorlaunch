@@ -464,6 +464,7 @@ private fun gatedLaunch(
     catalog: AppCatalog,
 ) {
     val locked = settings.launcherPreferences().lockedPackages.contains(app.packageName)
+    settings.recordUse("app:" + app.component)
     if (locked) {
         biometric.prompt(
             title = "Unlock ${app.label}",

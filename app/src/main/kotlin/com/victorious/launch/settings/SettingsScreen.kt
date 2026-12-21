@@ -83,6 +83,15 @@ fun SettingsScreen(
     var islandLocked by remember { mutableStateOf(settings.launcherPreferences().islandTabLocked) }
     var note by remember { mutableStateOf<String?>(null) }
     var notifBadges by remember { mutableStateOf(settings.isNotificationBadgesEnabled()) }
+    var glanceOn by remember { mutableStateOf(settings.isGlanceEnabled()) }
+    var glanceCalendar by remember { mutableStateOf(settings.isGlanceCalendarEnabled()) }
+    var askCalendar by remember { mutableStateOf(false) }
+    val calendarPermission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            settings.setGlanceCalendarEnabled(ok)
+            glanceCalendar = ok
+            note = if (ok) "Next event will show in At a Glance" else "Calendar access was not allowed, so no events are shown."
+        }
     var searchCalc by remember { mutableStateOf(settings.isSearchCalculatorEnabled()) }
     var searchWeb by remember { mutableStateOf(settings.isSearchWebFallbackEnabled()) }
     var searchEngine by remember { mutableStateOf(settings.webSearchEngine()) }
@@ -207,6 +216,34 @@ fun SettingsScreen(
             ThemeChoice("Icon pack", settings.iconStyle() == FleetIconStyle.ICON_PACK) {
                 settings.setIconStyle(FleetIconStyle.ICON_PACK)
                 note = "Icons: icon pack"
+            }
+        }
+        Section("At a Glance") {
+            Text(
+                "A strip at the top of the first home page: the date, your next alarm and next calendar event when they are within 12 hours, and battery when charging or low. Tap a line to open the calendar, clock or battery screen. The calendar line is off until you turn it on and allow Calendar; nothing is stored.",
+                color = Muted,
+                fontSize = 13.sp,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Text("Show At a Glance", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = glanceOn, onCheckedChange = { glanceOn = it; settings.setGlanceEnabled(it) })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Next calendar event", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = glanceCalendar,
+                    onCheckedChange = { on ->
+                        if (!on) {
+                            settings.setGlanceCalendarEnabled(false)
+                            glanceCalendar = false
+                        } else if (com.victorious.launch.glance.GlanceSource.calendarGranted(activity)) {
+                            settings.setGlanceCalendarEnabled(true)
+                            glanceCalendar = true
+                        } else {
+                            askCalendar = true
+                        }
+                    },
+                )
             }
         }
         Section("Home (Lawnchair lineage)") {
@@ -730,6 +767,24 @@ fun SettingsScreen(
                     }) { Text("Continue") }
                 },
                 dismissButton = { TextButton(onClick = { askContacts = false }) { Text("Not now") } },
+            )
+        }
+        if (askCalendar) {
+            AlertDialog(
+                onDismissRequest = { askCalendar = false },
+                title = { Text("Calendar in At a Glance") },
+                text = {
+                    Text(
+                        "Android will ask whether VictorLaunch may read your calendar. It reads only the next event within the next day and a half, to show its title and time on the home screen, and saves nothing.",
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        askCalendar = false
+                        calendarPermission.launch(android.Manifest.permission.READ_CALENDAR)
+                    }) { Text("Continue") }
+                },
+                dismissButton = { TextButton(onClick = { askCalendar = false }) { Text("Not now") } },
             )
         }
         if (confirmShizuku) {

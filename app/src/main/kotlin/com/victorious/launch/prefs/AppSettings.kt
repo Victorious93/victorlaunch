@@ -361,6 +361,20 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_SEARCH_CUSTOM, template?.trim().orEmpty()).apply()
     }
 
+    /** At a Glance strip on the first home page. On by default; needs no permission. */
+    fun isGlanceEnabled(): Boolean = prefs.getBoolean(KEY_GLANCE, true)
+
+    fun setGlanceEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_GLANCE, enabled).apply()
+    }
+
+    /** Next calendar event in the strip. Off by default; also needs READ_CALENDAR. */
+    fun isGlanceCalendarEnabled(): Boolean = prefs.getBoolean(KEY_GLANCE_CALENDAR, false)
+
+    fun setGlanceCalendarEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_GLANCE_CALENDAR, enabled).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -426,6 +440,8 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_WEB = "search_web_fallback_enabled"
         private const val KEY_SEARCH_ENGINE = "search_web_engine"
         private const val KEY_SEARCH_CUSTOM = "search_web_custom_template"
+        private const val KEY_GLANCE = "glance_enabled"
+        private const val KEY_GLANCE_CALENDAR = "glance_calendar_enabled"
         val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED)
     }
 }

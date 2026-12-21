@@ -57,6 +57,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Voice search in the drawer, only after a tap on the mic; never in the background. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Optional: next event in the At a Glance strip, asked only after its Settings switch is turned on. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Route voice search to a Bluetooth headset mic (SCO / communication device). -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 

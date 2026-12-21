@@ -105,6 +105,9 @@ fun LawnchairWorkspace(
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { pages })
     val scope = rememberCoroutineScope()
     var picker by remember { mutableStateOf(false) }
+    var swipeRev by remember { mutableIntStateOf(0) }
+    val iconSwipes = remember(swipeRev, layoutRev) { settings.iconSwipes() }
+    var swipeEditFor by remember { mutableStateOf<LaunchableApp?>(null) }
     var openFolder by remember { mutableStateOf<WorkspaceItem?>(null) }
     var pendingWidgetId by remember { mutableIntStateOf(AppWidgetManager.INVALID_APPWIDGET_ID) }
     val bindWidget =
@@ -228,6 +231,15 @@ fun LawnchairWorkspace(
                     widgets = widgets,
                     onLaunch = onLaunch,
                     onOpenFolder = { openFolder = it },
+                    iconSwipes = iconSwipes,
+                    onIconSwipe = { b ->
+                        when (b.action) {
+                            GestureAction.LAUNCH_APP ->
+                                b.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.let(onLaunch) ?: onGesture(b) }
+                            else -> onGesture(b)
+                        }
+                    },
+                    onEditIconSwipe = { swipeEditFor = it },
                     onRemove = { item ->
                         if (item.kind == WorkspaceItem.KIND_WIDGET) {
                             item.widgetId?.let { widgets.deleteId(it) }
@@ -291,6 +303,19 @@ fun LawnchairWorkspace(
                 },
             )
         }
+        swipeEditFor?.let { target ->
+            IconSwipeDialog(
+                target = target,
+                current = iconSwipes[target.packageName],
+                apps = apps,
+                onDismiss = { swipeEditFor = null },
+                onSave = { binding ->
+                    settings.setIconSwipe(target.packageName, binding)
+                    swipeRev++
+                    swipeEditFor = null
+                },
+            )
+        }
         val folder = openFolder
         if (folder != null) {
             FolderSheet(
@@ -323,6 +348,9 @@ private fun WorkspacePage(
     onLaunch: (LaunchableApp) -> Unit,
     onOpenFolder: (WorkspaceItem) -> Unit,
     onRemove: (WorkspaceItem) -> Unit,
+    iconSwipes: Map<String, GestureBinding> = emptyMap(),
+    onIconSwipe: (GestureBinding) -> Unit = {},
+    onEditIconSwipe: (LaunchableApp) -> Unit = {},
 ) {
     if (items.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -389,6 +417,13 @@ private fun WorkspacePage(
                                 iconScalePct = look.iconScalePct,
                                 showLabel = look.showLabels,
                                 labelSp = look.labelSizeSp,
+                                extraMenu =
+                                    listOf(
+                                        (if (iconSwipes[app.packageName] != null) "Swipe-up action: change…" else "Swipe-up action…") to {
+                                            onEditIconSwipe(app)
+                                        },
+                                    ),
+                                onSwipeUp = iconSwipes[app.packageName]?.let { b -> { onIconSwipe(b) } },
                             )
                         }
                     }

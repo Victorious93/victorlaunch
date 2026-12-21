@@ -220,6 +220,12 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 - Tap the widget button to bind a system `AppWidget` (Android may ask
   for bind permission). [Likely] some providers need a configure
   activity that can fail.
+- **Swipe-up actions on icons** (Nova style). Long-press an app on the home workspace → **Swipe-up
+  action…** and pick what a swipe up on that icon does: open the drawer, expand notifications, open
+  search, open the fleet tray, launch another app, or lock the screen. A tap still opens the app.
+  Pick **None** to clear it. Icons without a swipe action ignore swipes, so swiping up over them
+  still opens the drawer. Dock icons do not have swipe actions yet. [Certain] storage and the
+  swipe test are unit-tested. [Guessing] Not tested on a phone yet.
 - Settings → **Fleet theme** is the source of truth for light / dark /
   neon fleet / Material You. VictorLaunch publishes it to other fleet
   apps (read-only ContentProvider + change broadcast, package+cert

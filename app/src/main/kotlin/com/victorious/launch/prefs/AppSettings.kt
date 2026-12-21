@@ -361,6 +361,15 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_SEARCH_CUSTOM, template?.trim().orEmpty()).apply()
     }
 
+    /** Per-icon swipe-up actions on the home workspace (package -> binding). */
+    fun iconSwipes(): Map<String, GestureBinding> =
+        com.victorious.launch.core.launcher.IconSwipes.decode(prefs.getString(KEY_ICON_SWIPES, null))
+
+    fun setIconSwipe(packageName: String, binding: GestureBinding) {
+        val next = com.victorious.launch.core.launcher.IconSwipes.set(iconSwipes(), packageName, binding)
+        prefs.edit().putString(KEY_ICON_SWIPES, com.victorious.launch.core.launcher.IconSwipes.encode(next)).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -426,6 +435,7 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_WEB = "search_web_fallback_enabled"
         private const val KEY_SEARCH_ENGINE = "search_web_engine"
         private const val KEY_SEARCH_CUSTOM = "search_web_custom_template"
+        private const val KEY_ICON_SWIPES = "icon_swipe_actions"
         val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED)
     }
 }

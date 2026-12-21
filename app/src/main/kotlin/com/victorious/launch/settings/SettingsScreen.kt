@@ -282,7 +282,7 @@ fun SettingsScreen(
         }
         Section("DroidCommand AI full control") {
             Text(
-                "Don’s choice: the pinned debug controller (ai.droidcommand.app + the debug SHA-256) may run app.launch, layout.set and panel.open with no on-device confirmation. This is ON by default and is a kill switch — turn it off to revoke that privilege. It is not granted to any other peer. Backup import cannot turn it on. This deviates from the fleet rule that destructive ops stay gated.",
+                "Victorious's choice: the pinned debug controller (ai.droidcommand.app + the debug SHA-256) may run app.launch, layout.set and panel.open with no on-device confirmation. This is ON by default and is a kill switch — turn it off to revoke that privilege. It is not granted to any other peer. Backup import cannot turn it on. This deviates from the fleet rule that destructive ops stay gated.",
                 color = Muted,
                 fontSize = 13.sp,
             )

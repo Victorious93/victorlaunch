@@ -73,7 +73,7 @@ object TrustedPeers {
     /**
      * Allowlist first, then extra user-pairing rows (package + cert).
      * Extra pairing rows authorize the caller as a peer; they do **not**
-     * grant Don's pinned-controller full-control privilege. That requires
+     * grant Victorious's pinned-controller full-control privilege. That requires
      * [isPinnedController] plus the Settings kill switch.
      */
     fun authorize(

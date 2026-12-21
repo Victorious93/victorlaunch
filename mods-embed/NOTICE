@@ -15,7 +15,7 @@ LSPatch  https://github.com/LSPosed/LSPatch   GPL-3.0
   Stock manager: org.lsposed.lspatch. Skeleton: lspatch/
 
 Geto     https://github.com/JackEblan/Geto    GPL-3.0-only
-  Identified as Don's "Geto" (high confidence): F-Droid
+  Identified as Victorious's "Geto" (high confidence): F-Droid
   com.android.geto — apply per-app secure settings.
   Skeleton: geto/
 

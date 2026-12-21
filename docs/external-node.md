@@ -46,10 +46,10 @@ bridge calls use the same allowlist.
 
 Comparison is colon-insensitive and case-insensitive.
 
-### Don’s choice: pinned controller has full control
+### Victorious's choice: pinned controller has full control
 
 This **deviates** from the fleet default that destructive ops stay
-gated. Don explicitly chose that the **pinned debug controller only**
+gated. Victorious explicitly chose that the **pinned debug controller only**
 (`ai.droidcommand.app` + the debug cert above) has **full control** of
 VictorLaunch:
 
@@ -172,7 +172,7 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
 
 ## Action ops
 
-For the **pinned debug controller** (kill switch ON, Don’s choice):
+For the **pinned debug controller** (kill switch ON, Victorious's choice):
 `app.launch`, `layout.set`, `panel.open` run immediately. No confirm
 sheet. This is a known deviation from “destructive ops always gated”.
 

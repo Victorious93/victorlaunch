@@ -253,7 +253,7 @@ private fun MenuItem(label: String, icon: ImageVector, close: () -> Unit, danger
  * before the click handler and the home screen's own swipe-up; it consumes only once the drag is a
  * clear upward swipe, so taps, long-presses and sideways page swipes are left alone.
  */
-private fun Modifier.iconSwipeUp(onSwipeUp: () -> Unit): Modifier =
+internal fun Modifier.iconSwipeUp(onSwipeUp: () -> Unit): Modifier =
     pointerInput(onSwipeUp) {
         val threshold = 36.dp.toPx()
         awaitEachGesture {

@@ -243,7 +243,12 @@ fun HomeScreen(
         }
     }
 
-    CompositionLocalProvider(LocalNotificationBadges provides notificationBadges, LocalIconOverrides provides iconOverrides) {
+    val iconShape = remember(layoutRev) { settings.homeLayout().iconShape.toComposeShape() }
+    CompositionLocalProvider(
+        LocalNotificationBadges provides notificationBadges,
+        LocalIconOverrides provides iconOverrides,
+        LocalIconShape provides iconShape,
+    ) {
     Box(Modifier.fillMaxSize()) {
         Column(
             Modifier

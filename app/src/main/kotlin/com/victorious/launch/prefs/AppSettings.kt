@@ -407,6 +407,13 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_SEARCH_CONTACTS, enabled).apply()
     }
 
+    /** App shortcuts in drawer search. On by default; needs VictorLaunch to be the default home app. */
+    fun isSearchShortcutsEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_SHORTCUTS, true)
+
+    fun setSearchShortcutsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SEARCH_SHORTCUTS, enabled).apply()
+    }
+
     /** Rank search results by what you open. On by default; counts stay on the phone and are never exported. */
     fun isRankByUseEnabled(): Boolean = prefs.getBoolean(KEY_RANK_BY_USE, true)
 
@@ -502,6 +509,7 @@ class AppSettings(context: Context) {
         private const val KEY_THEME_UPDATED = "fleet_theme_updated_at"
         private const val KEY_FLEET_MANIFEST = "fleet_manifest_json"
         private const val KEY_NOTIF_BADGES = "notification_badges_enabled"
+        private const val KEY_SEARCH_SHORTCUTS = "search_shortcuts_enabled"
         private const val KEY_RANK_BY_USE = "search_rank_by_use"
         private const val KEY_USAGE = "search_usage_scores"
         private const val KEY_DOCK_WIDGET = "dock_widget_id"

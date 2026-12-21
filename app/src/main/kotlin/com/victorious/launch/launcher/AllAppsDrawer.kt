@@ -244,6 +244,9 @@ fun AllAppsDrawer(
         if (query.isNotBlank() && paletteQuery == null) {
             com.victorious.launch.search.ContactRows(query, activity, settings)
         }
+        if (query.isNotBlank() && paletteQuery == null) {
+            com.victorious.launch.search.ShortcutRows(query, activity, source, settings)
+        }
         if (query.isNotBlank() && UrlToolsActions.matches(query)) {
             TextButton(onClick = onOpenUrlTools) {
                 Text("${UrlToolsActions.TITLE} — ${UrlToolsActions.SUBTITLE}", color = colors.primary)

@@ -407,6 +407,14 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_SEARCH_CONTACTS, enabled).apply()
     }
 
+    /** Your own named links for drawer search. */
+    fun customShortcuts(): List<com.victorious.launch.core.search.CustomShortcut> =
+        com.victorious.launch.core.search.CustomShortcuts.decode(prefs.getString(KEY_CUSTOM_SHORTCUTS, null))
+
+    fun setCustomShortcuts(list: List<com.victorious.launch.core.search.CustomShortcut>) {
+        prefs.edit().putString(KEY_CUSTOM_SHORTCUTS, com.victorious.launch.core.search.CustomShortcuts.encode(list)).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -475,6 +483,7 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_ENGINE = "search_web_engine"
         private const val KEY_SEARCH_CUSTOM = "search_web_custom_template"
         private const val KEY_ICON_SWIPES = "icon_swipe_actions"
+        private const val KEY_CUSTOM_SHORTCUTS = "custom_search_shortcuts"
         private const val KEY_GLANCE = "glance_enabled"
         private const val KEY_GLANCE_CALENDAR = "glance_calendar_enabled"
         private const val KEY_SEARCH_CONTACTS = "search_contacts_enabled"

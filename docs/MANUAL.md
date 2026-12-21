@@ -309,6 +309,10 @@ content, but Android's consent screen still lists key filtering.
 - **Dock style.** Settings → **Dock & icons** → **Dock background** turns the panel behind the dock
   on or off, with **Corner radius** (0 to 40 dp) and **Background opacity**. **Labels under dock
   icons** hides dock labels while keeping them on the home grid and in the drawer.
+- **Icon shape.** Settings → **Dock & icons** → **Icon shape** picks Circle (the default),
+  Squircle, Rounded square, Square or Teardrop. It applies to app icons on home, in the dock and in
+  the drawer when you close the screen. Icons from an icon pack are clipped to the shape too.
+  Borrowed from Nova.
 - [Certain] the settings round-trip and clamp in unit tests. [Guessing] Not tested on a phone yet.
 
 ### URL Tools

@@ -169,7 +169,9 @@ fun AllAppsDrawer(
             if (query.isNotBlank()) {
                 // Instant fuzzy search across every visible app, ignoring the selected tab.
                 val byPkg = source.associateBy { it.component }
-                AppSearch.fuzzy(source.map { SearchableApp(it.packageName, it.label, it.component) }, query)
+                // Read usage scores once per query, then rank with them (Settings → Search → Rank by use).
+                val booster = settings?.usageBooster() ?: { _: String -> 0 }
+                AppSearch.fuzzy(source.map { SearchableApp(it.packageName, it.label, it.component) }, query) { booster("app:" + it.component) }
                     .mapNotNull { byPkg[it.component] }
             } else if (tab == 1 || section == "all") {
                 source
@@ -244,6 +246,10 @@ fun AllAppsDrawer(
         }
         if (query.isNotBlank() && paletteQuery == null) {
             com.victorious.launch.search.ContactRows(query, activity, settings)
+        }
+        if (query.isNotBlank() && paletteQuery == null) {
+            com.victorious.launch.search.ShortcutRows(query, activity, source, settings)
+            com.victorious.launch.search.SettingsRows(query, activity, settings)
         }
         if (query.isNotBlank() && UrlToolsActions.matches(query)) {
             TextButton(onClick = onOpenUrlTools) {

@@ -47,13 +47,16 @@ fun ShortcutRows(query: String, activity: Activity, apps: List<LaunchableApp>, s
             }
         }
     val byKey = remember(loaded) { loaded.associateBy { (app, s) -> "${app.userSerial}/${app.packageName}/${s.info.id}" } }
-    val hits = remember(entries, query) { ShortcutSearch.rank(entries, query) }
+    // Shortcuts you open often rise among equal matches, like apps (rank by what you open).
+    val booster = remember(entries) { settings?.usageBooster() ?: { _: String -> 0 } }
+    val hits = remember(entries, query, booster) { ShortcutSearch.rank(entries, query, boost = { key -> booster("shortcut:$key") }) }
     if (hits.isEmpty()) return
     val colors = LocalFleetColors.current
     Column {
         hits.forEach { e ->
             TextButton(onClick = {
                 byKey[e.key]?.let { (_, s) ->
+                    settings?.recordUse("shortcut:${e.key}")
                     AppActions.startShortcut(activity, s)
                 }
             }) {

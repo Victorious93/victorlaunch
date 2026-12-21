@@ -214,6 +214,10 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 
 - Swipe **up** to open the app drawer. Swipe **down** to focus search.
 - Swipe **left / right** (or the pager) for extra pages.
+- **Page scroll effect.** Settings → **Dock & icons** → **Page scroll effect** picks Slide (the
+  default), Cube, Fade or Zoom for swipes between home pages and the Fleet dashboard. Borrowed from
+  Nova. [Certain] the page math is unit-tested. [Guessing] Not tested on a phone; the cube's turn
+  direction and depth may need tuning on a real screen.
 - Swipe right from the first home page to open the **Fleet dashboard** (live status of fleet apps).
 - Long-press an app in the drawer or on the workspace for shortcuts, pin to workspace/dock, or
   start a **folder** (needs one other pinned app).
@@ -411,8 +415,8 @@ Settings → **Fleet theme**.
    shown in it, and only while VictorLaunch is the default home app (Android gives shortcuts to
    that app alone). Settings → **Search** → **App shortcuts** turns it off. Borrowed from Sesame.
    [Certain] matching is unit-tested. [Guessing] Not tested on a phone yet.
-9. **Rank by what you open.** Among apps that match equally well, the ones you open most come
-   first, Sesame style. Each launch adds to an app's count and counts halve every two weeks, so old
+9. **Rank by what you open.** Among apps (and app shortcuts) that match equally well, the ones you
+   open most come first, Sesame style. Each launch adds to an app's count and counts halve every two weeks, so old
    habits fade. A strong habit never lifts a weak match above a much better one. Counts stay on
    this phone, are never in `config.export`, and are cleared when you turn off Settings → **Search**
    → **Rank by what you open**. [Certain] the scoring is unit-tested. [Guessing] Not tested on a

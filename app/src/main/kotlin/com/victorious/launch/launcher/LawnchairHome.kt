@@ -10,6 +10,8 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import com.victorious.launch.core.launcher.HomeLayoutConfig
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -224,6 +226,19 @@ fun LawnchairWorkspace(
     ) {
         Column(Modifier.fillMaxSize()) {
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        val position = (page - pagerState.currentPage) - pagerState.currentPageOffsetFraction
+                        val t = com.victorious.launch.core.launcher.ScrollEffects.transform(look.scrollEffect, position)
+                        alpha = t.alpha
+                        scaleX = t.scale
+                        scaleY = t.scale
+                        rotationY = t.rotationY
+                        translationX = t.translationXFraction * size.width
+                        transformOrigin = TransformOrigin(t.pivotXFraction, 0.5f)
+                        cameraDistance = 12f * density
+                    },
+                ) {
                 if (page == 0) {
                     com.victorious.launch.fleet.FleetDashboardPage(
                         settings = settings,
@@ -294,6 +309,7 @@ fun LawnchairWorkspace(
                 )
                 }
                 }
+                            }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),

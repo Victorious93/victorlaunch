@@ -55,6 +55,7 @@ step-by-step version.
 | **Smarter search** | Drawer search also does math (`2*(3+4)`, `sqrt(81)`) and unit conversion (`5 km to mi`, `70 f to c`) on the phone, plus a "Search the web" row that opens your words on DuckDuckGo, Brave, Startpage, Google, Bing, Ecosia, Kagi, Wikipedia, the phone's search app or a custom engine, only when tapped. Settings → Search. |
 | **Icon shapes** | Circle, squircle, rounded square, square or teardrop for every app icon, Nova style. |
 | **Swipe-to-open folders** | A home folder can act like its first app: tap opens the app, swipe up opens the folder, Nova style. |
+| **Page scroll effects** | Slide, cube, fade or zoom between home pages, Nova style. |
 | **Dock widgets and style** | Long-press the dock to put a widget above its icons. Dock & icons sets the dock background on or off, its corner radius and opacity, and dock labels. |
 | **Per-app icons and labels** | Long-press an app → Edit icon and label: rename it, or pick its icon from any installed icon pack, searchable by name. Applies on home, dock, drawer and folders; Reset undoes it. |
 | **Icon swipe actions** | Long-press a home-screen app → Swipe-up action: a swipe up on that icon opens another app, the drawer, search, notifications, the fleet tray or locks the screen, while a tap still opens the app. |

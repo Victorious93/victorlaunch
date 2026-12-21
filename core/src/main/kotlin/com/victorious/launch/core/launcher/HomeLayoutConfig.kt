@@ -18,7 +18,20 @@ data class HomeLayoutConfig(
     val drawerColumns: Int = 4,
     /** Rows of the drawer visible per screen height (sets cell height). */
     val drawerRows: Int = 6,
+    /** Dock panel behind the icons (Lawnchair 15 style). Off shows icons on the wallpaper. */
+    val dockBackground: Boolean = true,
+    /** Dock panel corner radius in dp. */
+    val dockRadiusDp: Int = 28,
+    /** Dock panel opacity in percent. */
+    val dockOpacityPct: Int = 100,
+    /** Labels under dock icons; also needs [showLabels]. */
+    val dockLabels: Boolean = true,
+    /** Height of the optional dock widget, in dp. */
+    val dockWidgetDp: Int = 96,
 ) {
+    /** Whether dock icons show labels: the global switch and the dock's own. */
+    val dockLabelsShown: Boolean get() = showLabels && dockLabels
+
     val dockCapacity: Int get() = dockIcons * dockRows
 
     fun clamped(): HomeLayoutConfig =
@@ -30,6 +43,9 @@ data class HomeLayoutConfig(
             homeRows = homeRows.coerceIn(HOME_ROWS),
             drawerColumns = drawerColumns.coerceIn(DRAWER_COLUMNS),
             drawerRows = drawerRows.coerceIn(DRAWER_ROWS),
+            dockRadiusDp = dockRadiusDp.coerceIn(DOCK_RADIUS),
+            dockOpacityPct = dockOpacityPct.coerceIn(DOCK_OPACITY),
+            dockWidgetDp = dockWidgetDp.coerceIn(DOCK_WIDGET_DP),
         )
 
     /** Scaled icon size in dp, rounded, from a base (e.g. 52 home, 44 dock). */
@@ -53,6 +69,8 @@ data class HomeLayoutConfig(
             "dockIcons=$dockIcons", "dockRows=$dockRows", "dockSwipeUp=$dockSwipeUp",
             "iconScalePct=$iconScalePct", "showLabels=$showLabels", "labelSizeSp=$labelSizeSp",
             "homeRows=$homeRows", "drawerColumns=$drawerColumns", "drawerRows=$drawerRows",
+            "dockBackground=$dockBackground", "dockRadiusDp=$dockRadiusDp", "dockOpacityPct=$dockOpacityPct",
+            "dockLabels=$dockLabels", "dockWidgetDp=$dockWidgetDp",
         ).joinToString(";")
 
     companion object {
@@ -63,6 +81,9 @@ data class HomeLayoutConfig(
         val HOME_ROWS = 3..8
         val DRAWER_COLUMNS = 3..7
         val DRAWER_ROWS = 4..9
+        val DOCK_RADIUS = 0..40
+        val DOCK_OPACITY = 0..100
+        val DOCK_WIDGET_DP = 56..240
 
         /** Tolerant: unknown keys and bad values fall back to defaults, then everything is clamped. */
         fun decode(text: String?): HomeLayoutConfig {
@@ -84,6 +105,11 @@ data class HomeLayoutConfig(
                 homeRows = i("homeRows", d.homeRows),
                 drawerColumns = i("drawerColumns", d.drawerColumns),
                 drawerRows = i("drawerRows", d.drawerRows),
+                dockBackground = b("dockBackground", d.dockBackground),
+                dockRadiusDp = i("dockRadiusDp", d.dockRadiusDp),
+                dockOpacityPct = i("dockOpacityPct", d.dockOpacityPct),
+                dockLabels = b("dockLabels", d.dockLabels),
+                dockWidgetDp = i("dockWidgetDp", d.dockWidgetDp),
             ).clamped()
         }
     }

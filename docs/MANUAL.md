@@ -395,6 +395,13 @@ Settings → **Fleet theme**.
    to a backup or `config.export`. Turn the switch off, or revoke Contacts in App info, to stop.
    [Certain] matching and ranking are unit-tested. [Guessing] Not tested on a phone yet.
 
+9. **Rank by what you open.** Among apps that match equally well, the ones you open most come
+   first, Sesame style. Each launch adds to an app's count and counts halve every two weeks, so old
+   habits fade. A strong habit never lifts a weak match above a much better one. Counts stay on
+   this phone, are never in `config.export`, and are cleared when you turn off Settings → **Search**
+   → **Rank by what you open**. [Certain] the scoring is unit-tested. [Guessing] Not tested on a
+   phone yet.
+
 ![App drawer](screenshots/07-drawer.png)
 *Placeholder: Personal / Island tabs.*
 

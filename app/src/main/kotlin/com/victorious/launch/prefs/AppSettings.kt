@@ -463,6 +463,14 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_CUSTOM_SHORTCUTS, com.victorious.launch.core.search.CustomShortcuts.encode(list)).apply()
     }
 
+    /** Keys of home folders in swipe mode (tap opens the first app, swipe up opens the folder). */
+    fun swipeFolders(): Set<String> =
+        com.victorious.launch.core.launcher.SwipeFolders.decode(prefs.getString(KEY_SWIPE_FOLDERS, null))
+
+    fun setSwipeFolders(keys: Set<String>) {
+        prefs.edit().putString(KEY_SWIPE_FOLDERS, com.victorious.launch.core.launcher.SwipeFolders.encode(keys)).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -536,6 +544,7 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_CUSTOM = "search_web_custom_template"
         private const val KEY_ICON_SWIPES = "icon_swipe_actions"
         private const val KEY_CUSTOM_SHORTCUTS = "custom_search_shortcuts"
+        private const val KEY_SWIPE_FOLDERS = "swipe_folders"
         private const val KEY_GLANCE = "glance_enabled"
         private const val KEY_GLANCE_CALENDAR = "glance_calendar_enabled"
         private const val KEY_SEARCH_CONTACTS = "search_contacts_enabled"

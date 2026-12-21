@@ -95,6 +95,7 @@ fun SettingsScreen(
     var searchCalc by remember { mutableStateOf(settings.isSearchCalculatorEnabled()) }
     var searchWeb by remember { mutableStateOf(settings.isSearchWebFallbackEnabled()) }
     var searchShortcuts by remember { mutableStateOf(settings.isSearchShortcutsEnabled()) }
+    var rankByUse by remember { mutableStateOf(settings.isRankByUseEnabled()) }
     var searchEngine by remember { mutableStateOf(settings.webSearchEngine()) }
     var customTemplate by remember { mutableStateOf(settings.customSearchTemplate().orEmpty()) }
     var searchContacts by remember { mutableStateOf(settings.isSearchContactsEnabled()) }
@@ -548,6 +549,15 @@ fun SettingsScreen(
                 Text("App shortcuts (playlists, chats, places)", color = Cyan, modifier = Modifier.weight(1f))
                 Switch(checked = searchShortcuts, onCheckedChange = { searchShortcuts = it; settings.setSearchShortcutsEnabled(it) })
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Rank by what you open", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(checked = rankByUse, onCheckedChange = { rankByUse = it; settings.setRankByUseEnabled(it) })
+            }
+            Text(
+                "Apps you open often rise to the top of matching results. Counts fade over a few weeks, stay on this phone, and are cleared when you turn this off.",
+                color = Muted,
+                fontSize = 12.sp,
+            )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Search the web row", color = Cyan, modifier = Modifier.weight(1f))
                 Switch(checked = searchWeb, onCheckedChange = { searchWeb = it; settings.setSearchWebFallbackEnabled(it) })

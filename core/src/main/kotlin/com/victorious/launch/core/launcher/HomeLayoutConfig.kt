@@ -28,6 +28,8 @@ data class HomeLayoutConfig(
     val dockLabels: Boolean = true,
     /** Height of the optional dock widget, in dp. */
     val dockWidgetDp: Int = 96,
+    /** How home pages move between swipes. */
+    val scrollEffect: ScrollEffect = ScrollEffect.DEFAULT,
 ) {
     /** Whether dock icons show labels: the global switch and the dock's own. */
     val dockLabelsShown: Boolean get() = showLabels && dockLabels
@@ -70,7 +72,7 @@ data class HomeLayoutConfig(
             "iconScalePct=$iconScalePct", "showLabels=$showLabels", "labelSizeSp=$labelSizeSp",
             "homeRows=$homeRows", "drawerColumns=$drawerColumns", "drawerRows=$drawerRows",
             "dockBackground=$dockBackground", "dockRadiusDp=$dockRadiusDp", "dockOpacityPct=$dockOpacityPct",
-            "dockLabels=$dockLabels", "dockWidgetDp=$dockWidgetDp",
+            "dockLabels=$dockLabels", "dockWidgetDp=$dockWidgetDp", "scrollEffect=${scrollEffect.name}",
         ).joinToString(";")
 
     companion object {
@@ -110,6 +112,7 @@ data class HomeLayoutConfig(
                 dockOpacityPct = i("dockOpacityPct", d.dockOpacityPct),
                 dockLabels = b("dockLabels", d.dockLabels),
                 dockWidgetDp = i("dockWidgetDp", d.dockWidgetDp),
+                scrollEffect = ScrollEffect.fromName(m["scrollEffect"]),
             ).clamped()
         }
     }

@@ -109,6 +109,15 @@ fun DockIconSettingsScreen(
             settings.setGridColumns(it)
         }
         Stepper("Rows", cfg.homeRows, HomeLayoutConfig.HOME_ROWS) { save(cfg.copy(homeRows = it)) }
+        Text("Page scroll effect", color = colors.onBackground, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            com.victorious.launch.core.launcher.ScrollEffect.entries.forEach { e ->
+                val picked = cfg.scrollEffect == e
+                TextButton(onClick = { save(cfg.copy(scrollEffect = e)) }) {
+                    Text(e.title, color = if (picked) colors.primary else colors.muted, fontSize = if (picked) 15.sp else 14.sp)
+                }
+            }
+        }
 
         Header("App drawer grid")
         Stepper("Columns", cfg.drawerColumns, HomeLayoutConfig.DRAWER_COLUMNS) { save(cfg.copy(drawerColumns = it)) }

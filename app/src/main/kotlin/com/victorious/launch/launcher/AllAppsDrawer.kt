@@ -199,7 +199,7 @@ fun AllAppsDrawer(
             value = query,
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(bottom = 8.dp),
-            placeholder = { Text("Search apps (> for commands)", color = colors.muted) },
+            placeholder = { Text("Search apps, math, web (> for commands)", color = colors.muted) },
             singleLine = true,
             trailingIcon = {
                 IconButton(onClick = { onMicTap() }) {
@@ -243,6 +243,9 @@ fun AllAppsDrawer(
             TextButton(onClick = onOpenUrlTools) {
                 Text("${UrlToolsActions.TITLE} — ${UrlToolsActions.SUBTITLE}", color = colors.primary)
             }
+        }
+        if (query.isNotBlank()) {
+            com.victorious.launch.search.SearchExtrasRows(query, activity, settings)
         }
         Row {
             TextButton(onClick = { onTab(0) }) {

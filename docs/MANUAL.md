@@ -336,6 +336,17 @@ Settings → **Fleet theme**.
    already the default input. [Likely] The phone's speech recognizer (often Google) does the
    recognition and may need a network connection. [Guessing] Not tested on a phone yet.
 
+6. **Math, units and the web.** Type a sum such as `2*(3+4)`, `17 % 5`, `2^10` or `sqrt(81)` and a
+   `= 14` row appears above the apps; tap it to copy the answer. Type a conversion such as `5 km to mi`,
+   `70 f to c`, `2 cups in ml`, `60 mph to km/h` or `1 gib to mb` for a converted row (length, mass,
+   volume, time, speed, data, area, temperature). Both run on the phone with no network. A
+   **Search the web** row is always last; tapping it opens your words on the engine picked in
+   Settings → **Search** (DuckDuckGo by default; also Brave, Startpage, Google, Bing, Ecosia, Kagi,
+   Wikipedia, your phone's search app, or a custom `https://…%s` address). Nothing is sent until you
+   tap. Settings → **Search** turns either row off. `>` queries stay with the command palette and are
+   never sent to the web. [Certain] the parser, units and URLs are unit-tested. [Guessing] Not tested
+   on a phone yet.
+
 ![App drawer](screenshots/07-drawer.png)
 *Placeholder: Personal / Island tabs.*
 

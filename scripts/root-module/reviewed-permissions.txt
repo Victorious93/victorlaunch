@@ -13,6 +13,7 @@ android.permission.FOREGROUND_SERVICE
 android.permission.INTERNET
 android.permission.MODIFY_AUDIO_SETTINGS
 android.permission.QUERY_ALL_PACKAGES
+android.permission.READ_CALENDAR
 android.permission.READ_CONTACTS
 android.permission.READ_PHONE_STATE
 android.permission.RECEIVE_BOOT_COMPLETED

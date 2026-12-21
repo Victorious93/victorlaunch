@@ -220,6 +220,12 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 - Tap the widget button to bind a system `AppWidget` (Android may ask
   for bind permission). [Likely] some providers need a configure
   activity that can fail.
+- **Swipe-up actions on icons** (Nova style). Long-press an app on the home workspace → **Swipe-up
+  action…** and pick what a swipe up on that icon does: open the drawer, expand notifications, open
+  search, open the fleet tray, launch another app, or lock the screen. A tap still opens the app.
+  Pick **None** to clear it. Icons without a swipe action ignore swipes, so swiping up over them
+  still opens the drawer. Dock icons do not have swipe actions yet. [Certain] storage and the
+  swipe test are unit-tested. [Guessing] Not tested on a phone yet.
 - Every widget has a **⋮** button in its top-right corner. **Make a stack: add a widget** opens the
   widget picker and puts the widget you pick in the same spot, Smart Launcher style. Swipe up or down
   inside a stack to move between its widgets; dots on the right show which one is showing. The same

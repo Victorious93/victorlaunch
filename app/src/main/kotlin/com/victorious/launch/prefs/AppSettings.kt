@@ -361,6 +361,15 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_SEARCH_CUSTOM, template?.trim().orEmpty()).apply()
     }
 
+    /** Per-icon swipe-up actions on the home workspace (package -> binding). */
+    fun iconSwipes(): Map<String, GestureBinding> =
+        com.victorious.launch.core.launcher.IconSwipes.decode(prefs.getString(KEY_ICON_SWIPES, null))
+
+    fun setIconSwipe(packageName: String, binding: GestureBinding) {
+        val next = com.victorious.launch.core.launcher.IconSwipes.set(iconSwipes(), packageName, binding)
+        prefs.edit().putString(KEY_ICON_SWIPES, com.victorious.launch.core.launcher.IconSwipes.encode(next)).apply()
+    }
+
     /** At a Glance strip on the first home page. On by default; needs no permission. */
     fun isGlanceEnabled(): Boolean = prefs.getBoolean(KEY_GLANCE, true)
 
@@ -447,6 +456,7 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_WEB = "search_web_fallback_enabled"
         private const val KEY_SEARCH_ENGINE = "search_web_engine"
         private const val KEY_SEARCH_CUSTOM = "search_web_custom_template"
+        private const val KEY_ICON_SWIPES = "icon_swipe_actions"
         private const val KEY_GLANCE = "glance_enabled"
         private const val KEY_GLANCE_CALENDAR = "glance_calendar_enabled"
         private const val KEY_SEARCH_CONTACTS = "search_contacts_enabled"

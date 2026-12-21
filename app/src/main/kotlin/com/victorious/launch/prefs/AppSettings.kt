@@ -448,6 +448,13 @@ class AppSettings(context: Context) {
     private fun usage(): Map<String, com.victorious.launch.core.search.UsageScore> =
         com.victorious.launch.core.search.UsageRank.decode(prefs.getString(KEY_USAGE, null))
 
+    /** System settings pages in drawer search. On by default; needs no permission. */
+    fun isSearchSettingsEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_SETTINGS, true)
+
+    fun setSearchSettingsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SEARCH_SETTINGS, enabled).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -512,6 +519,7 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_SHORTCUTS = "search_shortcuts_enabled"
         private const val KEY_RANK_BY_USE = "search_rank_by_use"
         private const val KEY_USAGE = "search_usage_scores"
+        private const val KEY_SEARCH_SETTINGS = "search_settings_enabled"
         private const val KEY_DOCK_WIDGET = "dock_widget_id"
         private const val KEY_ICON_OVERRIDES = "icon_overrides"
         private const val KEY_SEARCH_CALC = "search_calculator_enabled"

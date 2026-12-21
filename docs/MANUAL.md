@@ -408,6 +408,12 @@ Settings → **Fleet theme**.
    this phone, are never in `config.export`, and are cleared when you turn off Settings → **Search**
    → **Rank by what you open**. [Certain] the scoring is unit-tested. [Guessing] Not tested on a
    phone yet.
+10. **Phone settings.** Type two or more letters of a settings page or a word for it, such as
+   `wifi`, `bluetooth`, `hotspot`, `dnd`, `night light`, `storage` or `dev`, and up to three
+   **Settings: …** rows offer that screen of your phone's Settings app. Rows for screens your phone
+   doesn't have are hidden. Nothing changes until you tap. Settings → **Search** → **Phone settings
+   pages** turns it off. Borrowed from Sesame. [Certain] the word list and matching are
+   unit-tested. [Guessing] Not tested on a phone yet.
 
 ![App drawer](screenshots/07-drawer.png)
 *Placeholder: Personal / Island tabs.*

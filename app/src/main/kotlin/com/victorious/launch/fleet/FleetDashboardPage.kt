@@ -121,7 +121,7 @@ fun FleetDashboardPage(
         }
         if (!dash.hasManifest) {
             Text(
-                "Load a local fleet-manifest.json in Install / Update to compare versions and offer updates. Fleet install does not use the network.",
+                "Open Install / Update to check the live fleet feed for new versions.",
                 color = colors.muted,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(bottom = 8.dp),

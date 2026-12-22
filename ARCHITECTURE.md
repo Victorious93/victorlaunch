@@ -1,21 +1,21 @@
 # Architecture — VictorLaunch
 
-Victorious Framework · written 2026-12-12 from the code at 4326053. Labels: [Certain] read in the code, [Likely] strong inference, [Guessing] assumption.
+Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2026-12-22 at 0d189af. Labels: [Certain] read in the code, [Likely] strong inference, [Guessing] assumption.
 
 ## 1. Modules
 
 | Module | Sources | Tests | Role |
 |---|---|---|---|
-| `:app` | 79 | 0 | Activities, services, widgets, receivers, providers, Compose UI |
-| `:core` | 49 | 29 | Pure Kotlin: protocol, bridge, launcher model, URL tools, GitHub, backup, fleet manifest, network, Shizuku and mods commands |
+| `:app` | 93 | 2 | Activities, services, widgets, receivers, providers, Compose UI |
+| `:core` | 71 | 49 | Pure Kotlin: protocol, bridge, launcher model, URL tools, GitHub, backup, fleet manifest, network, Shizuku and mods commands |
 | `:shizuku-embed` | 3 | 0 | Embedded Shizuku client pieces |
 | `:mods-embed` | 1 | 0 | Mods catalog glue |
 
-[Certain] counts from `find` on `src/main` and `src/test`.
+[Certain] counts from `find` on `src/main` and `src/test`, refreshed 2026-12-22 at 0d189af. The two `:app` test classes are Robolectric: `ExportedSurfacesTest` (bridge and theme provider refuse strangers) and `IslandCommandGuardTest`.
 
 ## 2. `:app` packages
 
-`launcher/` (13: `HomeActivity`, workspace pages, dock, drawer, folders, widgets host, gestures) · `island/` (6: work profile, admin receiver, commands) · `github/` (6) · `fleet/` (5: dashboard, install and update from a local manifest) · `url/` (5) · `bridge/` (4) · `dev/` (4: wireless debugging, toggles, logcat) · `network/` (4) · `settings/` (4) · `theme/` (4: gallery, `FleetThemeProvider`) · `share/` (3) · `widgets/` (3) · `command/`, `device/`, `mods/`, `notify/`, `shizuku/` (2 each) · `help/`, `inspect/`, `lockdown/`, `prefs/`, `security/`, `status/` (1 each).
+`launcher/` (18: `HomeActivity`, workspace pages, dock, drawer, folders, widgets host, gestures, scroll effects) · `island/` (6: work profile, admin receiver, commands) · `github/` (6) · `fleet/` (6: dashboard, install and update from the live feed or a local manifest) · `search/` (5: shortcuts, settings pages, contacts, ranking) · `url/` (5) · `bridge/` (4) · `dev/` (4: wireless debugging, toggles, logcat) · `network/` (4) · `settings/` (4) · `theme/` (4: gallery, `FleetThemeProvider`) · `audio/` (3: headset) · `share/` (3) · `widgets/` (3) · `command/`, `device/`, `mods/`, `notify/`, `shizuku/` (2 each) · `glance/`, `help/`, `inspect/`, `lockdown/`, `prefs/`, `security/`, `status/` (1 each).
 
 ## 3. Surfaces that reach outside the app
 
@@ -28,6 +28,7 @@ Victorious Framework · written 2026-12-12 from the code at 4326053. Labels: [Ce
 - Shizuku `ShizukuProvider`, about ten exported app widgets, `GitHubWidgetConfigureActivity`.
 - Permissions of note: `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACKAGES`, `REQUEST_DELETE_PACKAGES`, `READ_PHONE_STATE`, location, biometrics, Termux `RUN_COMMAND`. `WRITE_SECURE_SETTINGS` is granted out of band (adb, Shizuku or root).
 - Outbound network: `api.github.com` (widgets), VirusTotal (own key, on tap), is.gd, redirect expansion, the fleet feed on `victorious93.github.io` and release APKs from `github.com/Victorious93` (Install / Update, on open and on tap).
+- Files the user picks: a fleet APK is installed only if its SHA-256 matches the feed, its signer matches the pin and its package is the row's app; the installer session is also told the package (`FleetPlanner.packageMatchesRow`, 2026-12-22). A launcher backup is read through `ConfigBackupCodec.decodeWithNotes`, which drops home items outside pages 0..31, cells 0..11 or spans 1..6, skips damaged entries and lists them in the import preview (2026-12-22).
 
 ## 4. Release path
 
@@ -35,11 +36,10 @@ Victorious Framework · written 2026-12-12 from the code at 4326053. Labels: [Ce
 
 ## 5. Known gaps
 
-1. **[Certain] `:app` has no unit tests.** Bridge auth, theme provider auth and the Island commands run only on devices.
+1. **[Certain] Most of `:app` has no JVM tests.** Robolectric covers the exported bridge, theme provider and Island guard; screens, services and widgets run only on devices.
 2. **[Certain] No Quickstep recents or Lawnchair preference overlay**; the full Lawnchair tree is not imported (`docs/LAWNCHAIR_REBASE.md`).
 3. **[Certain] Bridge traffic against a live controller is unverified** (`docs/external-node.md`).
-4. **[Certain]** `docs/MANUAL.md` line 473 marks Hide / Lock toggles as a placeholder.
-5. **[Likely]** Merging to `main` doubles as a public pre-release, so a broken merge ships at once.
+4. **[Likely]** Merging to `main` doubles as a public pre-release, so a broken merge ships at once.
 
 ## Headset (2026-12-17)
 

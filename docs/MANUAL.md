@@ -649,7 +649,7 @@ any app; apps you hid or locked are listed first.
 Until 2026-12-22, **Hide** also disabled the app system-wide when Shizuku was on, which made it
 vanish from the list. Hide is now drawer-only; disabling is its own ⋮ item. [Certain] list
 building is unit-tested. [Guessing] Not tried on a phone yet.
-- A locked app asks for biometrics however it is opened from VictorLaunch: a tap, a home gesture, an icon swipe or a headset button. A headset button while another app is in front doesn't open a locked app (the prompt can't show there); a note says so. A controller's `app.launch` of a locked app gets a `permission` error.
+- A locked app asks for biometrics however it is opened from VictorLaunch: a tap, a home gesture, an icon swipe or a headset button. A headset button while another app is in front doesn't open a locked app (the prompt can't show there); a note says so. A controller's `app.launch` of a locked app gets a `permission` error. A locked app's long-press menu shows no app shortcuts, fleet actions or notification previews, and its shortcuts are left out of drawer search, since each would open the app without the prompt.
 
 ### Backup
 

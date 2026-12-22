@@ -51,6 +51,16 @@ jobs:
       - name: Unit tests (core)
         run: ./gradlew :core:test --stacktrace
 
+      # Robolectric downloads one android-all jar per SDK from Maven Central the first time a
+      # test needs it. Keeping them between runs stops a Maven hiccup from failing every app test.
+      - name: Cache Robolectric SDK jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/**/*.kt') }}
+          restore-keys: |
+            robolectric-${{ runner.os }}-
+
       - name: Unit tests (app, Robolectric)
         run: ./gradlew :app:testDebugUnitTest --stacktrace
 

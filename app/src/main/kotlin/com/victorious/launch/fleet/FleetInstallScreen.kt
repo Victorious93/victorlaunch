@@ -93,13 +93,18 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
                     withContext(Dispatchers.IO) {
                         FleetDownloader.download(activity, asset) { done -> progress = "${done / (1024 * 1024)} / $sizeMb MB" }
                     }
-                val certs = withContext(Dispatchers.IO) { archiveCerts(activity, file.absolutePath) }
-                if (!FleetDirectInstall.downloadMatches(row, asset, certs, digest)) {
+                val archive = withContext(Dispatchers.IO) { readArchive(activity, file.absolutePath) }
+                if (!FleetDirectInstall.downloadMatches(row, asset, archive.certs, digest)) {
                     file.delete()
                     note = "Refused ${row.app.name}: the download's checksum or signer doesn't match. The feed may be out of date. Nothing was installed."
                     return@launch
                 }
-                note = "${row.app.name}: " + withContext(Dispatchers.IO) { FleetApkInstaller.startSession(activity, file) }
+                if (!FleetPlanner.packageMatchesRow(row, archive.packageName)) {
+                    file.delete()
+                    note = "Refused ${row.app.name}: the download is ${archive.packageName ?: "not a readable app"}, not ${row.app.applicationId}. Nothing was installed."
+                    return@launch
+                }
+                note = "${row.app.name}: " + withContext(Dispatchers.IO) { FleetApkInstaller.startSession(activity, file, row.app.applicationId) }
             } catch (e: Exception) {
                 note = "${row.app.name}: ${e.message ?: "download failed"}"
             } finally {
@@ -137,13 +142,18 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
             try {
                 val file = FleetApkInstaller.copyToCache(activity, uri)
                 val digest = FleetApkInstaller.sha256Hex(file)
-                val certs = archiveCerts(activity, file.absolutePath)
-                if (!FleetPlanner.apkMatchesRow(row, certs, digest)) {
+                val archive = readArchive(activity, file.absolutePath)
+                if (!FleetPlanner.apkMatchesRow(row, archive.certs, digest)) {
                     note = "Refused ${row.app.name}: APK cert or SHA-256 does not match the pinned manifest row."
                     file.delete()
                     return@rememberLauncherForActivityResult
                 }
-                note = FleetApkInstaller.startSession(activity, file)
+                if (!FleetPlanner.packageMatchesRow(row, archive.packageName)) {
+                    note = "Refused ${row.app.name}: that APK is ${archive.packageName ?: "not a readable app"}, not ${row.app.applicationId}."
+                    file.delete()
+                    return@rememberLauncherForActivityResult
+                }
+                note = FleetApkInstaller.startSession(activity, file, row.app.applicationId)
             } catch (e: Exception) {
                 note = e.message ?: "install failed"
             }
@@ -253,7 +263,10 @@ private fun stateLabel(state: FleetRowState): String =
 private fun planFrom(activity: Activity, manifest: FleetManifest, settings: com.victorious.launch.prefs.AppSettings) =
     FleetPlanner.plan(manifest, FleetApps.installedMap(activity.packageManager), FleetApps.extraPins(settings))
 
-private fun archiveCerts(activity: Activity, path: String): List<String> {
+/** Package name and signer certificates of an APK file that is not installed. */
+private data class ApkArchive(val packageName: String?, val certs: List<String>)
+
+private fun readArchive(activity: Activity, path: String): ApkArchive {
     val pm = activity.packageManager
     val flags =
         if (Build.VERSION.SDK_INT >= 28) {
@@ -262,17 +275,19 @@ private fun archiveCerts(activity: Activity, path: String): List<String> {
             @Suppress("DEPRECATION")
             PackageManager.GET_SIGNATURES
         }
-    val info = pm.getPackageArchiveInfo(path, flags) ?: return emptyList()
-    return try {
-        if (Build.VERSION.SDK_INT >= 28) {
-            info.signingInfo?.apkContentsSigners.orEmpty().map { SigningCerts.sha256Colon(it.toByteArray()) }
-        } else {
-            @Suppress("DEPRECATION")
-            info.signatures.orEmpty().map { SigningCerts.sha256Colon(it.toByteArray()) }
+    val info = pm.getPackageArchiveInfo(path, flags) ?: return ApkArchive(null, emptyList())
+    val certs =
+        try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                info.signingInfo?.apkContentsSigners.orEmpty().map { SigningCerts.sha256Colon(it.toByteArray()) }
+            } else {
+                @Suppress("DEPRECATION")
+                info.signatures.orEmpty().map { SigningCerts.sha256Colon(it.toByteArray()) }
+            }
+        } catch (_: Exception) {
+            emptyList()
         }
-    } catch (_: Exception) {
-        emptyList()
-    }
+    return ApkArchive(info.packageName, certs)
 }
 
 private fun canRequestInstalls(activity: Activity): Boolean =

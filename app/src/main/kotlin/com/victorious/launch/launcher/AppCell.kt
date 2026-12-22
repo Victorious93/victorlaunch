@@ -114,10 +114,13 @@ fun AppCell(
     var menu by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    // A locked app (Settings > Lockdown) only opens after biometrics, so its menu shows no
+    // shortcuts, fleet actions or notification text that would reach into it without the prompt.
+    val locked = remember(menu, app.packageName) { menu && isLockedApp(app.packageName) }
     // Loaded only when the menu opens, so scrolling the drawer stays cheap.
-    val shortcuts = remember(menu, app.component) { if (menu) AppActions.shortcuts(context, app) else emptyList() }
-    val fleetActions = remember(menu, app.packageName, shortcuts) {
-        if (!menu) emptyList()
+    val shortcuts = remember(menu, app.component, locked) { if (menu && !locked) AppActions.shortcuts(context, app) else emptyList() }
+    val fleetActions = remember(menu, app.packageName, shortcuts, locked) {
+        if (!menu || locked) emptyList()
         else {
             val capability = FleetToggleResolver.capability(context, app.packageName, app.user)
             FleetPublicActions.extras(app.packageName, shortcuts.map { it.label }, capability)
@@ -202,7 +205,14 @@ fun AppCell(
                 color = colors.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).widthIn(max = 240.dp),
             )
-            badge?.previews.orEmpty().forEach { preview ->
+            if (locked) {
+                Text(
+                    "Locked: shortcuts and previews are hidden",
+                    color = colors.muted, fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp).widthIn(max = 240.dp),
+                )
+            }
+            badge?.previews.orEmpty().takeUnless { locked }.orEmpty().forEach { preview ->
                 val line = listOf(preview.title, preview.text).filter { it.isNotBlank() }.joinToString(" — ").take(80)
                 if (line.isNotEmpty()) {
                     Text(
@@ -215,7 +225,7 @@ fun AppCell(
                     )
                 }
             }
-            if (badge?.previews?.isNotEmpty() == true) HorizontalDivider()
+            if (!locked && badge?.previews?.isNotEmpty() == true) HorizontalDivider()
             fleetActions.filter { it.kind == FleetActionKind.OPEN }.forEach { act ->
                 MenuItem(act.label, Icons.AutoMirrored.Filled.ArrowForward, close) { onClick() }
             }
@@ -299,4 +309,12 @@ internal fun badgeDescription(count: Int): String =
         count <= 0 -> "New notifications"
         count == 1 -> "1 notification"
         else -> "$count notifications"
+    }
+
+/** Whether Lockdown has this app locked. Read when a menu opens; false if settings can't be read. */
+private fun isLockedApp(packageName: String): Boolean =
+    try {
+        packageName in com.victorious.launch.VictorLaunchApp.instance.settings.launcherPreferences().lockedPackages
+    } catch (_: Exception) {
+        false
     }

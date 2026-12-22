@@ -17,6 +17,7 @@ import com.victorious.launch.core.protocol.ErrorCategory
 import com.victorious.launch.core.protocol.Protocol
 import com.victorious.launch.core.protocol.TrustedPeers
 import com.victorious.launch.launcher.AppCatalog
+import com.victorious.launch.security.SafeExtras
 import com.victorious.launch.security.SigningCerts
 
 class BridgeService : Service() {
@@ -40,7 +41,7 @@ class BridgeService : Service() {
         override fun handleMessage(msg: Message) {
             if (msg.what != Protocol.MSG_REQUEST) return
             val replyTo = msg.replyTo ?: return
-            val raw = msg.data?.getString(Protocol.KEY_REQUEST)
+            val raw = SafeExtras.string(msg.data, Protocol.KEY_REQUEST)
             val uid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) msg.sendingUid else -1
             val pkgs = if (uid >= 0) packageManager.getPackagesForUid(uid)?.toList().orEmpty() else emptyList()
             val source = pkgs.sorted().joinToString(",")

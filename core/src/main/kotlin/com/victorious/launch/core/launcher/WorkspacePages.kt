@@ -91,15 +91,18 @@ object WorkspacePages {
         items.filterNot { it.itemId() == itemId }
 
     /**
-     * Puts back an app or folder removed from home (Undo). It goes to its old cell when that is
-     * still free, otherwise to the next free cell. Widgets are not restored here: removing one
-     * frees its widget id for good. Nothing changes if the item is already back.
+     * Puts back an app or folder removed from home (Undo). Home pages lay items out in list
+     * order, so [index] (where it sat in the list) is what puts it back in the same spot; without
+     * it the item goes to the end. Its page and cell are kept when that cell is still free,
+     * otherwise it takes the next free cell. Widgets are not restored here: removing one frees
+     * its widget id for good. Nothing changes if the item is already back.
      */
     fun restoreItem(
         items: List<WorkspaceItem>,
         removed: WorkspaceItem,
         columns: Int,
         rows: Int = DEFAULT_ROWS,
+        index: Int? = null,
     ): List<WorkspaceItem> {
         if (removed.kind == WorkspaceItem.KIND_WIDGET) return items
         if (items.any { it.itemId() == removed.itemId() }) return items
@@ -107,9 +110,15 @@ object WorkspacePages {
             return items
         }
         val taken = items.filter { it.kind != WorkspaceItem.KIND_WIDGET }.any { it.page == removed.page && it.x == removed.x && it.y == removed.y }
-        if (!taken) return items + removed
-        val (page, x, y) = nextEmptySlot(items, columns, rows)
-        return items + removed.copy(page = page, x = x, y = y)
+        val placed =
+            if (!taken) {
+                removed
+            } else {
+                val (page, x, y) = nextEmptySlot(items, columns, rows)
+                removed.copy(page = page, x = x, y = y)
+            }
+        val at = (index ?: items.size).coerceIn(0, items.size)
+        return items.subList(0, at) + placed + items.subList(at, items.size)
     }
 
     const val MAX_FOLDER_TITLE = 40

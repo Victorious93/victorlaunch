@@ -25,6 +25,31 @@ object DockEdit {
         return out
     }
 
+    /** Result of [pin]: the new dock list and the shown app that had to make room, if any. */
+    data class Pinned(val dock: List<String>, val movedOut: String?)
+
+    /**
+     * Pins [pkg] at the end of the dock. When that goes past [capacity], entries the dock doesn't
+     * show (hidden or uninstalled apps) make room first, oldest first; only then does the oldest
+     * shown app leave, and [Pinned.movedOut] names it so the user can be told. Already pinned:
+     * nothing changes.
+     */
+    fun pin(dock: List<String>, pkg: String, capacity: Int, shown: Set<String>): Pinned {
+        if (pkg in dock) return Pinned(dock, null)
+        val next = (dock + pkg).toMutableList()
+        var movedOut: String? = null
+        while (next.size > capacity.coerceAtLeast(1)) {
+            val stale = next.indexOfFirst { it != pkg && it !in shown }
+            if (stale >= 0) {
+                next.removeAt(stale)
+            } else {
+                val gone = next.removeAt(0)
+                if (gone != pkg && movedOut == null) movedOut = gone
+            }
+        }
+        return Pinned(next, movedOut)
+    }
+
     /** Whether [pkg] can move one place in that direction (for showing the menu item). */
     fun canMove(dock: List<String>, pkg: String, delta: Int, shown: Set<String>): Boolean =
         move(dock, pkg, delta, shown) != dock

@@ -104,7 +104,11 @@ fun LawnchairWorkspace(
     val columns = settings.launcherPreferences().gridColumns.coerceIn(3, 6)
     val look = settings.homeLayout().also { layoutRev }
     val hidden = settings.launcherPreferences().hiddenPackages.toSet()
-    val items = settings.launcherPreferences().workspace.also { layoutRev }
+    // Bumped after each edit made on this screen. Settings writes aren't observable, and the
+    // menus that edit live inside child composables, so without this a removed icon could stay
+    // on screen until something else redrew home.
+    var editRev by remember { mutableIntStateOf(0) }
+    val items = settings.launcherPreferences().workspace.also { layoutRev; editRev }
     val workspacePages = WorkspacePages.pageCount(items).coerceAtLeast(1)
     val pages = workspacePages + 1 // page 0 is the Fleet dashboard; home starts at page 1
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { pages })
@@ -129,6 +133,7 @@ fun LawnchairWorkspace(
             dockWidgetId = id
         } else {
             placeWidget(settings, id, stack)
+            editRev++
         }
     }
     var openFolder by remember { mutableStateOf<WorkspaceItem?>(null) }
@@ -296,6 +301,7 @@ fun LawnchairWorkspace(
                             com.victorious.launch.core.launcher.WidgetStacks.ids(item).forEach { widgets.deleteId(it) }
                         }
                         settings.setWorkspace(WorkspacePages.removeItem(items, item.itemId()))
+                        editRev++
                     },
                     onAddToStack = { item ->
                         if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
@@ -308,6 +314,7 @@ fun LawnchairWorkspace(
                         if (found) {
                             widgets.deleteId(widgetId)
                             settings.setWorkspace(next)
+                            editRev++
                         }
                     },
                 )

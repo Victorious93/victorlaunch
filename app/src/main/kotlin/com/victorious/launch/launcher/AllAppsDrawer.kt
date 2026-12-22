@@ -51,6 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -265,10 +267,10 @@ fun AllAppsDrawer(
             com.victorious.launch.search.SearchExtrasRows(query, activity, settings)
         }
         Row {
-            TextButton(onClick = { onTab(0) }) {
+            TextButton(onClick = { onTab(0) }, modifier = Modifier.tabSemantics(tab == 0)) {
                 Text("Personal", color = if (tab == 0) colors.primary else colors.muted)
             }
-            TextButton(onClick = { onTab(1) }) {
+            TextButton(onClick = { onTab(1) }, modifier = Modifier.tabSemantics(tab == 1)) {
                 Text("Island", color = if (tab == 1) colors.secondary else colors.muted)
             }
         }
@@ -417,7 +419,13 @@ fun IslandHeader(island: IslandManager, activity: Activity, onOpenIsland: () -> 
 @Composable
 private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = LocalFleetColors.current
-    TextButton(onClick = onClick) {
+    TextButton(onClick = onClick, modifier = Modifier.tabSemantics(selected)) {
         Text(label, color = if (selected) colors.primary else colors.muted, fontSize = 13.sp)
     }
 }
+
+/**
+ * Drawer tabs and chips show which one is picked only by colour. This tells TalkBack too, so it
+ * says "Selected" on the current one.
+ */
+private fun Modifier.tabSemantics(isSelected: Boolean): Modifier = semantics { selected = isSelected }

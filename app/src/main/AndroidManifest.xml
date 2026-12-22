@@ -45,6 +45,19 @@
     <uses-permission android:name="com.victorious.launch.permission.READ_FLEET_THEME" />
 
     <!--
+      Island commands (clone, freeze, hide, offline, wipe) cross from the personal
+      profile to VictorLaunch's own copy in the work profile. Only an app signed with
+      the VictorLaunch key may start them; without this any app could freeze, hide or
+      wipe the work profile.
+    -->
+    <permission
+        android:name="com.victorious.launch.permission.ISLAND_COMMAND"
+        android:description="@string/perm_island_command"
+        android:label="@string/perm_island_command_label"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.victorious.launch.permission.ISLAND_COMMAND" />
+
+    <!--
       INTERNET is used only by:
         - GitHub home-screen widgets, which call https://api.github.com
         - URL Tools, which call https://www.virustotal.com (or virustotal.com)
@@ -385,6 +398,7 @@
             android:name=".island.IslandActionActivity"
             android:excludeFromRecents="true"
             android:exported="true"
+            android:permission="com.victorious.launch.permission.ISLAND_COMMAND"
             android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="com.victorious.launch.action.ISLAND_CMD" />

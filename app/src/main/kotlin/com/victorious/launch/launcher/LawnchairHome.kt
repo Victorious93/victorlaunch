@@ -790,6 +790,41 @@ fun refuseIfLayoutLocked(settings: AppSettings, context: android.content.Context
     return true
 }
 
+/**
+ * Adds apps installed since the last check to home when "Add new apps to home" is on and the
+ * layout isn't locked. Returns true when the workspace changed.
+ */
+fun autoPlaceNewApps(settings: AppSettings, apps: List<LaunchableApp>): Boolean {
+    if (!settings.isAutoAddNewApps()) return false
+    val prefs = settings.launcherPreferences()
+    val placed =
+        buildSet {
+            addAll(prefs.dock)
+            prefs.workspace.forEach { item ->
+                if (item.kind == WorkspaceItem.KIND_APP) add(item.packageName)
+                addAll(item.children)
+            }
+        }
+    val plan =
+        com.victorious.launch.core.launcher.NewAppPlacement.plan(
+            installs = apps.filterNot { it.isWorkProfile }.map { it.packageName to it.firstInstallMs },
+            watermarkMs = settings.autoAddWatermarkMs(),
+            placed = placed,
+            hidden = prefs.hiddenPackages.toSet(),
+        )
+    // A locked layout skips the icons but still moves the watermark, so unlocking later doesn't
+    // drop a pile of old installs on home.
+    val toPin = if (settings.homeLayout().layoutLocked) emptyList() else plan.toPin
+    var workspace = prefs.workspace
+    toPin.forEach { pkg ->
+        workspace = WorkspacePages.pinApp(workspace, pkg, prefs.gridColumns, settings.homeLayout().homeRows)
+    }
+    if (plan.watermarkMs != settings.autoAddWatermarkMs()) settings.setAutoAddWatermarkMs(plan.watermarkMs)
+    if (workspace == prefs.workspace) return false
+    settings.setWorkspace(workspace)
+    return true
+}
+
 fun pinToDock(settings: AppSettings, app: LaunchableApp) {
     val dock = settings.launcherPreferences().dock
     val next = settings.homeLayout().pinToDock(dock, app.packageName)

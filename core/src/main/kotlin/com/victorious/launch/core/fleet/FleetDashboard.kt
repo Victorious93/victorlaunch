@@ -110,7 +110,7 @@ object FleetDashboardFactory {
         installed: Map<String, Pair<Int, String>>,
         running: Set<String>?,
         tray: PublishedTray?,
-        extraPins: List<String> = emptyList(),
+        extraPins: Map<String, Collection<String>> = emptyMap(),
         nowMs: Long,
         trayNote: String = "",
         known: List<KnownFleetApp> = KnownFleetApps.ALL,

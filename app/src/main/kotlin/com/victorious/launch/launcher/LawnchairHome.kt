@@ -1073,18 +1073,20 @@ fun pinToWorkspace(settings: AppSettings, app: LaunchableApp) {
     )
 }
 
+/**
+ * New home folder holding just [app] (its home icon moves inside if it had one). It used to pull
+ * the first app on home in as the second member, which moved an unrelated app without asking.
+ * Add more apps from their drawer menu (Add to …).
+ */
 fun createFolderFromApp(settings: AppSettings, app: LaunchableApp) {
     val workspace = settings.launcherPreferences().workspace
-    val other =
-        workspace.firstOrNull { it.kind == WorkspaceItem.KIND_APP && it.packageName != app.packageName }
-            ?: return
     settings.setWorkspace(
         WorkspacePages.createFolder(
             workspace,
-            other.packageName,
+            app.packageName,
             app.packageName,
             UUID.randomUUID().toString(),
-            "Folder",
+            WorkspacePages.nextFolderTitle(workspace),
             settings.launcherPreferences().gridColumns,
         ),
     )

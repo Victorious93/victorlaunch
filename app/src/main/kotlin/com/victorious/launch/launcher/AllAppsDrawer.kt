@@ -82,6 +82,7 @@ fun AllAppsDrawer(
     onPinWorkspace: (LaunchableApp) -> Unit,
     onPinDock: (LaunchableApp) -> Unit,
     onCreateFolder: (LaunchableApp) -> Unit,
+    onAddToFolder: (LaunchableApp, String) -> Unit = { _, _ -> },
     onClose: () -> Unit,
     island: IslandManager,
     activity: Activity,
@@ -363,6 +364,19 @@ fun AllAppsDrawer(
                                     rev++
                                 },
                             )
+                            // Existing home folders this app isn't in yet (locked folders stay out of the list).
+                            val prefs = settings.launcherPreferences()
+                            com.victorious.launch.core.launcher.WorkspacePages.foldersWithout(prefs.workspace, app.packageName)
+                                .filterNot { com.victorious.launch.core.launcher.FolderLock.isLocked(it, prefs.lockedFolders) }
+                                .take(MAX_FOLDER_TARGETS)
+                                .forEach { f ->
+                                    add(
+                                        "Add to ${f.title?.takeIf { it.isNotBlank() } ?: "Folder"}" to {
+                                            onAddToFolder(app, f.folderId.orEmpty())
+                                            rev++
+                                        },
+                                    )
+                                }
                             userTabs.forEach { t ->
                                 val inTab = app.packageName in t.packages
                                 add(
@@ -452,3 +466,6 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
  * says "Selected" on the current one.
  */
 private fun Modifier.tabSemantics(isSelected: Boolean): Modifier = semantics { selected = isSelected }
+
+/** At most this many folders are offered as "Add to …" in an app's drawer menu. */
+private const val MAX_FOLDER_TARGETS = 6

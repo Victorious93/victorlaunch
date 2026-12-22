@@ -57,6 +57,12 @@ Found while reading the exported surfaces and file inputs after L1 to L4. All me
 | S5 | Bridge and home screen ignore Bundles they can't unparcel instead of crashing | #79 |
 | S6 | Share to fleet forwards only a plain share, never VictorLaunch's own URIs | #81 |
 | S7 | CI keeps Robolectric's SDK jars between runs | #80 |
+| S8 | Home redraws right after Remove and widget changes | #88 |
+| S9 | TalkBack: names read once, badges as notifications, selected tab announced, folder actions labelled | #85, #86, #87 |
+| S10 | Locked apps can't be opened from gestures, headset buttons, the bridge, menu shortcuts or search shortcuts without biometrics | #94, #95 |
+| S11 | Folder locks actually work (the manual described them, nothing set or checked them) | #96 |
+| S12 | Taking a lock off in Settings asks for biometrics | #97 |
+| S13 | Icon pack's icon list is read off the main thread at start | #98 |
 
 ## Next round (2026-12-22)
 

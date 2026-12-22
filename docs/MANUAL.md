@@ -451,6 +451,10 @@ installed **and** its signing certificate matches a pin.
   `apps.yml`.
 - Sharing Shortcuts (API 25+) and ChooserTargets (API 23–29) both use
   that same allow-list. Unverified packages are never offered.
+- What gets passed on is a fresh share: the shared text (text, subject,
+  HTML, title) and files from other apps. VictorLaunch's own data and
+  `file://` paths are left out, and anything that isn't a share is
+  ignored, because any app can open this screen.
 
 [Certain] the allow-list has unit tests. [Guessing] the system share
 sheet on a phone.

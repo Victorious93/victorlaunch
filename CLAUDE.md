@@ -1,6 +1,6 @@
 # CLAUDE.md — VictorLaunch
 
-Victorious Framework fleet app. Read this first, then [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md). Next build item: ROADMAP L2 (needs a phone with droidcommand-AI).
+Victorious Framework fleet app. Read this first, then [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md). Next build item: ROADMAP L2 (needs a phone with droidcommand-AI). The Hardening table and Next round N1 to N5 were merged on 2026-12-22 and wait for a phone check.
 
 ## What it is
 

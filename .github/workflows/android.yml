@@ -51,6 +51,9 @@ jobs:
       - name: Unit tests (core)
         run: ./gradlew :core:test --stacktrace
 
+      - name: Unit tests (app, Robolectric)
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
       - name: Decode debug keystore
         env:
           VL_DEBUG_KEYSTORE_B64: ${{ secrets.VL_DEBUG_KEYSTORE_B64 }}

@@ -76,6 +76,22 @@ object WorkspacePages {
             )
     }
 
+    /**
+     * A name for a new folder that no folder on home has yet: "Folder", then "Folder 2",
+     * "Folder 3" and so on, so the drawer's Add to menu can tell folders apart.
+     */
+    fun nextFolderTitle(items: List<WorkspaceItem>): String {
+        val taken = items.filter { it.kind == WorkspaceItem.KIND_FOLDER }.mapNotNull { it.title?.trim() }.toSet()
+        if ("Folder" !in taken) return "Folder"
+        var n = 2
+        while ("Folder $n" in taken) n++
+        return "Folder $n"
+    }
+
+    /** Folders on home that [packageName] could be added to (not already inside), in list order. */
+    fun foldersWithout(items: List<WorkspaceItem>, packageName: String): List<WorkspaceItem> =
+        items.filter { it.kind == WorkspaceItem.KIND_FOLDER && it.folderId != null && packageName !in it.children }
+
     fun addToFolder(items: List<WorkspaceItem>, folderId: String, packageName: String): List<WorkspaceItem> {
         return items.map { item ->
             if (item.kind == WorkspaceItem.KIND_FOLDER && item.folderId == folderId) {

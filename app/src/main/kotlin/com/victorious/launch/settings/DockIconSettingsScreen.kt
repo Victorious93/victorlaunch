@@ -81,6 +81,8 @@ fun DockIconSettingsScreen(
         }
 
         TextButton(onClick = onThemeGallery) { Text("Theme gallery (palettes & icon packs)…", color = colors.primary) }
+        Header("Home")
+        Toggle("Lock home layout (no adding, removing or moving)", cfg.layoutLocked) { save(cfg.copy(layoutLocked = it)) }
         Header("Dock")
         Stepper("Icons per row", cfg.dockIcons, HomeLayoutConfig.DOCK_ICONS) { save(cfg.copy(dockIcons = it)) }
         Stepper("Rows", cfg.dockRows, HomeLayoutConfig.DOCK_ROWS) { save(cfg.copy(dockRows = it)) }

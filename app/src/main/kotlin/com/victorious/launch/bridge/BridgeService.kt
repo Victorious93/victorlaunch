@@ -15,9 +15,8 @@ import com.victorious.launch.core.bridge.BridgeDispatcher
 import com.victorious.launch.core.protocol.BridgeResponse
 import com.victorious.launch.core.protocol.ErrorCategory
 import com.victorious.launch.core.protocol.Protocol
-import com.victorious.launch.core.protocol.TrustedPeers
 import com.victorious.launch.launcher.AppCatalog
-import com.victorious.launch.security.SigningCerts
+import com.victorious.launch.security.ExportedCallerGate
 
 class BridgeService : Service() {
     private lateinit var messenger: Messenger
@@ -42,21 +41,20 @@ class BridgeService : Service() {
             val replyTo = msg.replyTo ?: return
             val raw = msg.data?.getString(Protocol.KEY_REQUEST)
             val uid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) msg.sendingUid else -1
-            val pkgs = if (uid >= 0) packageManager.getPackagesForUid(uid)?.toList().orEmpty() else emptyList()
-            val source = pkgs.sorted().joinToString(",")
-            val certs = pkgs.flatMap { SigningCerts.forPackage(packageManager, it) }
-            val paired = pkgs.any { VictorLaunchApp.instance.settings.isCallerPaired(it, certs) }
-            val pinned = pkgs.any { TrustedPeers.isPinnedController(it, certs) }
+            val caller =
+                ExportedCallerGate.bridgeCaller(packageManager, uid) { pkg, certs ->
+                    VictorLaunchApp.instance.settings.isCallerPaired(pkg, certs)
+                }
             val auditSize = dispatcher.audit.snapshot().size
             val outcome =
                 try {
                     dispatcher.evaluate(
                         raw = raw,
-                        sourceNodeRef = source,
-                        callerPaired = paired,
+                        sourceNodeRef = caller.sourceNodeRef,
+                        callerPaired = caller.paired,
                         externalControlEnabled = VictorLaunchApp.instance.settings.isExternalControlEnabled(),
                         confirmed = false,
-                        callerIsPinnedController = pinned,
+                        callerIsPinnedController = caller.pinnedController,
                         controllerFullControlEnabled =
                             VictorLaunchApp.instance.settings.isControllerFullControlEnabled(),
                     )

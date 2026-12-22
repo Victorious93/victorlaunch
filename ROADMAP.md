@@ -4,7 +4,7 @@ Victorious Framework · 2026-12-12. One PR per item. Draft PRs only; merging pub
 
 | # | Item | Why | Done when |
 |---|---|---|---|
-| L1 | Robolectric tests for the exported surfaces | `:app` has 0 tests, and `BridgeService` and `FleetThemeProvider` are the parts other apps can reach. | Tests show an unknown package or wrong certificate is refused by both, and CI runs `:app:testDebugUnitTest`. |
+| L1 | ~~Robolectric tests for the exported surfaces~~ Done 2026-12-22 | `:app` had 0 tests, and `BridgeService` and `FleetThemeProvider` are the parts other apps can reach. | Done in CI: `ExportedCallerGateTest`, `SigningCertsTest` and `FleetThemeProviderTest` (SDK 27 and 34) show an unknown package or wrong certificate is refused by both, and CI runs `:app:testDebugUnitTest`. Not a device check. |
 | L2 | Bridge check against a live controller | Bridge traffic is documented as unverified. | `node.status.get` round trip with droidcommand-AI recorded on a device, and `docs/external-node.md` updated. |
 | L3 | Hide / Lock toggles | Placeholder in the manual (Island section). | Toggles work and the placeholder line is gone. |
 | L4 | Move logic from `:app` to `:core` | Keeps logic testable. | Island and network command building live in `:core` with tests. |

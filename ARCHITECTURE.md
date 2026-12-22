@@ -34,7 +34,7 @@ Victorious Framework · written 2026-12-12 from the code at 4326053. Labels: [Ce
 
 ## 5. Known gaps
 
-1. **[Certain] `:app` has no unit tests.** Bridge auth, theme provider auth and the Island commands run only on devices.
+1. **[Certain] `:app` tests cover only the exported-surface auth** (L1, 2026-12-22). The Island commands still run only on devices.
 2. **[Certain] No Quickstep recents or Lawnchair preference overlay**; the full Lawnchair tree is not imported (`docs/LAWNCHAIR_REBASE.md`).
 3. **[Certain] Bridge traffic against a live controller is unverified** (`docs/external-node.md`).
 4. **[Certain]** `docs/MANUAL.md` line 473 marks Hide / Lock toggles as a placeholder.
@@ -47,3 +47,7 @@ Victorious Framework · written 2026-12-12 from the code at 4326053. Labels: [Ce
 [Certain] Drawer voice search: `audio/VoiceSearch` runs `SpeechRecognizer` after a tap, routes capture with `setCommunicationDevice` (API 31+, choice from `HeadsetLogic.pickMicRoute`) or Bluetooth SCO, and releases the route when done. The pure `core/launcher/VoiceQueryParser` (unit-tested) turns the phrase into search text: "open X" also launches the top fuzzy match through the normal `onLaunch` path, and "command X" becomes `>X` so the palette offers it without running anything. New permissions: `RECORD_AUDIO` (runtime, optional) and `MODIFY_AUDIO_SETTINGS` (normal), both listed in `scripts/root-module/reviewed-permissions.txt`.
 
 [Certain] Headset buttons: `audio/HeadsetButtonService` is a second opt-in accessibility service with `flagRequestFilterKeyEvents` and no window content. It feeds `KEYCODE_HEADSETHOOK` / `KEYCODE_MEDIA_PLAY_PAUSE` down/up times to the pure `core/launcher/HeadsetPressCounter` (unit-tested) and always returns false, so the key still reaches the media app. Double, triple and long press are `HomeGesture` headset triggers that run through the same handler as connect/disconnect. [Guessing] whether a given phone delivers the headset key to accessibility at all; settings shows the last press seen so it can be checked.
+
+## Exported-surface tests (2026-12-22, L1)
+
+[Certain] `security/ExportedCallerGate` holds the caller checks: `bridgeCaller` (uid to packages, certificates, paired, pinned) for `BridgeService` and `requireThemeReader` for `FleetThemeProvider`. Both components call it, so the code under test is the code that runs. `app/src/test` uses Robolectric with a plain `Application` (not `VictorLaunchApp`, whose `onCreate` starts Shizuku and WorkManager), fake packages installed through `ShadowPackageManager`, and the real `AppSettings` for pairing and pins. Runs on SDK 27 (`GET_SIGNATURES`) and 34 (`GET_SIGNING_CERTIFICATES`). [Certain] Not covered: the Binder plumbing that supplies `Message.sendingUid` and `callingPackage`; that still needs a device (L2).

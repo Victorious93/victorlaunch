@@ -77,8 +77,7 @@ fun IslandScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(app.label, color = Muted, modifier = Modifier.weight(1f), fontSize = 13.sp)
                     TextButton(onClick = {
-                        island.sendCommand(IslandCommandReceiver.CMD_CLONE, app.packageName)
-                        note = "Clone ${app.packageName}"
+                        note = if (island.clone(app.packageName)) "Clone ${app.packageName}" else "Not a valid app id"
                     }) { Text("Clone", color = Cyan) }
                 }
             }
@@ -90,12 +89,10 @@ fun IslandScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(app.label, color = Muted, modifier = Modifier.weight(1f), fontSize = 13.sp)
                     TextButton(onClick = {
-                        island.sendCommand(IslandCommandReceiver.CMD_FREEZE, app.packageName)
-                        note = "Freeze ${app.packageName}"
+                        note = if (island.freeze(app.packageName, frozen = true)) "Freeze ${app.packageName}" else "Not a valid app id"
                     }) { Text("Freeze", color = Magenta) }
                     TextButton(onClick = {
-                        island.sendCommand(IslandCommandReceiver.CMD_UNFREEZE, app.packageName)
-                        note = "Unfreeze ${app.packageName}"
+                        note = if (island.freeze(app.packageName, frozen = false)) "Unfreeze ${app.packageName}" else "Not a valid app id"
                     }) { Text("Unfreeze", color = Cyan) }
                 }
             }

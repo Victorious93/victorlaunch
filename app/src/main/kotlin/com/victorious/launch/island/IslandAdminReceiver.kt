@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import com.victorious.launch.core.island.IslandCommands
 
 /**
  * Profile-owner admin for the managed work profile (Island).
@@ -21,7 +22,7 @@ class IslandAdminReceiver : DeviceAdminReceiver() {
         dpm.setProfileName(admin, "Island")
         val filter =
             IntentFilter().apply {
-                addAction(IslandCommandReceiver.ACTION)
+                addAction(IslandCommands.ACTION)
             }
         dpm.addCrossProfileIntentFilter(
             admin,

@@ -37,7 +37,6 @@ import com.victorious.launch.core.backup.ImportReport
 import com.victorious.launch.VictorLaunchApp
 import com.victorious.launch.core.protocol.Protocol
 import com.victorious.launch.core.protocol.TrustedPeers
-import com.victorious.launch.island.IslandCommandReceiver
 import com.victorious.launch.island.IslandManager
 import com.victorious.launch.core.share.FleetShareCatalog
 import com.victorious.launch.core.theme.FleetIconStyle
@@ -515,16 +514,13 @@ fun SettingsScreen(
                     }) { Text("Unfreeze", color = Muted) }
                     if (island.hasWorkProfile()) {
                         TextButton(onClick = {
-                            island.sendCommand(IslandCommandReceiver.CMD_CLONE, app.packageName)
-                            note = "Clone requested for ${app.packageName}"
+                            note = if (island.clone(app.packageName)) "Clone requested for ${app.packageName}" else "Not a valid app id"
                         }) { Text("Clone", color = Magenta) }
                         TextButton(onClick = {
-                            island.sendCommand(IslandCommandReceiver.CMD_FREEZE, app.packageName)
-                            note = "Island freeze requested for ${app.packageName}"
+                            note = if (island.freeze(app.packageName, frozen = true)) "Island freeze requested for ${app.packageName}" else "Not a valid app id"
                         }) { Text("Island freeze", color = Magenta) }
                         TextButton(onClick = {
-                            island.sendCommand(IslandCommandReceiver.CMD_UNFREEZE, app.packageName)
-                            note = "Island unfreeze requested for ${app.packageName}"
+                            note = if (island.freeze(app.packageName, frozen = false)) "Island unfreeze requested for ${app.packageName}" else "Not a valid app id"
                         }) { Text("Island thaw", color = Magenta) }
                     }
                     TextButton(onClick = {

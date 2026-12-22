@@ -123,6 +123,28 @@ object WorkspacePages {
         return items.subList(0, at) + placed + items.subList(at, items.size)
     }
 
+    /**
+     * Takes [packageName] out of the folder with [folderItemId]. A folder left with one app turns
+     * back into that app's icon in the same spot; an empty folder goes away. The app stays in
+     * the drawer either way.
+     */
+    fun removeFromFolder(items: List<WorkspaceItem>, folderItemId: String, packageName: String): List<WorkspaceItem> =
+        items.mapNotNull { item ->
+            if (item.kind != WorkspaceItem.KIND_FOLDER || item.itemId() != folderItemId) return@mapNotNull item
+            val rest = item.children.filterNot { it == packageName }
+            when (rest.size) {
+                item.children.size -> item
+                0 -> null
+                1 ->
+                    if (items.any { it.kind == WorkspaceItem.KIND_APP && it.packageName == rest.single() }) {
+                        null
+                    } else {
+                        WorkspaceItem(packageName = rest.single(), x = item.x, y = item.y, page = item.page)
+                    }
+                else -> item.copy(children = rest)
+            }
+        }
+
     const val MAX_FOLDER_TITLE = 40
 
     /**

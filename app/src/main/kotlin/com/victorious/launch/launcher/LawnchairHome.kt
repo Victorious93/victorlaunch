@@ -508,11 +508,21 @@ fun LawnchairWorkspace(
             FolderSheet(
                 folder = folder,
                 apps = apps,
+                hidden = hidden,
                 catalog = catalog,
                 iconPack = iconPack,
                 iconPackPackage = settings.iconPackPackage(),
                 iconStyle = iconStyle,
                 onLaunch = onLaunch,
+                onRemoveApp = { app ->
+                    if (!refuseIfLayoutLocked(settings, activity)) {
+                        val next = WorkspacePages.removeFromFolder(items, folder.itemId(), app.packageName)
+                        settings.setWorkspace(next)
+                        editRev++
+                        // Keep the sheet in step; close it once the folder is gone or became an icon.
+                        openFolder = next.firstOrNull { it.itemId() == folder.itemId() && it.kind == WorkspaceItem.KIND_FOLDER }
+                    }
+                },
                 onClose = { openFolder = null },
             )
         }
@@ -942,11 +952,13 @@ private fun WidgetPicker(
 private fun FolderSheet(
     folder: WorkspaceItem,
     apps: List<LaunchableApp>,
+    hidden: Set<String> = emptySet(),
     catalog: AppCatalog,
     iconPack: IconPackManager,
     iconPackPackage: String?,
     iconStyle: FleetIconStyle = FleetIconStyle.SYSTEM,
     onLaunch: (LaunchableApp) -> Unit,
+    onRemoveApp: (LaunchableApp) -> Unit = {},
     onClose: () -> Unit,
 ) {
     val colors = LocalFleetColors.current
@@ -956,7 +968,8 @@ private fun FolderSheet(
                 Text(folder.title ?: "Folder", color = colors.secondary, modifier = Modifier.weight(1f))
                 TextButton(onClick = onClose) { Text("Close", color = colors.primary) }
             }
-            val children = folder.children.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
+            // Hidden apps stay out of folders too, as they do everywhere else on home.
+            val children = folder.children.filterNot { it in hidden }.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
             LazyVerticalGrid(columns = GridCells.Fixed(4), modifier = Modifier.weight(1f)) {
                 items(children, key = { it.component }) { app ->
                     AppCell(
@@ -967,6 +980,7 @@ private fun FolderSheet(
                         iconStyle = iconStyle,
                         onClick = { onLaunch(app) },
                         onLong = { },
+                        onRemove = { onRemoveApp(app) },
                     )
                 }
             }

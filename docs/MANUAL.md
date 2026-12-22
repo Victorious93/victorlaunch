@@ -396,6 +396,12 @@ Settings → **Fleet theme**.
 2. **Personal** lists user-profile launchers.
 3. **Island** lists work-profile launchers (`LauncherApps` across `UserManager.userProfiles`).
 4. If “Lock Island tab” is on, the Island tab asks for biometrics first.
+   **Most used** is one row at the top of **All** with the apps you open most, strongest habit
+   first. It counts opens from VictorLaunch itself (the same counts as Settings → **Search** →
+   **Rank by use**, which must be on), so it needs no Usage Access permission and apps you open
+   from elsewhere don't count. Older habits fade with a 14-day half-life. It hides while you search
+   or pick another tab; turn it off in Settings → **Dock & icons** → **App drawer grid**. [Guessing]
+   Not tested on a phone yet.
    A **New (n)** chip appears after **All** when apps were installed in the last 7 days; it lists
    them newest first. It reads the install time Android already reports to launchers, so no new
    permission. [Guessing] Not tested on a phone yet.

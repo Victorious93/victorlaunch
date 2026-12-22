@@ -22,12 +22,16 @@ object FleetApps {
         }
     }
 
-    fun extraPins(settings: AppSettings): List<String> {
-        val out = mutableListOf<String>()
-        FleetThemeConsumers.PINS.values.forEach { out += it }
-        settings.sharePins().values.forEach { out += it }
-        settings.themeExtraPins().values.forEach { out += it }
-        return out.distinct()
+    /** Extra signer pins per package. Each pin only counts for the package it was added for. */
+    fun extraPins(settings: AppSettings): Map<String, Set<String>> {
+        val out = LinkedHashMap<String, MutableSet<String>>()
+        fun addAll(source: Map<String, Collection<String>>) {
+            source.forEach { (pkg, certs) -> out.getOrPut(pkg) { linkedSetOf() }.addAll(certs) }
+        }
+        addAll(FleetThemeConsumers.PINS)
+        addAll(settings.sharePins())
+        addAll(settings.themeExtraPins())
+        return out
     }
 
     fun loadManifest(settings: AppSettings): FleetManifest? {

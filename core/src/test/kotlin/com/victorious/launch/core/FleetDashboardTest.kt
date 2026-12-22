@@ -76,7 +76,7 @@ class FleetDashboardTest {
                 installed = mapOf("com.victorious.mesh" to (10 to "1.0"), "com.victorious.browser" to (1 to "1.0")),
                 running = setOf("com.victorious.mesh"),
                 tray = null,
-                extraPins = listOf("F4:C9:25:B8:E8:0B:55:AB:83:E6:04:13:EE:49:86:57:DF:85:03:BB:30:D8:1F:9F:17:43:F2:2B:F5:36:B9:F4"),
+                extraPins = mapOf("com.victorious.mesh" to listOf("F4:C9:25:B8:E8:0B:55:AB:83:E6:04:13:EE:49:86:57:DF:85:03:BB:30:D8:1F:9F:17:43:F2:2B:F5:36:B9:F4")),
                 nowMs = now,
                 known = known,
             )

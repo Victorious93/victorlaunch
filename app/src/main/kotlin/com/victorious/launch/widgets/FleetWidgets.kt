@@ -126,36 +126,33 @@ abstract class FleetStatusWidget(private val kind: FleetWidgetKind) : AppWidgetP
         FleetWidgets.schedule(context)
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        if (intent.action == FleetWidgets.ACTION_REFRESH) {
-            pullAndPublish(context)
-        }
-    }
+    // No onReceive override: widget providers must be exported, so any app can send them an
+    // explicit intent. Refresh goes only through the private WidgetRefreshReceiver.
 
     private fun lastTray(): PublishedTray? = TrayCache.load()
 
-    private fun pullAndPublish(context: Context) {
-        val app =
-            try {
-                VictorLaunchApp.instance
-            } catch (_: Exception) {
-                return
-            }
-        scope.launch {
-            when (val pull = ControllerClient(context, app.settings).pullSnapshots()) {
-                is PullResult.Ok -> {
-                    val tray = StatusTrayAggregator().publish(pull.snapshots)
-                    TrayCache.save(tray)
-                    FleetWidgets.updateAll(context, tray)
-                }
-                else -> FleetWidgets.updateAll(context, TrayCache.load())
-            }
-        }
-    }
-
     companion object {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        /** Pulls the controller's status once and redraws every fleet widget. */
+        fun pullAndPublish(context: Context) {
+            val app =
+                try {
+                    VictorLaunchApp.instance
+                } catch (_: Exception) {
+                    return
+                }
+            scope.launch {
+                when (val pull = ControllerClient(context, app.settings).pullSnapshots()) {
+                    is PullResult.Ok -> {
+                        val tray = StatusTrayAggregator().publish(pull.snapshots)
+                        TrayCache.save(tray)
+                        FleetWidgets.updateAll(context, tray)
+                    }
+                    else -> FleetWidgets.updateAll(context, TrayCache.load())
+                }
+            }
+        }
     }
 }
 
@@ -167,7 +164,7 @@ class HealthWidget : FleetStatusWidget(FleetWidgetKind.HEALTH)
 class WidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != FleetWidgets.ACTION_REFRESH) return
-        MeshVpnWidget().onReceive(context, intent)
+        FleetStatusWidget.pullAndPublish(context)
     }
 }
 

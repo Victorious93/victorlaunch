@@ -1,6 +1,6 @@
 # CLAUDE.md — VictorLaunch
 
-Victorious Framework fleet app. Read this first, then [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md). Next build item: ROADMAP L4.
+Victorious Framework fleet app. Read this first, then [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md). L1 and L4 are done. The open L items need something off this machine: L3 (the Hide / Lock toggles exist in Settings → Lockdown; the manual only lacks a real `10-lockdown.png` from a phone), L2 (a live bridge round trip on a phone) and L5 (release signing, only when the owner asks).
 
 ## What it is
 

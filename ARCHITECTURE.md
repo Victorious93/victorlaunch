@@ -35,10 +35,10 @@ Victorious Framework · written 2026-12-12 from the code at 4326053. Labels: [Ce
 
 ## 5. Known gaps
 
-1. **[Certain] `:app` has no unit tests.** Bridge auth, theme provider auth and the Island commands run only on devices.
+1. **[Certain] Device-only paths remain.** Robolectric tests cover bridge and theme-provider auth and the Island command guard (2026-12-22). Island commands are built and validated in `core/island/IslandCommand.kt` (unit-tested: wire names, package ids, wipe needs a confirm); only the `DevicePolicyManager` calls in `IslandCommandReceiver.run` and the cross-profile hop are untested off a device.
 2. **[Certain] No Quickstep recents or Lawnchair preference overlay**; the full Lawnchair tree is not imported (`docs/LAWNCHAIR_REBASE.md`).
 3. **[Certain] Bridge traffic against a live controller is unverified** (`docs/external-node.md`).
-4. **[Certain]** `docs/MANUAL.md` line 473 marks Hide / Lock toggles as a placeholder.
+4. **[Certain]** The Hide / Lock toggles are in Settings → Lockdown, but `docs/MANUAL.md` (Lockdown section) still shows a placeholder for their screenshot (ROADMAP L3).
 5. **[Likely]** Merging to `main` doubles as a public pre-release, so a broken merge ships at once.
 
 ## Headset (2026-12-17)

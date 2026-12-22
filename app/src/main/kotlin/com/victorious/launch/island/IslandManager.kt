@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.UserHandle
 import android.os.UserManager
 import com.victorious.launch.VictorLaunchApp
+import com.victorious.launch.core.island.IslandCommand
+import com.victorious.launch.core.island.IslandCommands
 import com.victorious.launch.core.island.IslandPolicy
 import com.victorious.launch.shizuku.PrivilegedResult
 
@@ -69,24 +71,40 @@ class IslandManager(private val context: Context) {
         return userManager.isQuietModeEnabled(user)
     }
 
-    fun sendCommand(
-        cmd: String,
-        packageName: String,
-        extras: (Intent.() -> Unit)? = null,
-    ) {
-        if (tryShizuku(cmd, packageName).ok) return
-        val intent =
-            Intent(IslandCommandReceiver.ACTION).apply {
-                setPackage(context.packageName)
-                putExtra(IslandCommandReceiver.EXTRA_CMD, cmd)
-                putExtra(IslandCommandReceiver.EXTRA_PACKAGE, packageName)
-                addCategory(Intent.CATEGORY_DEFAULT)
-                extras?.invoke(this)
-            }
+    /** Clones [packageName] into the work profile. False when the package id is malformed. */
+    fun clone(packageName: String): Boolean = send(IslandCommands.forPackage(IslandCommands.CMD_CLONE, packageName))
+
+    /** Freezes or unfreezes [packageName] in the work profile. False when the id is malformed. */
+    fun freeze(packageName: String, frozen: Boolean): Boolean = send(IslandCommands.freeze(packageName, frozen))
+
+    private fun send(command: IslandCommand?): Boolean {
+        if (command == null) return false
+        sendCommand(command)
+        return true
+    }
+
+    /**
+     * Runs [command] through Shizuku when it can, directly when this copy is the profile owner,
+     * and otherwise sends it across profiles to VictorLaunch's own work-profile copy.
+     */
+    fun sendCommand(command: IslandCommand) {
+        if (command is IslandCommand.ForPackage && tryShizuku(command).ok) return
         if (isProfileOwner()) {
-            IslandCommandReceiver().onReceive(context, intent)
+            IslandCommandReceiver.run(dpm, IslandAdminReceiver.component(context), command)
             return
         }
+        val intent =
+            Intent(IslandCommands.ACTION).apply {
+                setPackage(context.packageName)
+                addCategory(Intent.CATEGORY_DEFAULT)
+                IslandCommands.extras(command).forEach { (key, value) ->
+                    when (value) {
+                        is String -> putExtra(key, value)
+                        is Boolean -> putExtra(key, value)
+                        else -> Unit
+                    }
+                }
+            }
         try {
             context.startActivity(intent)
         } catch (_: Exception) {
@@ -94,7 +112,7 @@ class IslandManager(private val context: Context) {
         }
     }
 
-    fun tryShizuku(cmd: String, packageName: String): PrivilegedResult {
+    fun tryShizuku(command: IslandCommand.ForPackage): PrivilegedResult {
         val ops =
             try {
                 VictorLaunchApp.instance.privileged
@@ -102,34 +120,22 @@ class IslandManager(private val context: Context) {
                 return PrivilegedResult(false, "Shizuku not initialised")
             }
         val user = workProfile()?.let { userIdOf(it) } ?: 0
-        return when (cmd) {
-            IslandCommandReceiver.CMD_CLONE -> ops.installExisting(packageName, user)
-            IslandCommandReceiver.CMD_FREEZE -> ops.freeze(packageName, true, user)
-            IslandCommandReceiver.CMD_UNFREEZE -> ops.freeze(packageName, false, user)
-            IslandCommandReceiver.CMD_HIDE -> ops.hide(packageName, true, user)
-            IslandCommandReceiver.CMD_UNHIDE -> ops.hide(packageName, false, user)
-            else -> PrivilegedResult(false, "unknown cmd")
+        val pkg = command.packageName
+        return when (command) {
+            is IslandCommand.Clone -> ops.installExisting(pkg, user)
+            is IslandCommand.Freeze -> ops.freeze(pkg, true, user)
+            is IslandCommand.Unfreeze -> ops.freeze(pkg, false, user)
+            is IslandCommand.Hide -> ops.hide(pkg, true, user)
+            is IslandCommand.Unhide -> ops.hide(pkg, false, user)
         }
     }
 
     fun setOfflineMode(enabled: Boolean, packages: List<String> = emptyList()): String {
         val shizukuHits =
             packages.count { pkg ->
-                tryShizuku(
-                    if (enabled) IslandCommandReceiver.CMD_FREEZE else IslandCommandReceiver.CMD_UNFREEZE,
-                    pkg,
-                ).ok
+                IslandCommands.freeze(pkg, enabled)?.let { tryShizuku(it).ok } ?: false
             }
-        if (isProfileOwner()) {
-            val admin = IslandAdminReceiver.component(context)
-            IslandPolicy.OFFLINE_RESTRICTIONS.forEach { key ->
-                if (enabled) dpm.addUserRestriction(admin, key) else dpm.clearUserRestriction(admin, key)
-            }
-        } else {
-            sendCommand(IslandCommandReceiver.CMD_OFFLINE, "") {
-                putExtra(IslandCommandReceiver.EXTRA_ENABLED, enabled)
-            }
-        }
+        sendCommand(IslandCommand.Offline(enabled))
         val quiet = if (enabled) pauseWorkProfile() else resumeWorkProfile()
         val usedShizuku = shizukuHits > 0
         val path = IslandPolicy.describeOffline(nonRoot = !usedShizuku)
@@ -147,9 +153,7 @@ class IslandManager(private val context: Context) {
         if (!IslandPolicy.canLockdown(confirmed)) {
             return "Lockdown needs an explicit confirm. Nothing was changed."
         }
-        packages.forEach { pkg ->
-            sendCommand(if (enabled) IslandCommandReceiver.CMD_FREEZE else IslandCommandReceiver.CMD_UNFREEZE, pkg)
-        }
+        packages.forEach { pkg -> freeze(pkg, frozen = enabled) }
         if (enabled) pauseWorkProfile() else resumeWorkProfile()
         return if (enabled) {
             "Island lockdown: froze ${packages.size} app(s) and paused the profile."
@@ -159,16 +163,14 @@ class IslandManager(private val context: Context) {
     }
 
     fun wipeProfile(confirmed: Boolean): String {
-        if (!IslandPolicy.canWipe(confirmed)) {
-            return "Wipe refused — confirm is required. The work profile was not touched."
-        }
+        val wipe =
+            IslandCommands.wipe(confirmed)
+                ?: return "Wipe refused — confirm is required. The work profile was not touched."
         if (isProfileOwner()) {
-            dpm.wipeData(0)
+            IslandCommandReceiver.run(dpm, IslandAdminReceiver.component(context), wipe)
             return "Work profile wipe requested."
         }
-        sendCommand(IslandCommandReceiver.CMD_WIPE, "") {
-            putExtra(IslandCommandReceiver.EXTRA_CONFIRMED, true)
-        }
+        sendCommand(wipe)
         return "Wipe requested of the work-profile owner copy. Confirm already given in this UI."
     }
 }

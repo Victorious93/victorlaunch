@@ -565,7 +565,12 @@ private fun FolderCell(
                 .padding(6.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .then(if (swipeMode) Modifier.iconSwipeUp(onSwipeUp) else Modifier)
-                .combinedClickable(onClick = onClick, onLongClick = { menu = true }),
+                .combinedClickable(
+                    onClickLabel = if (swipeMode && coverLabel != null) "Open $coverLabel" else "Open folder",
+                    onLongClickLabel = "Folder options",
+                    onClick = onClick,
+                    onLongClick = { menu = true },
+                ),
     ) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(item.title ?: "Folder", color = colors.primary, fontSize = 12.sp)
@@ -575,14 +580,22 @@ private fun FolderCell(
             } else {
                 Text("${item.children.size} apps", color = colors.muted, fontSize = 10.sp)
             }
-            TextButton(onClick = onRemove) { Text("Remove", color = colors.secondary, fontSize = 10.sp) }
         }
+        // Remove lives in the long-press menu like it does for app icons. As a button on the
+        // folder itself, a slightly low tap removed the whole folder at once.
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
                 text = { Text(if (swipeMode) "Tap opens the folder" else "Tap opens first app, swipe up opens folder") },
                 onClick = {
                     menu = false
                     onToggleSwipe()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("Remove folder from home", color = colors.secondary) },
+                onClick = {
+                    menu = false
+                    onRemove()
                 },
             )
         }

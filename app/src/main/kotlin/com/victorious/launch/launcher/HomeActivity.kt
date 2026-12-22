@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import com.victorious.launch.VictorLaunchApp
 import com.victorious.launch.audio.HeadsetWatcher
 import com.victorious.launch.island.IslandManager
@@ -18,6 +19,8 @@ import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.status.ControllerClient
 import com.victorious.launch.theme.FleetThemeResolver
 import com.victorious.launch.theme.VictorLaunchTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class HomeActivity : FragmentActivity() {
     private lateinit var widgets: WidgetHostHolder
@@ -30,6 +33,8 @@ class HomeActivity : FragmentActivity() {
         val client = ControllerClient(this, settings)
         val gate = BiometricGate(this)
         val iconPack = IconPackManager(packageManager)
+        // Parse the icon pack's appfilter.xml off the main thread before home first draws.
+        lifecycleScope.launch(Dispatchers.IO) { iconPack.prewarm(settings.iconPackPackage()) }
         widgets = WidgetHostHolder(this)
         widgets.start()
         HeadsetWatcher.start(this)

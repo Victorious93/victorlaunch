@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import com.victorious.launch.core.launcher.HomeLayoutConfig
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -592,12 +594,18 @@ private fun WorkspacePage(
                         val launchable: (String) -> Boolean = { pkg -> pkg !in hidden && apps.any { it.packageName == pkg } }
                         val coverPkg = if (swipeMode) com.victorious.launch.core.launcher.SwipeFolders.cover(item, launchable) else null
                         val folderLocked = com.victorious.launch.core.launcher.FolderLock.isLocked(item, lockedFolders)
+                        // Up to four of its apps as small icons; a locked folder shows none, nor names.
+                        val preview =
+                            if (folderLocked) emptyList()
+                            else item.children.filter(launchable).take(4).mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
                         FolderCell(
                             item,
                             swipeMode = swipeMode,
                             locked = folderLocked,
                             onToggleLock = { onToggleFolderLock(item) },
-                            coverLabel = coverPkg?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label },
+                            preview = preview,
+                            iconFor = { app -> rememberMiniIcon(app, catalog, iconPack, iconPackPackage, iconStyle) },
+                            coverLabel = if (folderLocked) null else coverPkg?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label },
                             onClick = {
                                 when (val tap = com.victorious.launch.core.launcher.SwipeFolders.onTap(item, swipeMode, launchable)) {
                                     is com.victorious.launch.core.launcher.SwipeFolders.Tap.OpenApp -> {
@@ -658,6 +666,8 @@ private fun FolderCell(
     swipeMode: Boolean,
     locked: Boolean,
     onToggleLock: () -> Unit,
+    preview: List<LaunchableApp> = emptyList(),
+    iconFor: @Composable (LaunchableApp) -> androidx.compose.ui.graphics.ImageBitmap? = { null },
     coverLabel: String?,
     onClick: () -> Unit,
     onSwipeUp: () -> Unit,
@@ -708,6 +718,27 @@ private fun FolderCell(
                 ),
     ) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (preview.isNotEmpty()) {
+                // A 2 by 2 preview of the folder's first apps, like other launchers show.
+                Column(Modifier.padding(bottom = 4.dp)) {
+                    preview.chunked(2).forEach { pair ->
+                        Row {
+                            pair.forEach { app ->
+                                val bmp = iconFor(app)
+                                if (bmp != null) {
+                                    androidx.compose.foundation.Image(
+                                        bitmap = bmp,
+                                        contentDescription = null,
+                                        modifier = Modifier.padding(1.dp).size(18.dp).clip(RoundedCornerShape(5.dp)),
+                                    )
+                                } else {
+                                    Box(Modifier.padding(1.dp).size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             Text(item.title ?: "Folder", color = colors.primary, fontSize = 12.sp)
             if (locked) Text("Locked", color = colors.muted, fontSize = 10.sp)
             if (swipeMode && coverLabel != null) {
@@ -939,6 +970,26 @@ private fun FolderSheet(
                     )
                 }
             }
+        }
+    }
+}
+
+/** A small themed icon for folder previews, loaded once per app and icon settings. */
+@Composable
+private fun rememberMiniIcon(
+    app: LaunchableApp,
+    catalog: AppCatalog,
+    iconPack: IconPackManager,
+    iconPackPackage: String?,
+    iconStyle: FleetIconStyle,
+): androidx.compose.ui.graphics.ImageBitmap? {
+    val tint = LocalFleetColors.current.primary
+    return remember(app.component, iconPackPackage, iconStyle, tint) {
+        try {
+            val raw = iconPack.loadComponentIcon(iconPackPackage, app.component) ?: catalog.loadIcon(app)
+            raw?.toThemedImageBitmap(iconStyle, tint.toArgb())
+        } catch (_: Exception) {
+            null
         }
     }
 }

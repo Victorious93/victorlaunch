@@ -1,20 +1,31 @@
 package com.victorious.launch.share
 
 import android.app.Activity
+import android.content.ClipData
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.victorious.launch.VictorLaunchApp
+import com.victorious.launch.core.share.ShareForward
 import com.victorious.launch.core.share.ShareTargetState
+import com.victorious.launch.security.SafeExtras
 
 class ShareCatcherActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val settings = VictorLaunchApp.instance.settings
         FleetSharePublisher.publish(this, settings)
+        // Exported: the intent may come from any app. Only a plain share goes any further.
         val incoming = intent
-        val forced = incoming.getStringExtra(FleetSharePublisher.EXTRA_TARGET)
+        if (!ShareForward.isShareAction(incoming?.action)) {
+            finish()
+            return
+        }
+        val forced = SafeExtras.string(incoming, FleetSharePublisher.EXTRA_TARGET)
         val rows = FleetSharePublisher.statuses(this, settings)
         val ready = rows.filter { it.state == ShareTargetState.READY }
         val match = ready.firstOrNull { it.spec.id == forced }
@@ -51,12 +62,12 @@ class ShareCatcherActivity : Activity() {
 
     private fun forward(incoming: Intent, packageName: String) {
         val send =
-            Intent(incoming).apply {
-                setPackage(packageName)
-                setComponent(null)
-                removeExtra(FleetSharePublisher.EXTRA_TARGET)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+            try {
+                cleanShare(incoming)
+            } catch (_: RuntimeException) {
+                null
+            } ?: return
+        send.setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             startActivity(send)
         } catch (_: Exception) {
@@ -64,4 +75,66 @@ class ShareCatcherActivity : Activity() {
             if (fallback != null) startActivity(fallback)
         }
     }
+
+    /**
+     * A fresh share intent with only the shared text and other apps' content URIs. The incoming
+     * intent's own flags, component, selector and other extras are not carried over, so a caller
+     * can't make VictorLaunch grant its own providers or start anything but a share.
+     */
+    private fun cleanShare(incoming: Intent): Intent? {
+        val action = incoming.action ?: return null
+        val out = Intent(action)
+        incoming.type?.let { out.type = it }
+        val textExtras = incoming.extras
+        ShareForward.TEXT_EXTRAS.forEach { key ->
+            textExtras?.getCharSequence(key)?.let { out.putExtra(key, it) }
+        }
+        val ownAuthorities = ownProviderAuthorities()
+        fun ok(uri: Uri?): Boolean = uri != null && ShareForward.isForwardableStream(uri.scheme, uri.authority, packageName, ownAuthorities)
+        val streams =
+            if (action == ShareForward.ACTION_SEND_MULTIPLE) {
+                streamList(incoming).filter(::ok)
+            } else {
+                listOfNotNull(streamOne(incoming)?.takeIf(::ok))
+            }
+        if (streams.isNotEmpty()) {
+            if (action == ShareForward.ACTION_SEND_MULTIPLE) {
+                out.putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(streams))
+            } else {
+                out.putExtra(Intent.EXTRA_STREAM, streams.first())
+            }
+            val clip = ClipData.newRawUri(null, streams.first())
+            streams.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+            out.clipData = clip
+            out.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        if (streams.isEmpty() && ShareForward.TEXT_EXTRAS.none { out.hasExtra(it) }) return null
+        return out
+    }
+
+    private fun streamOne(incoming: Intent): Uri? =
+        if (Build.VERSION.SDK_INT >= 33) {
+            incoming.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            incoming.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+
+    private fun streamList(incoming: Intent): List<Uri> =
+        if (Build.VERSION.SDK_INT >= 33) {
+            incoming.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+        } else {
+            @Suppress("DEPRECATION")
+            incoming.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+        }
+
+    private fun ownProviderAuthorities(): List<String> =
+        try {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, PackageManager.GET_PROVIDERS).providers.orEmpty()
+                .flatMap { it.authority.orEmpty().split(';') }
+                .filter { it.isNotBlank() }
+        } catch (_: Exception) {
+            emptyList()
+        }
 }

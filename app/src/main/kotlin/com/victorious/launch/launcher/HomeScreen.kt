@@ -355,7 +355,11 @@ fun HomeScreen(
                         },
                         onPinDock = { app ->
                             if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            pinToDock(settings, app)
+                            val movedOut = pinToDock(settings, app, apps.map { it.packageName })
+                            if (movedOut != null) {
+                                val name = apps.firstOrNull { it.packageName == movedOut }?.label ?: movedOut
+                                android.widget.Toast.makeText(activity, "Dock is full, so $name left the dock", android.widget.Toast.LENGTH_SHORT).show()
+                            }
                             layoutRev++
                         },
                         onCreateFolder = { app ->

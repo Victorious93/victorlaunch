@@ -1,6 +1,6 @@
 # CLAUDE.md — VictorLaunch
 
-Victorious Framework fleet app. Read this first, then [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md). Next build item: ROADMAP L1.
+Victorious Framework fleet app. Read this first, then [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md). Next build item: ROADMAP L4.
 
 ## What it is
 
@@ -9,12 +9,13 @@ A Launcher3-style home-screen launcher in Kotlin and Compose (`com.victorious.la
 ## Build and test
 
 ```bash
-./gradlew :core:test        # the only unit tests
+./gradlew :core:test           # pure-logic unit tests
+./gradlew :app:testDebugUnitTest # Robolectric tests for the exported bridge and theme provider
 ./gradlew assembleDebug     # needs the debug keystore, see below
 ```
 
-- Modules: `:app` (Android UI and services), `:core` (pure Kotlin logic, tested), `:shizuku-embed`, `:mods-embed`.
-- CI (`.github/workflows/android.yml`) runs `:core:test`, decodes the debug keystore from secrets, builds, and republishes the `debug-latest` pre-release on every push to `main`. A merge to `main` therefore publishes an APK.
+- Modules: `:app` (Android UI and services; Robolectric tests cover the exported surfaces), `:core` (pure Kotlin logic, tested), `:shizuku-embed`, `:mods-embed`.
+- CI (`.github/workflows/android.yml`) runs `:core:test` and `:app:testDebugUnitTest`, decodes the debug keystore from secrets, builds, and republishes the `debug-latest` pre-release on every push to `main`. A merge to `main` therefore publishes an APK.
 - The debug keystore is not in the repo (`keystore/README.md`). Never commit a keystore or its passwords.
 - The `module/` and `scripts/root-module/` tree builds an optional Magisk / KernelSU / APatch module (`docs/ROOT_MODULE.md`); CI shellchecks it.
 

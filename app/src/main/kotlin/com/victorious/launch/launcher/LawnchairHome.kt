@@ -19,6 +19,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -295,6 +297,11 @@ fun LawnchairWorkspace(
                         }
                     },
                     onEditIconSwipe = { if (!refuseIfLayoutLocked(settings, activity)) swipeEditFor = it },
+                    onRenameFolder = { item, name ->
+                        if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
+                        settings.setWorkspace(WorkspacePages.renameFolder(items, item.itemId(), name))
+                        editRev++
+                    },
                     onRemove = { item ->
                         if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
                         if (item.kind == WorkspaceItem.KIND_WIDGET) {
@@ -449,6 +456,7 @@ private fun WorkspacePage(
     onRemove: (WorkspaceItem) -> Unit,
     swipeFolders: Set<String> = emptySet(),
     onToggleSwipeFolder: (WorkspaceItem) -> Unit = {},
+    onRenameFolder: (WorkspaceItem, String) -> Unit = { _, _ -> },
     iconSwipes: Map<String, GestureBinding> = emptyMap(),
     onIconSwipe: (GestureBinding) -> Unit = {},
     onEditIconSwipe: (LaunchableApp) -> Unit = {},
@@ -514,6 +522,7 @@ private fun WorkspacePage(
                             },
                             onSwipeUp = { onOpenFolder(item) },
                             onToggleSwipe = { onToggleSwipeFolder(item) },
+                            onRename = { name -> onRenameFolder(item, name) },
                             onRemove = { onRemove(item) },
                         )
                     }
@@ -560,10 +569,36 @@ private fun FolderCell(
     onClick: () -> Unit,
     onSwipeUp: () -> Unit,
     onToggleSwipe: () -> Unit,
+    onRename: (String) -> Unit,
     onRemove: () -> Unit,
 ) {
     val colors = LocalFleetColors.current
     var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<String?>(null) }
+    renaming?.let { draft ->
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("Rename folder") },
+            text = {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { renaming = it.take(WorkspacePages.MAX_FOLDER_TITLE) },
+                    singleLine = true,
+                    label = { Text("Name") },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = draft.isNotBlank(),
+                    onClick = {
+                        onRename(draft)
+                        renaming = null
+                    },
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } },
+        )
+    }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.tile,
@@ -596,6 +631,13 @@ private fun FolderCell(
                 onClick = {
                     menu = false
                     onToggleSwipe()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("Rename folder") },
+                onClick = {
+                    menu = false
+                    renaming = item.title ?: "Folder"
                 },
             )
             DropdownMenuItem(

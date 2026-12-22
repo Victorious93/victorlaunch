@@ -67,5 +67,7 @@ No new permissions in any of these. One PR each.
 | N1 | **New** drawer chip: apps installed in the last 7 days, newest first | Niagara, Kvaesitso | PR merged and tried on a phone. |
 | N2 | Lock home layout: no drag, remove or add on home until unlocked in Settings | Nova | PR merged and tried on a phone. |
 | N3 | Add newly installed apps to home (off by default) | Pixel Launcher, Lawnchair | PR merged and tried on a phone. |
+| N4 | Rename home folders (every folder was called "Folder") | Nova, Lawnchair, Pixel Launcher | PR merged and tried on a phone. |
+| N5 | Undo after removing something from home | Nova, Pixel Launcher | PR merged and tried on a phone. |
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

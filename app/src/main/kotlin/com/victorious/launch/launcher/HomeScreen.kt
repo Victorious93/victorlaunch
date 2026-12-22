@@ -378,6 +378,7 @@ fun HomeScreen(
                         catalog = catalog,
                         island = island,
                         activity = activity,
+                        unlock = { title, onOk -> biometric.prompt(title = title, onOk = onOk) },
                         onHelp = { overlay = Overlay.HELP },
                         onFleet = { overlay = Overlay.FLEET },
                         onMods = { overlay = Overlay.MODS },

@@ -89,4 +89,16 @@ object WorkspacePages {
 
     fun removeItem(items: List<WorkspaceItem>, itemId: String): List<WorkspaceItem> =
         items.filterNot { it.itemId() == itemId }
+
+    const val MAX_FOLDER_TITLE = 40
+
+    /**
+     * Renames the folder with [itemId]. The name is trimmed, line breaks become spaces and it is
+     * cut to [MAX_FOLDER_TITLE] characters; a blank name leaves the folder as it was.
+     */
+    fun renameFolder(items: List<WorkspaceItem>, itemId: String, title: String): List<WorkspaceItem> {
+        val name = title.replace(Regex("\\s+"), " ").trim().take(MAX_FOLDER_TITLE).trim()
+        if (name.isEmpty()) return items
+        return items.map { if (it.kind == WorkspaceItem.KIND_FOLDER && it.itemId() == itemId) it.copy(title = name) else it }
+    }
 }

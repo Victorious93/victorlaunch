@@ -299,6 +299,22 @@ class BridgeDispatcherTest {
         assertTrue(text.contains("\"enabled\":false"))
         assertTrue(text.contains("limits"))
     }
+
+    @Test
+    fun remoteLaunchOfALockedAppIsRefused() {
+        val d = BridgeDispatcher(host(prefs = LauncherPreferences(lockedPackages = listOf("com.bank.app"))))
+        val resp =
+            d.handle(
+                envelope("app.launch", "abababababababababababababababab", extra = """"packageName":"com.bank.app""""),
+                sourceNodeRef = "ai.droidcommand.app",
+                callerPaired = true,
+                externalControlEnabled = false,
+                callerIsPinnedController = true,
+                controllerFullControlEnabled = true,
+            )
+        assertFalse(resp.ok)
+        assertEquals(ErrorCategory.PERMISSION, resp.error?.category)
+    }
 }
 
 class FakeHost(

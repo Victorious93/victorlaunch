@@ -233,8 +233,9 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   on a phone yet.
 - Swipe right from the first home page to open the **Fleet dashboard** (live status of fleet apps).
 - Long-press an app in the drawer or on the workspace for shortcuts, pin to workspace/dock, or
-  start a **folder** (needs one other pinned app). To take a folder off home, long-press it and pick
-  **Remove folder from home**; its apps stay in the drawer.
+  start a **folder** (needs one other pinned app). Long-press a folder and pick **Rename folder** to
+  name it (up to 40 characters). To take a folder off home, long-press it and pick **Remove folder
+  from home**; its apps stay in the drawer.
 - **Swipe-to-open folders.** Long-press a home folder and pick **Tap opens first app, swipe up
   opens folder**. The folder then opens its first installed app on a tap (shown as "Tap: …") and
   opens as a folder when you swipe up on it. Long-press again and pick **Tap opens the folder** to

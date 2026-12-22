@@ -8,6 +8,8 @@
     <string name="widget_browser">Fleet browser</string>
     <string name="widget_messaging">Fleet messaging</string>
     <string name="widget_health">Fleet health</string>
+    <string name="perm_island_command_label">Send Island commands</string>
+    <string name="perm_island_command">Lets VictorLaunch in your personal profile clone, freeze, hide or wipe apps in its own Island work profile. Only apps signed with the VictorLaunch key get it.</string>
     <string name="perm_read_fleet_theme_label">Read fleet theme</string>
     <string name="perm_read_fleet_theme">Allows an app signed with the VictorLaunch key to read the shared fleet theme. Differently signed fleet apps must still pass package+cert verification.</string>
     <string name="lock_service_label">VictorLaunch gesture lock</string>

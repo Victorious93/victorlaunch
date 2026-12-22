@@ -110,6 +110,14 @@ fun LawnchairWorkspace(
     // menus that edit live inside child composables, so without this a removed icon could stay
     // on screen until something else redrew home.
     var editRev by remember { mutableIntStateOf(0) }
+    // The app or folder just removed from home, offered back for a few seconds (Undo).
+    var lastRemoved by remember { mutableStateOf<WorkspaceItem?>(null) }
+    LaunchedEffect(lastRemoved) {
+        if (lastRemoved != null) {
+            kotlinx.coroutines.delay(UNDO_WINDOW_MS)
+            lastRemoved = null
+        }
+    }
     val items = settings.launcherPreferences().workspace.also { layoutRev; editRev }
     val workspacePages = WorkspacePages.pageCount(items).coerceAtLeast(1)
     val pages = workspacePages + 1 // page 0 is the Fleet dashboard; home starts at page 1
@@ -309,6 +317,8 @@ fun LawnchairWorkspace(
                         }
                         settings.setWorkspace(WorkspacePages.removeItem(items, item.itemId()))
                         editRev++
+                        // A removed widget's id is freed at once, so only apps and folders can come back.
+                        lastRemoved = item.takeIf { it.kind != WorkspaceItem.KIND_WIDGET }
                     },
                     onAddToStack = { item ->
                         if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
@@ -328,6 +338,29 @@ fun LawnchairWorkspace(
                 }
                 }
                             }
+            }
+            lastRemoved?.let { gone ->
+                val name =
+                    if (gone.kind == WorkspaceItem.KIND_FOLDER) gone.title ?: "Folder"
+                    else apps.firstOrNull { it.packageName == gone.packageName }?.label ?: gone.packageName
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.tile)
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Removed $name from home", color = colors.onBackground, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        settings.setWorkspace(
+                            WorkspacePages.restoreItem(settings.launcherPreferences().workspace, gone, columns, look.homeRows),
+                        )
+                        editRev++
+                        lastRemoved = null
+                    }) { Text("Undo", color = colors.primary) }
+                }
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -841,6 +874,9 @@ private fun FolderSheet(
         }
     }
 }
+
+/** How long Undo stays offered after removing an app or folder from home. */
+const val UNDO_WINDOW_MS = 6_000L
 
 /** Shown when an edit is refused because the home layout is locked. */
 const val LAYOUT_LOCKED_NOTE = "Home layout is locked. Unlock it in Settings > Dock & icons."

@@ -90,6 +90,28 @@ object WorkspacePages {
     fun removeItem(items: List<WorkspaceItem>, itemId: String): List<WorkspaceItem> =
         items.filterNot { it.itemId() == itemId }
 
+    /**
+     * Puts back an app or folder removed from home (Undo). It goes to its old cell when that is
+     * still free, otherwise to the next free cell. Widgets are not restored here: removing one
+     * frees its widget id for good. Nothing changes if the item is already back.
+     */
+    fun restoreItem(
+        items: List<WorkspaceItem>,
+        removed: WorkspaceItem,
+        columns: Int,
+        rows: Int = DEFAULT_ROWS,
+    ): List<WorkspaceItem> {
+        if (removed.kind == WorkspaceItem.KIND_WIDGET) return items
+        if (items.any { it.itemId() == removed.itemId() }) return items
+        if (removed.kind == WorkspaceItem.KIND_APP && items.any { it.kind == WorkspaceItem.KIND_APP && it.packageName == removed.packageName }) {
+            return items
+        }
+        val taken = items.filter { it.kind != WorkspaceItem.KIND_WIDGET }.any { it.page == removed.page && it.x == removed.x && it.y == removed.y }
+        if (!taken) return items + removed
+        val (page, x, y) = nextEmptySlot(items, columns, rows)
+        return items + removed.copy(page = page, x = x, y = y)
+    }
+
     const val MAX_FOLDER_TITLE = 40
 
     /**

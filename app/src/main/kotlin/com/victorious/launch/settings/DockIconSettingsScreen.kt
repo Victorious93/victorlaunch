@@ -153,6 +153,7 @@ fun DockIconSettingsScreen(
 
         Header("App drawer grid")
         Stepper("Columns", cfg.drawerColumns, HomeLayoutConfig.DRAWER_COLUMNS) { save(cfg.copy(drawerColumns = it)) }
+        Toggle("Most used apps row at the top (uses Settings > Search > Rank by use)", cfg.drawerMostUsed) { save(cfg.copy(drawerMostUsed = it)) }
         Stepper("Rows per screen", cfg.drawerRows, HomeLayoutConfig.DRAWER_ROWS) { save(cfg.copy(drawerRows = it)) }
 
         TextButton(onClick = {

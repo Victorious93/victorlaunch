@@ -45,6 +45,30 @@ object UsageRank {
         return (decayed(s, nowMs) * 40).toInt().coerceIn(0, MAX_BOOST)
     }
 
+    /** Below this a habit has faded (one open about four weeks ago) and no longer counts as "most used". */
+    const val MOST_USED_MIN_SCORE = 0.3
+
+    /**
+     * Keys starting with [prefix] (e.g. `app:`), strongest habit first, for the drawer's Most used
+     * row. Ties go to the more recent use. The prefix is removed from the returned keys.
+     */
+    fun top(
+        all: Map<String, UsageScore>,
+        prefix: String,
+        nowMs: Long,
+        limit: Int,
+        minScore: Double = MOST_USED_MIN_SCORE,
+    ): List<String> =
+        all.entries
+            .asSequence()
+            .filter { it.key.startsWith(prefix) && it.key.length > prefix.length }
+            .map { Triple(it.key.removePrefix(prefix), decayed(it.value, nowMs), it.value.lastMs) }
+            .filter { it.second >= minScore }
+            .sortedWith(compareByDescending<Triple<String, Double, Long>> { it.second }.thenByDescending { it.third })
+            .take(limit.coerceAtLeast(0))
+            .map { it.first }
+            .toList()
+
     fun encode(all: Map<String, UsageScore>): String = json.encodeToString(serializer, all)
 
     fun decode(raw: String?): Map<String, UsageScore> =

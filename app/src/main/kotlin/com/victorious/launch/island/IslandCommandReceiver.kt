@@ -4,6 +4,8 @@ import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.victorious.launch.core.island.IslandCommand
+import com.victorious.launch.core.island.IslandCommands
 import com.victorious.launch.core.island.IslandPolicy
 
 /**
@@ -16,24 +18,23 @@ class IslandCommandReceiver : BroadcastReceiver() {
         val dpm = context.getSystemService(DevicePolicyManager::class.java)
         val admin = IslandAdminReceiver.component(context)
         if (!dpm.isProfileOwnerApp(context.packageName)) return
-        when (intent.getStringExtra(EXTRA_CMD)) {
-            CMD_OFFLINE -> applyOffline(dpm, admin, intent.getBooleanExtra(EXTRA_ENABLED, false))
-            CMD_WIPE -> {
-                if (!intent.getBooleanExtra(EXTRA_CONFIRMED, false)) return
-                if (!IslandPolicy.canWipe(confirmed = true)) return
-                dpm.wipeData(0)
-            }
-            else -> {
-                val pkg = intent.getStringExtra(EXTRA_PACKAGE) ?: return
-                when (intent.getStringExtra(EXTRA_CMD)) {
-                    CMD_CLONE -> dpm.installExistingPackage(admin, pkg)
-                    CMD_FREEZE -> dpm.setPackagesSuspended(admin, arrayOf(pkg), true)
-                    CMD_UNFREEZE -> dpm.setPackagesSuspended(admin, arrayOf(pkg), false)
-                    CMD_HIDE -> dpm.setApplicationHidden(admin, pkg, true)
-                    CMD_UNHIDE -> dpm.setApplicationHidden(admin, pkg, false)
-                    else -> return
-                }
-            }
+        val request =
+            IslandCommands.parse(
+                intent.getStringExtra(EXTRA_CMD),
+                intent.getStringExtra(EXTRA_PACKAGE),
+                intent.getBooleanExtra(EXTRA_ENABLED, false),
+                intent.getBooleanExtra(EXTRA_CONFIRMED, false),
+            ) ?: return
+        if (IslandCommands.check(request) != null) return
+        val pkg = request.packageName
+        when (request.command) {
+            IslandCommand.OFFLINE -> applyOffline(dpm, admin, request.enabled)
+            IslandCommand.WIPE -> dpm.wipeData(0)
+            IslandCommand.CLONE -> dpm.installExistingPackage(admin, pkg)
+            IslandCommand.FREEZE -> dpm.setPackagesSuspended(admin, arrayOf(pkg), true)
+            IslandCommand.UNFREEZE -> dpm.setPackagesSuspended(admin, arrayOf(pkg), false)
+            IslandCommand.HIDE -> dpm.setApplicationHidden(admin, pkg, true)
+            IslandCommand.UNHIDE -> dpm.setApplicationHidden(admin, pkg, false)
         }
     }
 
@@ -49,12 +50,12 @@ class IslandCommandReceiver : BroadcastReceiver() {
         const val EXTRA_PACKAGE = "package"
         const val EXTRA_ENABLED = "enabled"
         const val EXTRA_CONFIRMED = "confirmed"
-        const val CMD_CLONE = "clone"
-        const val CMD_FREEZE = "freeze"
-        const val CMD_UNFREEZE = "unfreeze"
-        const val CMD_HIDE = "hide"
-        const val CMD_UNHIDE = "unhide"
-        const val CMD_OFFLINE = "offline"
-        const val CMD_WIPE = "wipe"
+        val CMD_CLONE = IslandCommand.CLONE.wire
+        val CMD_FREEZE = IslandCommand.FREEZE.wire
+        val CMD_UNFREEZE = IslandCommand.UNFREEZE.wire
+        val CMD_HIDE = IslandCommand.HIDE.wire
+        val CMD_UNHIDE = IslandCommand.UNHIDE.wire
+        val CMD_OFFLINE = IslandCommand.OFFLINE.wire
+        val CMD_WIPE = IslandCommand.WIPE.wire
     }
 }

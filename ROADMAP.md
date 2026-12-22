@@ -7,7 +7,7 @@ Victorious Framework · 2026-12-12. One PR per item. Draft PRs only; merging pub
 | L1 | Robolectric tests for the exported surfaces (done 2026-12-22: `app/src/test/.../ExportedSurfacesTest.kt`) | `:app` has 0 tests, and `BridgeService` and `FleetThemeProvider` are the parts other apps can reach. | Tests show an unknown package or wrong certificate is refused by both, and CI runs `:app:testDebugUnitTest`. |
 | L2 | Bridge check against a live controller | Bridge traffic is documented as unverified. | `node.status.get` round trip with droidcommand-AI recorded on a device, and `docs/external-node.md` updated. |
 | L3 | Hide / Lock toggles | Placeholder in the manual (Island section). | Toggles work and the placeholder line is gone. |
-| L4 | Move logic from `:app` to `:core` | Keeps logic testable. | Island and network command building live in `:core` with tests. |
+| L4 | Move logic from `:app` to `:core` (done 2026-12-22: shell builders were already in `:core`; Island command parsing and checks now are too, in `IslandCommands`) | Keeps logic testable. | Island and network command building live in `:core` with tests. |
 | L5 | Release-signed build | Only debug builds exist. | Signed release from CI secrets, only when the owner asks. |
 
 ## Headset (2026-12-17)

@@ -147,6 +147,13 @@ object FleetPlanner {
         }
     }
 
+    /**
+     * The APK must be the app the row names. Fleet apps can share a signing key (the debug key,
+     * the shared fleet key), so a matching signer alone does not prove which app the file is.
+     */
+    fun packageMatchesRow(row: FleetPlanRow, apkPackageName: String?): Boolean =
+        !apkPackageName.isNullOrBlank() && apkPackageName == row.app.applicationId
+
     fun apkMatchesRow(row: FleetPlanRow, apkCerts: List<String>, apkSha256: String?): Boolean {
         if (!row.trusted) return false
         val pinned = FleetPins.normalize(row.app.certSha256 ?: return false)

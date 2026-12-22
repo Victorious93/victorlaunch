@@ -151,7 +151,22 @@ fun HomeScreen(
             GestureAction.EXPAND_NOTIFICATIONS -> GestureActions.expandNotifications(activity)
             GestureAction.OPEN_FLEET_TRAY -> overlay = Overlay.FLEET
             GestureAction.LAUNCH_APP ->
-                binding.packageName?.let { GestureActions.launchPackage(activity, catalog, it) }
+                binding.packageName?.let { pkg ->
+                    // Gestures, icon swipes and headset buttons go through the same app lock as a
+                    // tap on the icon; before this they opened locked apps with no prompt.
+                    val locked = pkg in settings.launcherPreferences().lockedPackages
+                    val homeInFront =
+                        (activity as? LifecycleOwner)?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true
+                    when (com.victorious.launch.core.launcher.LockedLaunch.decide(locked, homeInFront)) {
+                        com.victorious.launch.core.launcher.LockedLaunch.OPEN -> GestureActions.launchPackage(activity, catalog, pkg)
+                        com.victorious.launch.core.launcher.LockedLaunch.ASK -> {
+                            val label = apps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+                            biometric.prompt(title = "Unlock $label", onOk = { GestureActions.launchPackage(activity, catalog, pkg) })
+                        }
+                        com.victorious.launch.core.launcher.LockedLaunch.REFUSE ->
+                            android.widget.Toast.makeText(activity, "That app is locked. Open it from the home screen.", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
             GestureAction.LOCK_SCREEN -> GestureActions.lockScreen(activity)
             else -> Unit
         }

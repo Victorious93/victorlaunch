@@ -332,14 +332,17 @@ fun HomeScreen(
                         },
                         onLaunch = { app -> gatedLaunch(settings, biometric, app, catalog) },
                         onPinWorkspace = { app ->
+                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
                             pinToWorkspace(settings, app)
                             layoutRev++
                         },
                         onPinDock = { app ->
+                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
                             pinToDock(settings, app)
                             layoutRev++
                         },
                         onCreateFolder = { app ->
+                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
                             createFolderFromApp(settings, app)
                             layoutRev++
                         },

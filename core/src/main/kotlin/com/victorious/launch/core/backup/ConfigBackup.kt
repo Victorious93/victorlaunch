@@ -1,5 +1,6 @@
 package com.victorious.launch.core.backup
 
+import com.victorious.launch.core.bridge.LayoutPatch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -7,8 +8,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 enum class BackupConflictPolicy {
@@ -90,6 +89,18 @@ data class ImportReport(
 class ForbiddenBackupContentException(message: String) : Exception(message)
 
 object ConfigBackupCodec {
+    /**
+     * Cells match the bridge's `layout.set` ([LayoutPatch]). Pages go to 31
+     * because `WorkspacePages.nextEmptySlot` fills up to 32 pages, so a real
+     * layout can use them; anything past that only comes from a damaged file.
+     */
+    val CELL_RANGE = 0..11
+    val PAGE_RANGE = 0..31
+    val SPAN_RANGE = 1..6
+    const val MAX_PACKAGE_LIST = 1000
+    private const val DEFAULT_GRID_COLUMNS = 4
+    private val KNOWN_KINDS = setOf(WorkspaceItem.KIND_APP, WorkspaceItem.KIND_FOLDER, WorkspaceItem.KIND_WIDGET)
+
     private val json =
         Json {
             ignoreUnknownKeys = true
@@ -120,10 +131,20 @@ object ConfigBackupCodec {
         return text
     }
 
-    fun decode(text: String): LauncherPreferences {
+    fun decode(text: String): LauncherPreferences = decodeWithNotes(text).first
+
+    /**
+     * Same as [decode], plus notes for what a damaged or hand-edited file
+     * contained that was left out: workspace items outside the grid the
+     * bridge also enforces ([LayoutPatch]), entries that are not strings,
+     * and lists past the bridge limits.
+     */
+    fun decodeWithNotes(text: String): Pair<LauncherPreferences, List<String>> {
         scan(text)
-        val obj = json.parseToJsonElement(text).jsonObject
-        return decode(obj)
+        val root = json.parseToJsonElement(text) as? JsonObject
+            ?: throw ForbiddenBackupContentException("backup is not a JSON object")
+        val notes = mutableListOf<String>()
+        return decode(root, notes) to notes
     }
 
     fun encode(prefs: LauncherPreferences): JsonObject =
@@ -167,23 +188,25 @@ object ConfigBackupCodec {
             }
         }
 
-    fun decode(obj: JsonObject): LauncherPreferences {
+    fun decode(obj: JsonObject): LauncherPreferences = decode(obj, mutableListOf())
+
+    private fun decode(obj: JsonObject, notes: MutableList<String>): LauncherPreferences {
         scan(obj.toString())
-        val schema = obj["schemaVersion"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 1
+        val schema = primitive(obj["schemaVersion"])?.toIntOrNull() ?: 1
         if (schema != LauncherPreferences.SCHEMA_VERSION) {
             throw ForbiddenBackupContentException("unknown schemaVersion $schema")
         }
         return LauncherPreferences(
             schemaVersion = schema,
-            dock = stringList(obj["dock"]),
-            workspace = workspaceList(obj["workspace"]),
-            hiddenPackages = stringList(obj["hiddenPackages"]),
-            lockedPackages = stringList(obj["lockedPackages"]),
-            lockedFolders = stringList(obj["lockedFolders"]),
-            islandTabLocked = obj["islandTabLocked"]?.jsonPrimitive?.contentOrNull.toBoolean(),
-            gridColumns = obj["gridColumns"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 4,
+            dock = capped(stringList(obj["dock"], "dock", notes), LayoutPatch.MAX_DOCK, "dock", notes),
+            workspace = workspaceList(obj["workspace"], notes),
+            hiddenPackages = capped(stringList(obj["hiddenPackages"], "hiddenPackages", notes), MAX_PACKAGE_LIST, "hiddenPackages", notes),
+            lockedPackages = capped(stringList(obj["lockedPackages"], "lockedPackages", notes), MAX_PACKAGE_LIST, "lockedPackages", notes),
+            lockedFolders = capped(stringList(obj["lockedFolders"], "lockedFolders", notes), MAX_PACKAGE_LIST, "lockedFolders", notes),
+            islandTabLocked = primitive(obj["islandTabLocked"]).toBoolean(),
+            gridColumns = gridColumns(primitive(obj["gridColumns"]), notes),
             externalControlEnabled = false,
-            pairedControllerPackage = obj["pairedControllerPackage"]?.jsonPrimitive?.contentOrNull,
+            pairedControllerPackage = primitive(obj["pairedControllerPackage"]),
         )
     }
 
@@ -200,7 +223,7 @@ object ConfigBackupCodec {
         val incomingRequestedControllerFull = CONTROLLER_FULL_TRUE.containsMatchIn(incomingJson)
         val incomingRequestedMods = MODS_TRUE.containsMatchIn(incomingJson)
         val incomingRequestedNetwork = NETWORK_TRUE.containsMatchIn(incomingJson)
-        val incoming = decode(incomingJson)
+        val (incoming, decodeNotes) = decodeWithNotes(incomingJson)
         val merged =
             when (policy) {
                 BackupConflictPolicy.SKIP ->
@@ -226,7 +249,7 @@ object ConfigBackupCodec {
                     )
             }.copy(externalControlEnabled = false)
 
-        val notes = mutableListOf<String>()
+        val notes = decodeNotes.toMutableList()
         if (incomingRequestedRemote) {
             notes.add("incoming externalControlEnabled was ignored; remote.command stays off")
         }
@@ -273,32 +296,93 @@ object ConfigBackupCodec {
         }
     }
 
-    private fun stringList(el: JsonElement?): List<String> {
-        if (el !is JsonArray) return emptyList()
-        return el.mapNotNull { it.jsonPrimitive.contentOrNull }
+    /** Content of a JSON primitive, or null for absent, null, objects and arrays. */
+    private fun primitive(el: JsonElement?): String? = (el as? JsonPrimitive)?.contentOrNull
+
+    private fun gridColumns(raw: String?, notes: MutableList<String>): Int {
+        val n = raw?.toIntOrNull() ?: return DEFAULT_GRID_COLUMNS
+        if (n in LayoutPatch.GRID_RANGE) return n
+        val fixed = n.coerceIn(LayoutPatch.GRID_RANGE.first, LayoutPatch.GRID_RANGE.last)
+        notes.add("gridColumns $n is outside ${LayoutPatch.GRID_RANGE.first}..${LayoutPatch.GRID_RANGE.last}; using $fixed")
+        return fixed
     }
 
-    private fun workspaceList(el: JsonElement?): List<WorkspaceItem> {
+    private fun stringList(el: JsonElement?, field: String, notes: MutableList<String>): List<String> {
         if (el !is JsonArray) return emptyList()
-        return el.mapNotNull { item ->
-            val obj = item as? JsonObject ?: return@mapNotNull null
-            val kind = obj["kind"]?.jsonPrimitive?.contentOrNull ?: WorkspaceItem.KIND_APP
-            val pkg = obj["packageName"]?.jsonPrimitive?.contentOrNull ?: ""
-            if (kind == WorkspaceItem.KIND_APP && pkg.isBlank()) return@mapNotNull null
-            WorkspaceItem(
-                packageName = pkg,
-                x = obj["x"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0,
-                y = obj["y"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0,
-                kind = kind,
-                page = obj["page"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0,
-                folderId = obj["folderId"]?.jsonPrimitive?.contentOrNull,
-                title = obj["title"]?.jsonPrimitive?.contentOrNull,
-                children = stringList(obj["children"]),
-                widgetId = obj["widgetId"]?.jsonPrimitive?.contentOrNull?.toIntOrNull(),
-                spanX = obj["spanX"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 1,
-                spanY = obj["spanY"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 1,
+        val kept = el.mapNotNull { primitive(it)?.takeIf { s -> s.isNotBlank() } }
+        val skipped = el.size - kept.size
+        if (skipped > 0) notes.add("$field: skipped $skipped entries that were not names")
+        return kept
+    }
+
+    private fun capped(list: List<String>, max: Int, field: String, notes: MutableList<String>): List<String> {
+        val distinct = list.distinct()
+        if (distinct.size <= max) return distinct
+        notes.add("$field: kept the first $max of ${distinct.size} entries")
+        return distinct.take(max)
+    }
+
+    private fun workspaceList(el: JsonElement?, notes: MutableList<String>): List<WorkspaceItem> {
+        if (el !is JsonArray) return emptyList()
+        var malformed = 0
+        var outside = 0
+        val items =
+            el.mapNotNull { item ->
+                val obj = item as? JsonObject
+                if (obj == null) {
+                    malformed++
+                    return@mapNotNull null
+                }
+                val kind = primitive(obj["kind"]) ?: WorkspaceItem.KIND_APP
+                val pkg = primitive(obj["packageName"]) ?: ""
+                if (kind !in KNOWN_KINDS || (kind == WorkspaceItem.KIND_APP && pkg.isBlank())) {
+                    malformed++
+                    return@mapNotNull null
+                }
+                val x = intOr(obj["x"], 0)
+                val y = intOr(obj["y"], 0)
+                val page = intOr(obj["page"], 0)
+                val spanX = intOr(obj["spanX"], 1)
+                val spanY = intOr(obj["spanY"], 1)
+                if (x !in CELL_RANGE || y !in CELL_RANGE || page !in PAGE_RANGE ||
+                    spanX !in SPAN_RANGE || spanY !in SPAN_RANGE
+                ) {
+                    outside++
+                    return@mapNotNull null
+                }
+                WorkspaceItem(
+                    packageName = pkg,
+                    x = x,
+                    y = y,
+                    kind = kind,
+                    page = page,
+                    folderId = primitive(obj["folderId"]),
+                    title = primitive(obj["title"]),
+                    children = (obj["children"] as? JsonArray)?.mapNotNull { primitive(it)?.takeIf { s -> s.isNotBlank() } } ?: emptyList(),
+                    widgetId = primitive(obj["widgetId"])?.toIntOrNull(),
+                    spanX = spanX,
+                    spanY = spanY,
+                )
+            }
+        if (malformed > 0) notes.add("workspace: skipped $malformed damaged or unknown items")
+        if (outside > 0) {
+            notes.add(
+                "workspace: skipped $outside items placed outside pages " +
+                    "${PAGE_RANGE.first}..${PAGE_RANGE.last}, cells ${CELL_RANGE.first}..${CELL_RANGE.last} " +
+                    "or spans ${SPAN_RANGE.first}..${SPAN_RANGE.last}",
             )
         }
+        if (items.size > LayoutPatch.MAX_WORKSPACE) {
+            notes.add("workspace: kept the first ${LayoutPatch.MAX_WORKSPACE} of ${items.size} items")
+            return items.take(LayoutPatch.MAX_WORKSPACE)
+        }
+        return items
+    }
+
+    private fun intOr(el: JsonElement?, default: Int): Int {
+        val raw = primitive(el) ?: return default
+        // A number too large for Int is out of range, not "absent".
+        return raw.toIntOrNull() ?: if (raw.toBigIntegerOrNull() != null) Int.MIN_VALUE else default
     }
 
     private fun unionSkip(live: List<String>, incoming: List<String>): List<String> =

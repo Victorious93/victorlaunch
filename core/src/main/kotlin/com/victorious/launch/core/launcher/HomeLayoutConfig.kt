@@ -32,6 +32,11 @@ data class HomeLayoutConfig(
     val iconShape: IconShape = IconShape.DEFAULT,
     /** How home pages move between swipes. */
     val scrollEffect: ScrollEffect = ScrollEffect.DEFAULT,
+    /**
+     * Home layout locked (Nova's "lock desktop"): no adding, removing or rearranging on home or
+     * in the dock until it is unlocked in Settings. Launching and opening folders still work.
+     */
+    val layoutLocked: Boolean = false,
 ) {
     /** Whether dock icons show labels: the global switch and the dock's own. */
     val dockLabelsShown: Boolean get() = showLabels && dockLabels
@@ -75,7 +80,7 @@ data class HomeLayoutConfig(
             "homeRows=$homeRows", "drawerColumns=$drawerColumns", "drawerRows=$drawerRows",
             "dockBackground=$dockBackground", "dockRadiusDp=$dockRadiusDp", "dockOpacityPct=$dockOpacityPct",
             "dockLabels=$dockLabels", "dockWidgetDp=$dockWidgetDp", "iconShape=${iconShape.name}",
-            "scrollEffect=${scrollEffect.name}",
+            "scrollEffect=${scrollEffect.name}", "layoutLocked=$layoutLocked",
         ).joinToString(";")
 
     companion object {
@@ -117,6 +122,7 @@ data class HomeLayoutConfig(
                 dockWidgetDp = i("dockWidgetDp", d.dockWidgetDp),
                 iconShape = IconShape.fromName(m["iconShape"]),
                 scrollEffect = ScrollEffect.fromName(m["scrollEffect"]),
+                layoutLocked = b("layoutLocked", d.layoutLocked),
             ).clamped()
         }
     }

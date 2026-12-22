@@ -218,6 +218,12 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   default), Cube, Fade or Zoom for swipes between home pages and the Fleet dashboard. Borrowed from
   Nova. [Certain] the page math is unit-tested. [Guessing] Not tested on a phone; the cube's turn
   direction and depth may need tuning on a real screen.
+- **Lock home layout.** Settings → **Dock & icons** → **Lock home layout** stops adding,
+  removing and rearranging on home and in the dock (pin from the drawer, Remove, widgets, dock
+  widget, swipe folders, icon swipes). A short note says why when you try. Opening apps and
+  folders still works. A controller's `layout.set` and a backup import are not blocked, because
+  each already asks you to confirm on the phone. Borrowed from Nova. [Guessing] Not tested on a
+  phone yet.
 - Swipe right from the first home page to open the **Fleet dashboard** (live status of fleet apps).
 - Long-press an app in the drawer or on the workspace for shortcuts, pin to workspace/dock, or
   start a **folder** (needs one other pinned app).

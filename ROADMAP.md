@@ -63,6 +63,7 @@ Found while reading the exported surfaces and file inputs after L1 to L4. All me
 | S11 | Folder locks actually work (the manual described them, nothing set or checked them) | #96 |
 | S12 | Taking a lock off in Settings asks for biometrics | #97 |
 | S13 | Icon pack's icon list is read off the main thread at start | #98 |
+| S14 | A full dock makes room from hidden or uninstalled entries first and says which app left | this PR |
 
 ## Next round (2026-12-22)
 

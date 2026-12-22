@@ -30,4 +30,24 @@ class DockEditTest {
         assertFalse(DockEdit.canMove(dock, "a.web", 1, shown))
         assertTrue(DockEdit.canMove(dock, "a.web", -1, shown))
     }
+
+    @Test
+    fun fullDockDropsUnshownEntriesBeforeShownApps() {
+        val out = DockEdit.pin(dock, "a.maps", 4, shown)
+        assertEquals(listOf("a.phone", "a.mail", "a.web", "a.maps"), out.dock)
+        assertEquals(null, out.movedOut)
+    }
+
+    @Test
+    fun fullDockNamesTheShownAppThatMovedOut() {
+        val full = listOf("a.phone", "a.mail", "a.web")
+        val out = DockEdit.pin(full, "a.maps", 3, shown)
+        assertEquals(listOf("a.mail", "a.web", "a.maps"), out.dock)
+        assertEquals("a.phone", out.movedOut)
+    }
+
+    @Test
+    fun pinningAnAppAlreadyThereChangesNothing() {
+        assertEquals(DockEdit.Pinned(dock, null), DockEdit.pin(dock, "a.mail", 4, shown))
+    }
 }

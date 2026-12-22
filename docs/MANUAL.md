@@ -335,7 +335,9 @@ content, but Android's consent screen still lists key filtering.
 ### Dock
 
 - Up to five apps plus the drawer button.
-- Long-press an app in the drawer to add it to the dock.
+- Long-press an app in the drawer to add it to the dock. When the dock is full, room is made from
+  apps it no longer shows (hidden or uninstalled) first; otherwise the oldest dock app leaves and a
+  short note names it.
 - Long-press an app in the dock for **Move left**, **Move right** and **Remove from here** (it
   stays in the drawer). Refused while **Lock home layout** is on.
 - **Dock widget.** Long-press an empty part of the dock → **Add a widget to the dock** and pick one;

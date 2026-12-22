@@ -234,7 +234,9 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 - Swipe right from the first home page to open the **Fleet dashboard** (live status of fleet apps).
 - Long-press an app in the drawer or on the workspace for shortcuts, pin to workspace/dock, or
   start a **folder** (needs one other pinned app). A folder shows small icons of its first four apps
-  (a locked folder shows none). Long-press a folder and pick **Rename folder** to
+  (a locked folder shows none). Inside an open folder, long-press an app and pick **Remove from
+  here** to take it out; a folder left with one app turns back into that app's icon. Hidden apps
+  don't show in folders. Long-press a folder and pick **Rename folder** to
   name it (up to 40 characters). To take a folder off home, long-press it and pick **Remove folder
   from home**; its apps stay in the drawer.
 - **Undo.** After you remove an app or a folder from home, a bar offers **Undo** for 6 seconds. It

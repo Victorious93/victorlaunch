@@ -72,6 +72,7 @@ import com.victorious.launch.core.launcher.GestureBinding
 import com.victorious.launch.core.launcher.HomeGesture
 import com.victorious.launch.core.launcher.GestureMap
 import com.victorious.launch.core.launcher.WorkspacePages
+import com.victorious.launch.core.launcher.DockEdit
 import com.victorious.launch.core.theme.FleetIconStyle
 import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.theme.LocalFleetColors
@@ -443,6 +444,13 @@ fun LawnchairWorkspace(
                     settings.setDockWidgetId(null)
                     dockWidgetId = null
                 },
+                rev = editRev,
+                onEditDock = { next ->
+                    if (!refuseIfLayoutLocked(settings, activity)) {
+                        settings.setDock(next)
+                        editRev++
+                    }
+                },
             )
         }
         if (picker) {
@@ -807,14 +815,19 @@ private fun DockRow(
     dockWidgetId: Int? = null,
     onAddDockWidget: () -> Unit = {},
     onRemoveDockWidget: () -> Unit = {},
+    rev: Int = 0,
+    onEditDock: (List<String>) -> Unit = {},
 ) {
     val colors = LocalFleetColors.current
     var dockMenu by remember { mutableStateOf(false) }
-    val hidden = settings.launcherPreferences().hiddenPackages.toSet()
+    // Read again whenever rev changes (settings writes aren't observable).
+    val stored = settings.launcherPreferences().also { rev }
+    val hidden = stored.hiddenPackages.toSet()
     val dock =
-        settings.launcherPreferences().dock.mapNotNull { pkg ->
+        stored.dock.mapNotNull { pkg ->
             apps.firstOrNull { it.packageName == pkg && pkg !in hidden }
         }
+    val shownPkgs = dock.map { it.packageName }.toSet()
     val rows = look.dockRowsOf(dock.map { it.packageName })
     var revealed by remember(look.dockSwipeUp) { mutableStateOf(!look.dockSwipeUp) }
     Column(Modifier.fillMaxWidth()) {
@@ -897,6 +910,16 @@ private fun DockRow(
                                     compact = true,
                                     onClick = { onLaunch(app) },
                                     onLong = { },
+                                    onRemove = { onEditDock(DockEdit.remove(stored.dock, pkg)) },
+                                    extraMenu =
+                                        buildList {
+                                            if (DockEdit.canMove(stored.dock, pkg, -1, shownPkgs)) {
+                                                add("Move left" to { onEditDock(DockEdit.move(stored.dock, pkg, -1, shownPkgs)) })
+                                            }
+                                            if (DockEdit.canMove(stored.dock, pkg, 1, shownPkgs)) {
+                                                add("Move right" to { onEditDock(DockEdit.move(stored.dock, pkg, 1, shownPkgs)) })
+                                            }
+                                        },
                                     iconScalePct = look.iconScalePct,
                                     showLabel = look.dockLabelsShown,
                                     labelSp = look.labelSizeSp,

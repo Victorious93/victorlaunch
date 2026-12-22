@@ -542,6 +542,11 @@ class BridgeDispatcher(
         val pkg = (env.params["packageName"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
             ?.takeIf { it.isNotBlank() }
             ?: throw GateException(ErrorCategory.INVALID_PARAMETERS, "packageName is required")
+        // A locked app (Settings > Lockdown) only opens after biometrics on the phone, which a
+        // remote launch can't give, so the controller is told no instead.
+        if (pkg in host.preferences().lockedPackages) {
+            throw GateException(ErrorCategory.PERMISSION, "app is locked on this phone")
+        }
         val ok = host.launchApp(pkg)
         if (!ok) throw GateException(ErrorCategory.NOT_FOUND, "app not found")
         return buildJsonObject { put("launched", pkg) }

@@ -378,6 +378,9 @@ Settings → **Fleet theme**.
 2. **Personal** lists user-profile launchers.
 3. **Island** lists work-profile launchers (`LauncherApps` across `UserManager.userProfiles`).
 4. If “Lock Island tab” is on, the Island tab asks for biometrics first.
+   A **New (n)** chip appears after **All** when apps were installed in the last 7 days; it lists
+   them newest first. It reads the install time Android already reports to launchers, so no new
+   permission. [Guessing] Not tested on a phone yet.
 
 5. Tap the **mic** in the search field to search by voice. The first time, a short note explains
    the microphone use before Android asks. Say "open Spotify" to open the top match (locked apps

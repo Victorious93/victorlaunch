@@ -44,4 +44,28 @@ Second round, from Sesame and Nova (merged 2026-12-21 as #60 to #66; none tried 
 | R13 | Swipe-to-open folders | Nova | Tried on a phone. |
 | R14 | Page scroll effects (slide, cube, fade, zoom) | Nova | Tried on a phone; cube direction tuned. |
 
+## Hardening (2026-12-22)
+
+Found while reading the exported surfaces and file inputs after L1 to L4. All merged with CI green; none tried on a phone.
+
+| # | Item | PR |
+|---|---|---|
+| S1 | Backup import leaves out home items off the grid (a page number could crash the home pager) | #74 |
+| S2 | Fleet install checks the APK's package is the row's app (fleet apps share signing keys) | #75 |
+| S3 | An extra pin only vouches for its own package in fleet install | #77 |
+| S4 | Only VictorLaunch's own buttons refresh its widgets (exported providers ignored refresh) | #78 |
+| S5 | Bridge and home screen ignore Bundles they can't unparcel instead of crashing | #79 |
+| S6 | Share to fleet forwards only a plain share, never VictorLaunch's own URIs | #81 |
+| S7 | CI keeps Robolectric's SDK jars between runs | #80 |
+
+## Next round (2026-12-22)
+
+No new permissions in any of these. One PR each.
+
+| # | Item | Seen in | Done when |
+|---|---|---|---|
+| N1 | **New** drawer chip: apps installed in the last 7 days, newest first | Niagara, Kvaesitso | PR merged and tried on a phone. |
+| N2 | Lock home layout: no drag, remove or add on home until unlocked in Settings | Nova | PR merged and tried on a phone. |
+| N3 | Add newly installed apps to home (off by default) | Pixel Launcher, Lawnchair | PR merged and tried on a phone. |
+
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

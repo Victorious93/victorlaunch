@@ -66,6 +66,27 @@ object DrawerModel {
         return AppCategory.entries.filter { it in set }
     }
 
+    const val NEW_APP_WINDOW_DAYS = 7
+    private const val DAY_MS = 24L * 60 * 60 * 1000
+
+    /**
+     * Keys of apps installed in the last [windowDays] days, newest first, for the drawer's New
+     * chip. [installedAtMs] pairs a key with its first-install time; 0 or a time in the future
+     * (a wrong clock) never counts as new.
+     */
+    fun recentlyInstalled(
+        installedAtMs: List<Pair<String, Long>>,
+        nowMs: Long,
+        windowDays: Int = NEW_APP_WINDOW_DAYS,
+    ): List<String> {
+        val since = nowMs - windowDays * DAY_MS
+        return installedAtMs
+            .filter { (_, at) -> at in (since + 1)..nowMs }
+            .sortedByDescending { it.second }
+            .map { it.first }
+            .distinct()
+    }
+
     fun visible(packages: List<String>, hidden: Set<String>, showHidden: Boolean): List<String> =
         if (showHidden) packages else packages.filterNot { it in hidden }
 

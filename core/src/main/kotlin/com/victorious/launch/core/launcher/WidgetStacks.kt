@@ -20,6 +20,16 @@ object WidgetStacks {
 
     fun isStack(item: WorkspaceItem): Boolean = ids(item).size > 1
 
+    /**
+     * Widget ids the host still holds that nothing on home or in the dock uses: left behind when
+     * VictorLaunch stopped between removing a widget and its Undo running out. Safe to delete.
+     */
+    fun orphans(hostIds: Collection<Int>, workspace: List<WorkspaceItem>, dockWidgetId: Int?): List<Int> {
+        val used = workspace.flatMap { ids(it) }.toMutableSet()
+        dockWidgetId?.let { used += it }
+        return hostIds.filterNot { it in used }.distinct()
+    }
+
     fun canAdd(item: WorkspaceItem): Boolean = item.kind == WorkspaceItem.KIND_WIDGET && ids(item).size < MAX_SIZE
 
     /** Adds [widgetId] to the stack at [itemId]. Unchanged when the item is missing, full or already holds it. */

@@ -112,13 +112,21 @@ fun LawnchairWorkspace(
     // menus that edit live inside child composables, so without this a removed icon could stay
     // on screen until something else redrew home.
     var editRev by remember { mutableIntStateOf(0) }
-    // The app or folder just removed from home, offered back for a few seconds (Undo).
+    // The item just removed from home, offered back for a few seconds (Undo).
     var lastRemoved by remember { mutableStateOf<WorkspaceItem?>(null) }
     // Where it sat in the workspace list; home pages lay items out in list order.
     var lastRemovedIndex by remember { mutableIntStateOf(-1) }
+    // A removed widget keeps its widget id until Undo runs out, so it can come back as it was.
+    fun releaseWidgetIds(item: WorkspaceItem?) {
+        if (item?.kind == WorkspaceItem.KIND_WIDGET) {
+            com.victorious.launch.core.launcher.WidgetStacks.ids(item).forEach { widgets.deleteId(it) }
+        }
+    }
     LaunchedEffect(lastRemoved) {
-        if (lastRemoved != null) {
-            kotlinx.coroutines.delay(UNDO_WINDOW_MS)
+        val gone = lastRemoved ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(UNDO_WINDOW_MS)
+        if (lastRemoved === gone) {
+            releaseWidgetIds(gone)
             lastRemoved = null
         }
     }
@@ -341,14 +349,12 @@ fun LawnchairWorkspace(
                     },
                     onRemove = { item ->
                         if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
-                        if (item.kind == WorkspaceItem.KIND_WIDGET) {
-                            com.victorious.launch.core.launcher.WidgetStacks.ids(item).forEach { widgets.deleteId(it) }
-                        }
+                        // Only one item is offered back at a time; an earlier widget lets its ids go now.
+                        releaseWidgetIds(lastRemoved)
                         lastRemovedIndex = items.indexOfFirst { it.itemId() == item.itemId() }
                         settings.setWorkspace(WorkspacePages.removeItem(items, item.itemId()))
                         editRev++
-                        // A removed widget's id is freed at once, so only apps and folders can come back.
-                        lastRemoved = item.takeIf { it.kind != WorkspaceItem.KIND_WIDGET }
+                        lastRemoved = item
                     },
                     onAddToStack = { item ->
                         if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
@@ -371,8 +377,11 @@ fun LawnchairWorkspace(
             }
             lastRemoved?.let { gone ->
                 val name =
-                    if (gone.kind == WorkspaceItem.KIND_FOLDER) gone.title ?: "Folder"
-                    else apps.firstOrNull { it.packageName == gone.packageName }?.label ?: gone.packageName
+                    when (gone.kind) {
+                        WorkspaceItem.KIND_FOLDER -> gone.title ?: "Folder"
+                        WorkspaceItem.KIND_WIDGET -> "a widget"
+                        else -> apps.firstOrNull { it.packageName == gone.packageName }?.label ?: gone.packageName
+                    }
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -391,6 +400,7 @@ fun LawnchairWorkspace(
                                 columns,
                                 look.homeRows,
                                 index = lastRemovedIndex.takeIf { it >= 0 },
+                                allowWidget = true,
                             ),
                         )
                         editRev++

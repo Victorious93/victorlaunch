@@ -15,6 +15,7 @@ import com.victorious.launch.core.protocol.TrustedPeers
 import com.victorious.launch.core.status.NodeStatusSnapshot
 import com.victorious.launch.core.status.NodeStatusSnapshotCodec
 import com.victorious.launch.prefs.AppSettings
+import com.victorious.launch.security.SafeExtras
 import com.victorious.launch.security.SigningCerts
 import java.security.SecureRandom
 import java.util.UUID
@@ -61,7 +62,7 @@ class ControllerClient(
                     object : Handler(Looper.getMainLooper()) {
                         override fun handleMessage(msg: Message) {
                             if (!cont.isActive) return
-                            val raw = msg.data?.getString(Protocol.KEY_RESPONSE)
+                            val raw = SafeExtras.string(msg.data, Protocol.KEY_RESPONSE)
                             cont.resume(decode(raw))
                         }
                     },

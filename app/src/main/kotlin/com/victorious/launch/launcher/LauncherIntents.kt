@@ -1,6 +1,7 @@
 package com.victorious.launch.launcher
 
 import android.content.Intent
+import com.victorious.launch.security.SafeExtras
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** In-process extras from home-screen widgets / shortcuts. Not a bridge op. */
@@ -12,7 +13,8 @@ object LauncherIntents {
     val open = MutableStateFlow<String?>(null)
 
     fun consume(intent: Intent?) {
-        val target = intent?.getStringExtra(EXTRA_OPEN) ?: return
+        // HomeActivity is exported, so the extras may come from any app.
+        val target = SafeExtras.string(intent, EXTRA_OPEN) ?: return
         if (target.isNotBlank()) open.value = target
     }
 }

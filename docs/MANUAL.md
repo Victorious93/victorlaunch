@@ -224,6 +224,13 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   folders still works. A controller's `layout.set` and a backup import are not blocked, because
   each already asks you to confirm on the phone. Borrowed from Nova. [Guessing] Not tested on a
   phone yet.
+- **Add new apps to home.** Settings → **Dock & icons** → **Add new apps to home** (off by
+  default) puts an icon on the first free home cell for each app installed after you turn it on,
+  checked while the home screen is open (about every 15 seconds). Apps already on home, in the
+  dock or a folder, hidden apps and Island apps are skipped, and at most 10 are added at once (a
+  phone restore won't fill page after page). While the layout is locked nothing is added. From
+  Pixel Launcher and Lawnchair. [Certain] the choice of apps is unit-tested. [Guessing] Not tested
+  on a phone yet.
 - Swipe right from the first home page to open the **Fleet dashboard** (live status of fleet apps).
 - Long-press an app in the drawer or on the workspace for shortcuts, pin to workspace/dock, or
   start a **folder** (needs one other pinned app).

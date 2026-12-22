@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.UserHandle
 import android.os.UserManager
 import com.victorious.launch.VictorLaunchApp
+import com.victorious.launch.core.island.IslandCommand
+import com.victorious.launch.core.island.IslandCommands
 import com.victorious.launch.core.island.IslandPolicy
 import com.victorious.launch.shizuku.PrivilegedResult
 
@@ -102,13 +104,16 @@ class IslandManager(private val context: Context) {
                 return PrivilegedResult(false, "Shizuku not initialised")
             }
         val user = workProfile()?.let { userIdOf(it) } ?: 0
-        return when (cmd) {
-            IslandCommandReceiver.CMD_CLONE -> ops.installExisting(packageName, user)
-            IslandCommandReceiver.CMD_FREEZE -> ops.freeze(packageName, true, user)
-            IslandCommandReceiver.CMD_UNFREEZE -> ops.freeze(packageName, false, user)
-            IslandCommandReceiver.CMD_HIDE -> ops.hide(packageName, true, user)
-            IslandCommandReceiver.CMD_UNHIDE -> ops.hide(packageName, false, user)
-            else -> PrivilegedResult(false, "unknown cmd")
+        val request = IslandCommands.parse(cmd, packageName, enabled = false, confirmed = false)
+            ?: return PrivilegedResult(false, "unknown cmd")
+        IslandCommands.check(request)?.let { return PrivilegedResult(false, it) }
+        return when (request.command) {
+            IslandCommand.CLONE -> ops.installExisting(request.packageName, user)
+            IslandCommand.FREEZE -> ops.freeze(request.packageName, true, user)
+            IslandCommand.UNFREEZE -> ops.freeze(request.packageName, false, user)
+            IslandCommand.HIDE -> ops.hide(request.packageName, true, user)
+            IslandCommand.UNHIDE -> ops.hide(request.packageName, false, user)
+            IslandCommand.OFFLINE, IslandCommand.WIPE -> PrivilegedResult(false, "not a Shizuku command")
         }
     }
 

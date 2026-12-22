@@ -57,6 +57,14 @@ class IconPackManager(private val pm: PackageManager) {
         }
     }
 
+    /**
+     * Reads the pack's appfilter.xml into the cache ahead of time. Large packs list thousands of
+     * icons; without this the first home or drawer draw parsed it on the main thread.
+     */
+    fun prewarm(packPackage: String?) {
+        if (!packPackage.isNullOrBlank()) appFilter(packPackage)
+    }
+
     /** Every icon name a pack offers: its appfilter.xml targets plus drawable.xml, when present. */
     fun drawableNames(packPackage: String): List<String> {
         namesCache[packPackage]?.let { return it }
@@ -66,12 +74,16 @@ class IconPackManager(private val pm: PackageManager) {
             val id = res.getIdentifier("drawable", "xml", packPackage)
             if (id != 0) {
                 val parser = res.getXml(id)
-                var event = parser.eventType
-                while (event != XmlPullParser.END_DOCUMENT) {
-                    if (event == XmlPullParser.START_TAG && parser.name == "item") {
-                        parser.getAttributeValue(null, "drawable")?.takeIf { it.isNotBlank() }?.let { names += it }
+                try {
+                    var event = parser.eventType
+                    while (event != XmlPullParser.END_DOCUMENT) {
+                        if (event == XmlPullParser.START_TAG && parser.name == "item") {
+                            parser.getAttributeValue(null, "drawable")?.takeIf { it.isNotBlank() }?.let { names += it }
+                        }
+                        event = parser.next()
                     }
-                    event = parser.next()
+                } finally {
+                    parser.close()
                 }
             }
         } catch (_: Exception) {
@@ -102,17 +114,20 @@ class IconPackManager(private val pm: PackageManager) {
         return try {
             val res = pm.getResourcesForApplication(packPackage)
             val id = res.getIdentifier("appfilter", "xml", packPackage)
-            val parser =
-                if (id != 0) {
-                    res.getXml(id)
-                } else {
-                    pm.getResourcesForApplication(packPackage).assets.open("appfilter.xml").use { input ->
-                        val pull = android.util.Xml.newPullParser()
-                        pull.setInput(input, "UTF-8")
-                        return readItems(pull)
-                    }
+            if (id != 0) {
+                val parser = res.getXml(id)
+                try {
+                    readItems(parser)
+                } finally {
+                    parser.close()
                 }
-            readItems(parser)
+            } else {
+                res.assets.open("appfilter.xml").use { input ->
+                    val pull = android.util.Xml.newPullParser()
+                    pull.setInput(input, "UTF-8")
+                    readItems(pull)
+                }
+            }
         } catch (_: Exception) {
             emptyMap()
         }
@@ -135,8 +150,9 @@ class IconPackManager(private val pm: PackageManager) {
     }
 
     companion object {
-        private val cache = HashMap<String, Map<String, String>>()
-        private val namesCache = HashMap<String, List<String>>()
+        // Shared by home, the drawer, the theme gallery and the background prewarm.
+        private val cache = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
+        private val namesCache = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
 
         fun normalizeComponent(raw: String): String {
             val trimmed = raw.trim()

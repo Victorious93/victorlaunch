@@ -602,13 +602,22 @@ These calls no-op if there is no work profile yet. [Certain] wipe and lockdown r
 
 ### Lockdown
 
-- **Hide** — app omitted from drawer and workspace.
-- **Lock** — BiometricPrompt before launch.
-- **Lock Island tab** — BiometricPrompt before that tab.
+Settings → **Lockdown** lists your apps with two switches each. Type in **Find an app** to reach
+any app; apps you hid or locked are listed first.
+
+- **Hide** keeps the app out of the drawer, home and search. It stays installed and works as
+  usual; switch it off to bring it back.
+- **Lock** asks for BiometricPrompt (fingerprint, face or the device PIN) before the app opens.
+- **⋮** holds the Shizuku actions (freeze, unfreeze, disable or enable system-wide, force stop)
+  and, with a work profile, Island clone, freeze and thaw. Each runs only when you tap it.
+- An app that is hidden or locked but no longer launchable, for example one disabled system-wide,
+  stays in the list marked "Not launchable now", so you can enable it again from ⋮.
+- **Lock Island tab** asks for BiometricPrompt before that tab.
 - Folders: locked folder ids are stored in launcher preferences and gated the same way (biometric) when you open them.
 
-![Lockdown](screenshots/10-lockdown.png)
-*Placeholder: Hide / Lock toggles next to app names.*
+Until 2026-12-22, **Hide** also disabled the app system-wide when Shizuku was on, which made it
+vanish from the list. Hide is now drawer-only; disabling is its own ⋮ item. [Certain] list
+building is unit-tested. [Guessing] Not tried on a phone yet.
 
 ### Backup
 

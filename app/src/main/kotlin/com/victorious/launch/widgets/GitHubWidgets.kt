@@ -122,12 +122,8 @@ abstract class GitHubStatusWidget(private val kind: GitHubWidgetKind) : AppWidge
         appWidgetIds.forEach { prefs.clearWidget(it) }
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        if (intent.action == GitHubRefresh.ACTION_REFRESH) {
-            GitHubRefresh.refreshNow(context)
-        }
-    }
+    // No onReceive override: an exported provider would let any app trigger GitHub calls with
+    // the user's token. The refresh button targets the private GitHubRefreshReceiver.
 }
 
 class GitHubPullsWidget : GitHubStatusWidget(GitHubWidgetKind.PULLS)

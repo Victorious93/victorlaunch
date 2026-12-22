@@ -65,4 +65,22 @@ class DrawerModelTest {
         assertTrue(DrawerModel.decodeTabs("not json").isEmpty())
         assertTrue(DrawerModel.removeTab(tabs, "t1").isEmpty())
     }
+
+    @Test
+    fun newChipListsLastWeeksInstallsNewestFirst() {
+        val day = 24L * 60 * 60 * 1000
+        val now = 100 * day
+        val installs =
+            listOf(
+                "old" to now - 30 * day,
+                "edge" to now - 7 * day,
+                "twoDays" to now - 2 * day,
+                "today" to now - 1000,
+                "unknown" to 0L,
+                "future" to now + day,
+            )
+        assertEquals(listOf("today", "twoDays"), DrawerModel.recentlyInstalled(installs, now))
+        assertEquals(listOf("today"), DrawerModel.recentlyInstalled(installs, now, windowDays = 1))
+        assertTrue(DrawerModel.recentlyInstalled(emptyList(), now).isEmpty())
+    }
 }

@@ -154,10 +154,12 @@ fun AllAppsDrawer(
     val hidden = remember(rev) { settings?.launcherPreferences()?.hiddenPackages?.toSet().orEmpty() }
     var showHidden by remember { mutableStateOf(settings?.isShowHiddenInDrawer() ?: false) }
     val userTabs = remember(rev) { settings?.drawerTabs().orEmpty() }
-    // "all", "user:<id>" or "cat:<CATEGORY>"
+    // "all", "new", "user:<id>" or "cat:<CATEGORY>"
     var section by remember { mutableStateOf("all") }
     var newTabName by remember { mutableStateOf<String?>(null) }
     val categories = remember(apps) { DrawerModel.presentCategories(apps.map { it.category }) }
+    // Apps installed in the last week, newest first (the New chip). Read once per app list.
+    val newApps = remember(apps) { DrawerModel.recentlyInstalled(apps.map { it.component to it.firstInstallMs }, System.currentTimeMillis()) }
     val source0 = if (tab == 0) apps else islandApps
     val source =
         remember(source0, hidden, showHidden) {
@@ -165,7 +167,7 @@ fun AllAppsDrawer(
             source0.filter { it.packageName in keep }
         }
     val filtered =
-        remember(source, query, section, userTabs) {
+        remember(source, query, section, userTabs, newApps) {
             if (query.isNotBlank()) {
                 // Instant fuzzy search across every visible app, ignoring the selected tab.
                 val byPkg = source.associateBy { it.component }
@@ -175,6 +177,9 @@ fun AllAppsDrawer(
                     .mapNotNull { byPkg[it.component] }
             } else if (tab == 1 || section == "all") {
                 source
+            } else if (section == "new") {
+                val byComponent = source.associateBy { it.component }
+                newApps.mapNotNull { byComponent[it] }
             } else if (section.startsWith("user:")) {
                 val pk = userTabs.firstOrNull { "user:" + it.id == section }?.packages.orEmpty().toSet()
                 source.filter { it.packageName in pk }
@@ -270,6 +275,9 @@ fun AllAppsDrawer(
         if (tab == 0) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 item { Chip("All", section == "all") { section = "all" } }
+                if (newApps.isNotEmpty()) {
+                    item { Chip("New (${newApps.size})", section == "new") { section = "new" } }
+                }
                 items(userTabs, key = { "u" + it.id }) { t ->
                     Chip(t.title, section == "user:" + t.id) { section = "user:" + t.id }
                 }

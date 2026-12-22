@@ -16,6 +16,8 @@ data class LaunchableApp(
     val userSerial: Long,
     val isWorkProfile: Boolean,
     val category: com.victorious.launch.core.launcher.AppCategory = com.victorious.launch.core.launcher.AppCategory.OTHER,
+    /** When the package was first installed on this phone, from LauncherActivityInfo; 0 if unknown. */
+    val firstInstallMs: Long = 0L,
 )
 
 class AppCatalog(private val context: Context) {
@@ -65,6 +67,7 @@ class AppCatalog(private val context: Context) {
             user = info.user,
             userSerial = serial,
             isWorkProfile = work,
+            firstInstallMs = info.firstInstallTime,
             category =
                 com.victorious.launch.core.launcher.DrawerModel.categorize(
                     packageName = info.componentName.packageName,

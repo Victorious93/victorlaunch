@@ -37,6 +37,8 @@ data class HomeLayoutConfig(
      * in the dock until it is unlocked in Settings. Launching and opening folders still work.
      */
     val layoutLocked: Boolean = false,
+    /** One row of your most opened apps at the top of the drawer. */
+    val drawerMostUsed: Boolean = true,
 ) {
     /** Whether dock icons show labels: the global switch and the dock's own. */
     val dockLabelsShown: Boolean get() = showLabels && dockLabels
@@ -80,7 +82,7 @@ data class HomeLayoutConfig(
             "homeRows=$homeRows", "drawerColumns=$drawerColumns", "drawerRows=$drawerRows",
             "dockBackground=$dockBackground", "dockRadiusDp=$dockRadiusDp", "dockOpacityPct=$dockOpacityPct",
             "dockLabels=$dockLabels", "dockWidgetDp=$dockWidgetDp", "iconShape=${iconShape.name}",
-            "scrollEffect=${scrollEffect.name}", "layoutLocked=$layoutLocked",
+            "scrollEffect=${scrollEffect.name}", "layoutLocked=$layoutLocked", "drawerMostUsed=$drawerMostUsed",
         ).joinToString(";")
 
     companion object {
@@ -123,6 +125,7 @@ data class HomeLayoutConfig(
                 iconShape = IconShape.fromName(m["iconShape"]),
                 scrollEffect = ScrollEffect.fromName(m["scrollEffect"]),
                 layoutLocked = b("layoutLocked", d.layoutLocked),
+                drawerMostUsed = b("drawerMostUsed", d.drawerMostUsed),
             ).clamped()
         }
     }

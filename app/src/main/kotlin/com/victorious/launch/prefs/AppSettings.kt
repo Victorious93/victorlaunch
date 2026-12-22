@@ -458,6 +458,12 @@ class AppSettings(context: Context) {
         return { key -> com.victorious.launch.core.search.UsageRank.boost(snapshot, key, now) }
     }
 
+    /** Components of the most opened apps, strongest first; empty when ranking by use is off. */
+    fun mostUsedComponents(limit: Int): List<String> {
+        if (!isRankByUseEnabled()) return emptyList()
+        return com.victorious.launch.core.search.UsageRank.top(usage(), "app:", System.currentTimeMillis(), limit)
+    }
+
     fun clearUsage() {
         prefs.edit().remove(KEY_USAGE).apply()
     }

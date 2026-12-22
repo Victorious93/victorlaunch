@@ -204,6 +204,7 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         while (true) {
             apps = catalog.personal()
+            if (autoPlaceNewApps(settings, apps)) layoutRev++
             islandApps = catalog.island()
             radio = localRadioTile(settings)
             when (val pull = controller.pullSnapshots()) {

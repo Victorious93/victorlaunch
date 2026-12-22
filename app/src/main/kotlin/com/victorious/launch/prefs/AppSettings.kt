@@ -137,6 +137,23 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_DRAWER_TABS, DrawerModel.encodeTabs(tabs)).apply()
     }
 
+    /** Add newly installed apps to home (off by default). */
+    fun isAutoAddNewApps(): Boolean = prefs.getBoolean(KEY_AUTO_ADD_NEW_APPS, false)
+
+    /** Turning it on starts the watermark at [nowMs], so apps already installed are left alone. */
+    fun setAutoAddNewApps(enabled: Boolean, nowMs: Long) {
+        prefs.edit()
+            .putBoolean(KEY_AUTO_ADD_NEW_APPS, enabled)
+            .putLong(KEY_AUTO_ADD_WATERMARK, if (enabled) nowMs else 0L)
+            .apply()
+    }
+
+    fun autoAddWatermarkMs(): Long = prefs.getLong(KEY_AUTO_ADD_WATERMARK, 0L)
+
+    fun setAutoAddWatermarkMs(ms: Long) {
+        prefs.edit().putLong(KEY_AUTO_ADD_WATERMARK, ms).apply()
+    }
+
     fun isShowHiddenInDrawer(): Boolean = prefs.getBoolean(KEY_SHOW_HIDDEN, false)
 
     fun setShowHiddenInDrawer(show: Boolean) {
@@ -548,6 +565,8 @@ class AppSettings(context: Context) {
         private const val KEY_GLANCE = "glance_enabled"
         private const val KEY_GLANCE_CALENDAR = "glance_calendar_enabled"
         private const val KEY_SEARCH_CONTACTS = "search_contacts_enabled"
+        private const val KEY_AUTO_ADD_NEW_APPS = "auto_add_new_apps"
+        private const val KEY_AUTO_ADD_WATERMARK = "auto_add_new_apps_watermark_ms"
         val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED)
     }
 }

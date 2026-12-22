@@ -639,17 +639,17 @@ any app; apps you hid or locked are listed first.
 - **Hide** keeps the app out of the drawer, home and search. It stays installed and works as
   usual; switch it off to bring it back.
 - **Lock** asks for BiometricPrompt (fingerprint, face or the device PIN) before the app opens.
+  A locked app asks for biometrics however it is opened from VictorLaunch: a tap, a home gesture, an icon swipe or a headset button. A headset button while another app is in front doesn't open a locked app (the prompt can't show there); a note says so. A controller's `app.launch` of a locked app gets a `permission` error. A locked app's long-press menu shows no app shortcuts, fleet actions or notification previews, and its shortcuts are left out of drawer search, since each would open the app without the prompt.
 - **⋮** holds the Shizuku actions (freeze, unfreeze, disable or enable system-wide, force stop)
   and, with a work profile, Island clone, freeze and thaw. Each runs only when you tap it.
 - An app that is hidden or locked but no longer launchable, for example one disabled system-wide,
   stays in the list marked "Not launchable now", so you can enable it again from ⋮.
 - **Lock Island tab** asks for BiometricPrompt before that tab.
-- Folders: locked folder ids are stored in launcher preferences and gated the same way (biometric) when you open them.
+- **Locked folders.** Long-press a home folder and pick **Lock folder**. It then shows "Locked" and asks for biometrics before it opens, and in swipe mode before its first app opens. **Unlock folder** asks for biometrics too. Until 2026-12-22 this line said folders could be locked, but nothing set or checked the lock.
 
 Until 2026-12-22, **Hide** also disabled the app system-wide when Shizuku was on, which made it
 vanish from the list. Hide is now drawer-only; disabling is its own ⋮ item. [Certain] list
 building is unit-tested. [Guessing] Not tried on a phone yet.
-- A locked app asks for biometrics however it is opened from VictorLaunch: a tap, a home gesture, an icon swipe or a headset button. A headset button while another app is in front doesn't open a locked app (the prompt can't show there); a note says so. A controller's `app.launch` of a locked app gets a `permission` error. A locked app's long-press menu shows no app shortcuts, fleet actions or notification previews, and its shortcuts are left out of drawer search, since each would open the app without the prompt.
 
 ### Backup
 

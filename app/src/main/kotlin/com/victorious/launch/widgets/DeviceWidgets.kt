@@ -155,12 +155,7 @@ abstract class DeviceStatusWidget(private val kind: DeviceWidgetKind) : AppWidge
         DeviceWidgets.refreshAsync(context)
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
-        super.onReceive(context, intent)
-        if (intent.action == DeviceWidgets.ACTION_REFRESH) {
-            DeviceWidgets.refreshAsync(context)
-        }
-    }
+    // No onReceive override: the refresh button targets the private DeviceRefreshReceiver.
 }
 
 class DeviceInfoWidget : DeviceStatusWidget(DeviceWidgetKind.INFO)

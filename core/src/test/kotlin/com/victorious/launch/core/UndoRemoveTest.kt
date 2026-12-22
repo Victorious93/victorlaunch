@@ -1,0 +1,47 @@
+package com.victorious.launch.core
+
+import com.victorious.launch.core.backup.WorkspaceItem
+import com.victorious.launch.core.launcher.WorkspacePages
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class UndoRemoveTest {
+    private val chrome = WorkspaceItem("com.android.chrome", 2, 1, page = 0)
+    private val maps = WorkspaceItem("com.google.android.apps.maps", 0, 0)
+
+    @Test
+    fun goesBackToItsCell() {
+        val after = WorkspacePages.removeItem(listOf(maps, chrome), chrome.itemId())
+        assertEquals(listOf(maps, chrome), WorkspacePages.restoreItem(after, chrome, columns = 4))
+    }
+
+    @Test
+    fun takenCellMeansNextFreeCell() {
+        val squatter = WorkspaceItem("com.other.app", 2, 1, page = 0)
+        val out = WorkspacePages.restoreItem(listOf(maps, squatter), chrome, columns = 4)
+        val back = out.last()
+        assertEquals(chrome.packageName, back.packageName)
+        assertEquals(Triple(0, 1, 0), Triple(back.page, back.x, back.y))
+    }
+
+    @Test
+    fun alreadyBackOrPinnedAgainChangesNothing() {
+        val items = listOf(maps, chrome)
+        assertEquals(items, WorkspacePages.restoreItem(items, chrome, columns = 4))
+        val pinnedElsewhere = listOf(maps, chrome.copy(x = 3, y = 3))
+        assertEquals(pinnedElsewhere, WorkspacePages.restoreItem(pinnedElsewhere, chrome, columns = 4))
+    }
+
+    @Test
+    fun foldersComeBackWithTheirApps() {
+        val folder = WorkspaceItem("", 1, 1, kind = WorkspaceItem.KIND_FOLDER, folderId = "f", title = "Work", children = listOf("a.b", "c.d"))
+        val out = WorkspacePages.restoreItem(listOf(maps), folder, columns = 4)
+        assertEquals(folder, out.last())
+    }
+
+    @Test
+    fun widgetsAreNotRestored() {
+        val widget = WorkspaceItem("", 0, 2, kind = WorkspaceItem.KIND_WIDGET, widgetId = 5, spanX = 2, spanY = 2)
+        assertEquals(listOf(maps), WorkspacePages.restoreItem(listOf(maps), widget, columns = 4))
+    }
+}

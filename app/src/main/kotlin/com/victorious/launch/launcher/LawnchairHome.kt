@@ -307,7 +307,7 @@ fun LawnchairWorkspace(
                             com.victorious.launch.core.launcher.FolderLock.prune(lockedFolders, items),
                             folder,
                         )
-                        val save = {
+                        val save: () -> Unit = {
                             settings.setLockedFolders(next)
                             editRev++
                         }

@@ -112,6 +112,8 @@ fun LawnchairWorkspace(
     var editRev by remember { mutableIntStateOf(0) }
     // The app or folder just removed from home, offered back for a few seconds (Undo).
     var lastRemoved by remember { mutableStateOf<WorkspaceItem?>(null) }
+    // Where it sat in the workspace list; home pages lay items out in list order.
+    var lastRemovedIndex by remember { mutableIntStateOf(-1) }
     LaunchedEffect(lastRemoved) {
         if (lastRemoved != null) {
             kotlinx.coroutines.delay(UNDO_WINDOW_MS)
@@ -315,6 +317,7 @@ fun LawnchairWorkspace(
                         if (item.kind == WorkspaceItem.KIND_WIDGET) {
                             com.victorious.launch.core.launcher.WidgetStacks.ids(item).forEach { widgets.deleteId(it) }
                         }
+                        lastRemovedIndex = items.indexOfFirst { it.itemId() == item.itemId() }
                         settings.setWorkspace(WorkspacePages.removeItem(items, item.itemId()))
                         editRev++
                         // A removed widget's id is freed at once, so only apps and folders can come back.
@@ -355,7 +358,13 @@ fun LawnchairWorkspace(
                     Text("Removed $name from home", color = colors.onBackground, fontSize = 13.sp, modifier = Modifier.weight(1f))
                     TextButton(onClick = {
                         settings.setWorkspace(
-                            WorkspacePages.restoreItem(settings.launcherPreferences().workspace, gone, columns, look.homeRows),
+                            WorkspacePages.restoreItem(
+                                settings.launcherPreferences().workspace,
+                                gone,
+                                columns,
+                                look.homeRows,
+                                index = lastRemovedIndex.takeIf { it >= 0 },
+                            ),
                         )
                         editRev++
                         lastRemoved = null

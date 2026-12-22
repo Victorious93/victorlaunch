@@ -105,4 +105,16 @@ class FleetDirectInstallTest {
         assertFalse(FleetPlanner.packageMatchesRow(row, ""))
         assertFalse(FleetPlanner.packageMatchesRow(row, null))
     }
+
+    @Test
+    fun anExtraPinOnlyVouchesForItsOwnPackage() {
+        val stranger = sms.copy(id = "x", applicationId = "com.example.stranger")
+        val manifest = FleetManifest(1, "t", listOf(stranger))
+        // The SMS cert pinned for SMS must not make a row for another package trusted.
+        val pins = mapOf("com.victorious.sms" to listOf(smsCert))
+        assertFalse(FleetPlanner.plan(manifest, emptyMap(), pins).single().trusted)
+        // Pinned for that package, it does count.
+        val own = mapOf("com.example.stranger" to listOf(smsCert))
+        assertTrue(FleetPlanner.plan(manifest, emptyMap(), own).single().trusted)
+    }
 }

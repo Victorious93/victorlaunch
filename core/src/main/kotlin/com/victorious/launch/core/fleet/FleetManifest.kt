@@ -121,13 +121,18 @@ object FleetPins {
 }
 
 object FleetPlanner {
+    /**
+     * [extraPins] are the user's and the theme consumers' extra pins, per package. A pin only
+     * vouches for the package it was added for: a cert pinned for one app must not make a feed
+     * row for some other package look trusted.
+     */
     fun plan(
         manifest: FleetManifest,
         installed: Map<String, Pair<Int, String>>,
-        extraPins: List<String> = emptyList(),
+        extraPins: Map<String, Collection<String>> = emptyMap(),
     ): List<FleetPlanRow> {
         return manifest.apps.map { app ->
-            val trusted = FleetInstallPins.isTrusted(app.applicationId, app.certSha256, extraPins)
+            val trusted = FleetInstallPins.isTrusted(app.applicationId, app.certSha256, extraPins[app.applicationId].orEmpty().toList())
             val live = installed[app.applicationId]
             val state =
                 when {

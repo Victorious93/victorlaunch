@@ -22,11 +22,12 @@ Victorious Framework · written 2026-12-12 from the code at 4326053. Labels: [Ce
 [Certain] from `app/src/main/AndroidManifest.xml`:
 - `HomeActivity`: exported HOME launcher.
 - `bridge.BridgeService`: exported Messenger (`com.victorious.launch.action.BRIDGE`), the `EXTERNAL_NODE` link to droidcommand-AI. Authorizes by `Message.sendingUid`, package and signing certificate. Live traffic with a running controller is unverified (`docs/external-node.md`).
+- `island.IslandActionActivity`: exported so the cross-profile intent filter can reach VictorLaunch's copy in the work profile, but guarded by the signature permission `ISLAND_COMMAND`, so only VictorLaunch itself can send clone, freeze, hide, offline or wipe commands (added 2026-12-22; before that any app could).
 - `theme.FleetThemeProvider`: exported with no read permission so differently signed fleet apps can query; `query` checks the calling package and certificate. Writes need `READ_FLEET_THEME` and insert, update and delete are not offered.
 - `island.IslandAdminReceiver`: device admin (`BIND_DEVICE_ADMIN`) for the work profile.
 - Shizuku `ShizukuProvider`, about ten exported app widgets, `GitHubWidgetConfigureActivity`.
 - Permissions of note: `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACKAGES`, `REQUEST_DELETE_PACKAGES`, `READ_PHONE_STATE`, location, biometrics, Termux `RUN_COMMAND`. `WRITE_SECURE_SETTINGS` is granted out of band (adb, Shizuku or root).
-- Outbound network: `api.github.com` (widgets), VirusTotal (own key, on tap), is.gd, redirect expansion.
+- Outbound network: `api.github.com` (widgets), VirusTotal (own key, on tap), is.gd, redirect expansion, the fleet feed on `victorious93.github.io` and release APKs from `github.com/Victorious93` (Install / Update, on open and on tap).
 
 ## 4. Release path
 

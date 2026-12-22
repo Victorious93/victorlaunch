@@ -1,17 +1,17 @@
 # Architecture — VictorLaunch
 
-Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2026-12-22 at 0d189af. Labels: [Certain] read in the code, [Likely] strong inference, [Guessing] assumption.
+Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2026-12-22 at 22811a7. Labels: [Certain] read in the code, [Likely] strong inference, [Guessing] assumption.
 
 ## 1. Modules
 
 | Module | Sources | Tests | Role |
 |---|---|---|---|
-| `:app` | 93 | 2 | Activities, services, widgets, receivers, providers, Compose UI |
-| `:core` | 71 | 49 | Pure Kotlin: protocol, bridge, launcher model, URL tools, GitHub, backup, fleet manifest, network, Shizuku and mods commands |
+| `:app` | 94 | 5 | Activities, services, widgets, receivers, providers, Compose UI |
+| `:core` | 73 | 53 | Pure Kotlin: protocol, bridge, launcher model, URL tools, GitHub, backup, fleet manifest, network, Shizuku and mods commands |
 | `:shizuku-embed` | 3 | 0 | Embedded Shizuku client pieces |
 | `:mods-embed` | 1 | 0 | Mods catalog glue |
 
-[Certain] counts from `find` on `src/main` and `src/test`, refreshed 2026-12-22 at 0d189af. The two `:app` test classes are Robolectric: `ExportedSurfacesTest` (bridge and theme provider refuse strangers) and `IslandCommandGuardTest`.
+[Certain] counts from `find` on `src/main` and `src/test`, refreshed 2026-12-22 at 22811a7. The `:app` test classes: Robolectric `ExportedSurfacesTest` (bridge and theme provider refuse strangers), `IslandCommandGuardTest`, `WidgetRefreshGuardTest` (refresh receivers stay private), `SafeExtrasTest` (unreadable Bundles), and plain JUnit `AppCellSpeechTest` (TalkBack strings).
 
 ## 2. `:app` packages
 
@@ -36,7 +36,7 @@ Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2
 
 ## 5. Known gaps
 
-1. **[Certain] Most of `:app` has no JVM tests.** Robolectric covers the exported bridge, theme provider and Island guard; screens, services and widgets run only on devices.
+1. **[Certain] Most of `:app` has no JVM tests.** Robolectric covers the exported bridge, theme provider, Island guard, widget refresh receivers and Bundle reading; screens, services and widgets run only on devices.
 2. **[Certain] No Quickstep recents or Lawnchair preference overlay**; the full Lawnchair tree is not imported (`docs/LAWNCHAIR_REBASE.md`).
 3. **[Certain] Bridge traffic against a live controller is unverified** (`docs/external-node.md`).
 4. **[Likely]** Merging to `main` doubles as a public pre-release, so a broken merge ships at once.
@@ -48,3 +48,8 @@ Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2
 [Certain] Drawer voice search: `audio/VoiceSearch` runs `SpeechRecognizer` after a tap, routes capture with `setCommunicationDevice` (API 31+, choice from `HeadsetLogic.pickMicRoute`) or Bluetooth SCO, and releases the route when done. The pure `core/launcher/VoiceQueryParser` (unit-tested) turns the phrase into search text: "open X" also launches the top fuzzy match through the normal `onLaunch` path, and "command X" becomes `>X` so the palette offers it without running anything. New permissions: `RECORD_AUDIO` (runtime, optional) and `MODIFY_AUDIO_SETTINGS` (normal), both listed in `scripts/root-module/reviewed-permissions.txt`.
 
 [Certain] Headset buttons: `audio/HeadsetButtonService` is a second opt-in accessibility service with `flagRequestFilterKeyEvents` and no window content. It feeds `KEYCODE_HEADSETHOOK` / `KEYCODE_MEDIA_PLAY_PAUSE` down/up times to the pure `core/launcher/HeadsetPressCounter` (unit-tested) and always returns false, so the key still reaches the media app. Double, triple and long press are `HomeGesture` headset triggers that run through the same handler as connect/disconnect. [Guessing] whether a given phone delivers the headset key to accessibility at all; settings shows the last press seen so it can be checked.
+
+## Home editing (2026-12-22)
+
+[Certain] `HomeLayoutConfig.layoutLocked` (Settings → Dock & icons) makes `refuseIfLayoutLocked` in `LawnchairHome.kt` refuse every edit path on home and in the dock, and from the drawer. `LawnchairHome` keeps an `editRev` counter that it reads with the workspace and bumps after its own edits, because settings writes are not observable. Folder rename (`WorkspacePages.renameFolder`) and Undo after Remove (`WorkspacePages.restoreItem`, apps and folders only, 6 s) are in `:core` with tests. "Add new apps to home" runs `NewAppPlacement` on the home screen's 15-second refresh, with a watermark of the newest handled install time. The drawer's New chip uses `DrawerModel.recentlyInstalled` on `LauncherActivityInfo.getFirstInstallTime`.
+

@@ -1079,10 +1079,17 @@ fun autoPlaceNewApps(settings: AppSettings, apps: List<LaunchableApp>): Boolean 
     return true
 }
 
-fun pinToDock(settings: AppSettings, app: LaunchableApp) {
-    val dock = settings.launcherPreferences().dock
-    val next = settings.homeLayout().pinToDock(dock, app.packageName)
-    if (next != dock) settings.setDock(next)
+/**
+ * Pins [app] to the dock. [installed] is every app the dock could show; hidden or uninstalled
+ * entries make room first when the dock is full. Returns the package of a shown app that had to
+ * leave the dock to make room, or null.
+ */
+fun pinToDock(settings: AppSettings, app: LaunchableApp, installed: Collection<String>): String? {
+    val prefs = settings.launcherPreferences()
+    val shown = installed.toSet() - prefs.hiddenPackages.toSet()
+    val result = DockEdit.pin(prefs.dock, app.packageName, settings.homeLayout().clamped().dockCapacity, shown)
+    if (result.dock != prefs.dock) settings.setDock(result.dock)
+    return result.movedOut
 }
 
 fun pinToWorkspace(settings: AppSettings, app: LaunchableApp) {

@@ -104,6 +104,11 @@ android {
             assets.srcDir(rootProject.file("docs"))
         }
     }
+    testOptions {
+        // Robolectric tests for the exported surfaces (ROADMAP L1). No manifest
+        // or resources are loaded; tests use a plain Application.
+        unitTests.all { it.maxHeapSize = "2g" }
+    }
     lint {
         abortOnError = false
         checkReleaseBuilds = false
@@ -135,4 +140,6 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

@@ -7,10 +7,9 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import com.victorious.launch.VictorLaunchApp
-import com.victorious.launch.core.theme.FleetThemeAccess
 import com.victorious.launch.core.theme.FleetThemeCodec
 import com.victorious.launch.core.theme.FleetThemeContract
-import com.victorious.launch.security.SigningCerts
+import com.victorious.launch.security.ExportedCallerGate
 
 /**
  * Read-only exported theme. Callers must pass package+cert verification.
@@ -86,11 +85,8 @@ class FleetThemeProvider : ContentProvider() {
 
     private fun enforceRead() {
         val ctx = context ?: throw SecurityException("no context")
-        val pkg = callingPackage ?: throw SecurityException("missing calling package")
-        val certs = SigningCerts.forPackage(ctx.packageManager, pkg)
-        val extra = VictorLaunchApp.instance.settings.themeExtraPins()
-        if (!FleetThemeAccess.canRead(pkg, certs, extra, ctx.packageName)) {
-            throw SecurityException("untrusted fleet-theme caller $pkg")
+        ExportedCallerGate.requireThemeReader(ctx.packageManager, callingPackage, ctx.packageName) {
+            VictorLaunchApp.instance.settings.themeExtraPins()
         }
     }
 

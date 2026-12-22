@@ -1,6 +1,6 @@
 # CLAUDE.md — VictorLaunch
 
-Victorious Framework fleet app. Read this first, then [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md). Next build item: ROADMAP L1.
+Victorious Framework fleet app. Read this first, then [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md). Next build item: ROADMAP L4 (L2 and L5 need the owner or a phone; L3 is next if a phone check is possible).
 
 ## What it is
 
@@ -9,12 +9,13 @@ A Launcher3-style home-screen launcher in Kotlin and Compose (`com.victorious.la
 ## Build and test
 
 ```bash
-./gradlew :core:test        # the only unit tests
+./gradlew :core:test             # pure Kotlin logic
+./gradlew :app:testDebugUnitTest # Robolectric: exported-surface auth (L1)
 ./gradlew assembleDebug     # needs the debug keystore, see below
 ```
 
 - Modules: `:app` (Android UI and services), `:core` (pure Kotlin logic, tested), `:shizuku-embed`, `:mods-embed`.
-- CI (`.github/workflows/android.yml`) runs `:core:test`, decodes the debug keystore from secrets, builds, and republishes the `debug-latest` pre-release on every push to `main`. A merge to `main` therefore publishes an APK.
+- CI (`.github/workflows/android.yml`) runs `:core:test` and `:app:testDebugUnitTest`, decodes the debug keystore from secrets, builds, and republishes the `debug-latest` pre-release on every push to `main`. A merge to `main` therefore publishes an APK.
 - The debug keystore is not in the repo (`keystore/README.md`). Never commit a keystore or its passwords.
 - The `module/` and `scripts/root-module/` tree builds an optional Magisk / KernelSU / APatch module (`docs/ROOT_MODULE.md`); CI shellchecks it.
 
@@ -28,7 +29,7 @@ A Launcher3-style home-screen launcher in Kotlin and Compose (`com.victorious.la
 
 - Keep fleet features optional: if a fleet app is missing, show "no data" or hide the feature.
 - Every privileged action (Shizuku, root, Termux `RUN_COMMAND`, `WRITE_SECURE_SETTINGS`) is an explicit tap, with a confirm step for destructive commands. Root is opt-in.
-- Exported components authorize by package plus signing certificate (`security/SigningCerts.kt`), not by a signature permission. Keep it that way for the bridge and the theme provider.
+- Exported components authorize by package plus signing certificate (`security/SigningCerts.kt`, checks in `security/ExportedCallerGate.kt`), not by a signature permission. Keep it that way for the bridge and the theme provider, and keep `ExportedCallerGateTest` passing.
 - Secrets (GitHub token, VirusTotal key) stay in encrypted preferences and are never exported or written by a backup.
 - Keep docs true to the code and label claims [Certain], [Likely] or [Guessing].
 - Open draft PRs. Remember that merging publishes `debug-latest`.

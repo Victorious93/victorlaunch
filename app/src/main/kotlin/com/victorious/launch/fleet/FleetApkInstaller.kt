@@ -33,9 +33,15 @@ object FleetApkInstaller {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    fun startSession(activity: Activity, apk: File): String {
+    /**
+     * Installs [apk] through the system installer. [expectedPackage] is the app the fleet row
+     * names; the installer then refuses a file for any other package, even one signed by a key
+     * the fleet shares.
+     */
+    fun startSession(activity: Activity, apk: File, expectedPackage: String): String {
         val installer = activity.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(expectedPackage)
         val sessionId = installer.createSession(params)
         installer.openSession(sessionId).use { session ->
             session.openWrite("base.apk", 0, apk.length()).use { out ->

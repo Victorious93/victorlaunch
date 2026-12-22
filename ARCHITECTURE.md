@@ -6,7 +6,7 @@ Victorious Framework · written 2026-12-12 from the code at 4326053. Labels: [Ce
 
 | Module | Sources | Tests | Role |
 |---|---|---|---|
-| `:app` | 79 | 0 | Activities, services, widgets, receivers, providers, Compose UI |
+| `:app` | 80 | 3 (Robolectric, since 2026-12-22) | Activities, services, widgets, receivers, providers, Compose UI |
 | `:core` | 49 | 29 | Pure Kotlin: protocol, bridge, launcher model, URL tools, GitHub, backup, fleet manifest, network, Shizuku and mods commands |
 | `:shizuku-embed` | 3 | 0 | Embedded Shizuku client pieces |
 | `:mods-embed` | 1 | 0 | Mods catalog glue |

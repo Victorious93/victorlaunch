@@ -94,4 +94,15 @@ class FleetDirectInstallTest {
         assertFalse(FleetDirectInstall.downloadMatches(fresh, a, listOf(smsCert), "d".repeat(64)))
         assertFalse(FleetDirectInstall.downloadMatches(fresh, a, listOf(FleetPins.CONTROLLER_DEBUG), sha))
     }
+
+    @Test
+    fun onlyTheAppTheRowNamesMayBeInstalled() {
+        val row = FleetPlanner.plan(FleetManifest(1, "2026-12-19T12:03:27Z", listOf(sms)), installed = emptyMap()).single()
+        assertTrue(FleetPlanner.packageMatchesRow(row, "com.victorious.sms"))
+        // Same signer, different app: fleet apps can share a key, so the signer alone is not enough.
+        assertFalse(FleetPlanner.packageMatchesRow(row, "com.victorious.launch"))
+        assertFalse(FleetPlanner.packageMatchesRow(row, "com.victorious.sms.evil"))
+        assertFalse(FleetPlanner.packageMatchesRow(row, ""))
+        assertFalse(FleetPlanner.packageMatchesRow(row, null))
+    }
 }

@@ -648,8 +648,11 @@ Settings → **Install / Update fleet apps**.
 4. Tap **Install** or **Update**. VictorLaunch downloads the APK for your
    phone's processor (or the universal one) from that app's own
    `github.com/Victorious93/<repo>/releases`, refuses any other site,
-   checks the file's SHA-256 against the feed and its signer against the
-   pin, then opens the **system install confirm sheet**. It never
+   checks the file's SHA-256 against the feed, its signer against the
+   pin, and that it is the app the row names (several fleet apps share a
+   signing key, so the signer alone doesn't prove which app it is), then
+   opens the **system install confirm sheet**, which is also told the
+   package name and refuses any other. It never
    silent-installs. If the feed is older than the release (for example
    the rolling `debug-latest` build), the checksum won't match and
    nothing is installed until the feed refreshes.
@@ -658,7 +661,7 @@ Settings → **Install / Update fleet apps**.
 
 See `docs/fleet-manifest.md`. [Certain] the parser and pin checks have
 unit tests, and so do the download rules (own repo only, https,
-checksum and signer). [Guessing] Downloading and installing on a phone
+checksum, signer and package name). [Guessing] Downloading and installing on a phone
 are not device-tested yet.
 
 ![Fleet install](screenshots/12-fleet-stub.png)

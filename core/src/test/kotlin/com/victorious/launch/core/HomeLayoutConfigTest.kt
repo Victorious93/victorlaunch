@@ -72,4 +72,13 @@ class HomeLayoutConfigTest {
         assertTrue(added.x == 0 && added.y == 0)
         assertEquals(0, WorkspacePages.pinApp(full, "n.ew", columns = 4, rows = 4).last().page)
     }
+
+    @Test
+    fun layoutLockRoundTripsAndDefaultsOff() {
+        assertEquals(false, HomeLayoutConfig().layoutLocked)
+        assertEquals(false, HomeLayoutConfig.decode("dockIcons=5").layoutLocked)
+        val locked = HomeLayoutConfig(layoutLocked = true)
+        assertEquals(true, HomeLayoutConfig.decode(locked.encode()).layoutLocked)
+        assertEquals(false, HomeLayoutConfig.decode("layoutLocked=yes").layoutLocked)
+    }
 }

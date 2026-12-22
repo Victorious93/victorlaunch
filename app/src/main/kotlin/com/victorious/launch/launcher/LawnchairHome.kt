@@ -276,6 +276,7 @@ fun LawnchairWorkspace(
                     onOpenFolder = { openFolder = it },
                     swipeFolders = swipeFolders,
                     onToggleSwipeFolder = { item ->
+                        if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
                         val key = com.victorious.launch.core.launcher.SwipeFolders.key(item)
                         settings.setSwipeFolders(com.victorious.launch.core.launcher.SwipeFolders.toggle(settings.swipeFolders(), key))
                         folderRev++
@@ -288,18 +289,21 @@ fun LawnchairWorkspace(
                             else -> onGesture(b)
                         }
                     },
-                    onEditIconSwipe = { swipeEditFor = it },
+                    onEditIconSwipe = { if (!refuseIfLayoutLocked(settings, activity)) swipeEditFor = it },
                     onRemove = { item ->
+                        if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
                         if (item.kind == WorkspaceItem.KIND_WIDGET) {
                             com.victorious.launch.core.launcher.WidgetStacks.ids(item).forEach { widgets.deleteId(it) }
                         }
                         settings.setWorkspace(WorkspacePages.removeItem(items, item.itemId()))
                     },
                     onAddToStack = { item ->
+                        if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
                         stackTarget = item.itemId()
                         picker = true
                     },
                     onRemoveWidget = { item, widgetId ->
+                        if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
                         val (next, found) = com.victorious.launch.core.launcher.WidgetStacks.remove(items, item.itemId(), widgetId)
                         if (found) {
                             widgets.deleteId(widgetId)
@@ -319,7 +323,7 @@ fun LawnchairWorkspace(
                     if (pagerState.currentPage == 0) "Fleet · 1/$pages"
                     else "Home ${pagerState.currentPage}/$pages"
                 Text(label, color = colors.muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                IconButton(onClick = { picker = true }) {
+                IconButton(onClick = { if (!refuseIfLayoutLocked(settings, activity)) picker = true }) {
                     Icon(Icons.Outlined.Widgets, contentDescription = "Add widget", tint = colors.secondary)
                 }
             }
@@ -334,10 +338,12 @@ fun LawnchairWorkspace(
                 widgets = widgets,
                 dockWidgetId = dockWidgetId,
                 onAddDockWidget = {
+                    if (refuseIfLayoutLocked(settings, activity)) return@DockRow
                     dockTarget = true
                     picker = true
                 },
                 onRemoveDockWidget = {
+                    if (refuseIfLayoutLocked(settings, activity)) return@DockRow
                     dockWidgetId?.let { widgets.deleteId(it) }
                     settings.setDockWidgetId(null)
                     dockWidgetId = null
@@ -772,6 +778,16 @@ private fun FolderSheet(
             }
         }
     }
+}
+
+/** Shown when an edit is refused because the home layout is locked. */
+const val LAYOUT_LOCKED_NOTE = "Home layout is locked. Unlock it in Settings > Dock & icons."
+
+/** True when the home layout is locked; also tells the user why nothing happened. */
+fun refuseIfLayoutLocked(settings: AppSettings, context: android.content.Context): Boolean {
+    if (!settings.homeLayout().layoutLocked) return false
+    android.widget.Toast.makeText(context, LAYOUT_LOCKED_NOTE, android.widget.Toast.LENGTH_SHORT).show()
+    return true
 }
 
 fun pinToDock(settings: AppSettings, app: LaunchableApp) {

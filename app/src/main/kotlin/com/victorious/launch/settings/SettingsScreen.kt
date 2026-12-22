@@ -5,6 +5,7 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -94,6 +95,9 @@ fun SettingsScreen(
         }
     var searchCalc by remember { mutableStateOf(settings.isSearchCalculatorEnabled()) }
     var searchWeb by remember { mutableStateOf(settings.isSearchWebFallbackEnabled()) }
+    var lockQuery by remember { mutableStateOf("") }
+    var hiddenApps by remember { mutableStateOf(settings.launcherPreferences().hiddenPackages.toSet()) }
+    var lockedApps by remember { mutableStateOf(settings.launcherPreferences().lockedPackages.toSet()) }
     var searchShortcuts by remember { mutableStateOf(settings.isSearchShortcutsEnabled()) }
     var rankByUse by remember { mutableStateOf(settings.isRankByUseEnabled()) }
     var searchSettingsPages by remember { mutableStateOf(settings.isSearchSettingsEnabled()) }
@@ -486,51 +490,94 @@ fun SettingsScreen(
         }
         Section("Lockdown") {
             Text(
-                "Hidden apps stay out of the drawer. Locked apps, folders and the Island tab ask for BiometricPrompt first.",
+                "Hide keeps an app out of the drawer and home search; it stays installed and runs as usual. Lock asks for your fingerprint or PIN before it opens. Freeze, disable and Island actions are under ⋮ and need Shizuku or a work profile.",
                 color = Muted,
                 fontSize = 13.sp,
             )
-            val hidden = settings.launcherPreferences().hiddenPackages.toMutableSet()
-            val locked = settings.launcherPreferences().lockedPackages.toMutableSet()
-            catalog.personal().take(12).forEach { app ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(app.label, color = Cyan, modifier = Modifier.weight(1f), fontSize = 13.sp)
-                    TextButton(onClick = {
-                        if (app.packageName in hidden) hidden.remove(app.packageName) else hidden.add(app.packageName)
-                        settings.setHidden(hidden)
-                        val systemHide = app.packageName in hidden
-                        val priv = VictorLaunchApp.instance.privileged.hide(app.packageName, systemHide)
-                        note = if (priv.ok) "Hidden=$systemHide (${priv.detail})" else "Drawer hide updated; system hide: ${priv.detail}"
-                    }) { Text(if (app.packageName in hidden) "Unhide" else "Hide", color = Muted) }
-                    TextButton(onClick = {
-                        if (app.packageName in locked) locked.remove(app.packageName) else locked.add(app.packageName)
-                        settings.setLocked(locked)
-                        note = "Updated locked apps"
-                    }) { Text(if (app.packageName in locked) "Unlock" else "Lock", color = Muted) }
-                    TextButton(onClick = {
-                        note = VictorLaunchApp.instance.privileged.freeze(app.packageName, true).detail
-                    }) { Text("Freeze", color = Muted) }
-                    TextButton(onClick = {
-                        note = VictorLaunchApp.instance.privileged.freeze(app.packageName, false).detail
-                    }) { Text("Unfreeze", color = Muted) }
-                    if (island.hasWorkProfile()) {
-                        TextButton(onClick = {
-                            island.sendCommand(IslandCommandReceiver.CMD_CLONE, app.packageName)
-                            note = "Clone requested for ${app.packageName}"
-                        }) { Text("Clone", color = Magenta) }
-                        TextButton(onClick = {
-                            island.sendCommand(IslandCommandReceiver.CMD_FREEZE, app.packageName)
-                            note = "Island freeze requested for ${app.packageName}"
-                        }) { Text("Island freeze", color = Magenta) }
-                        TextButton(onClick = {
-                            island.sendCommand(IslandCommandReceiver.CMD_UNFREEZE, app.packageName)
-                            note = "Island unfreeze requested for ${app.packageName}"
-                        }) { Text("Island thaw", color = Magenta) }
-                    }
-                    TextButton(onClick = {
-                        note = VictorLaunchApp.instance.privileged.forceStop(app.packageName).detail
-                    }) { Text("Force stop", color = Muted) }
+            androidx.compose.material3.OutlinedTextField(
+                value = lockQuery,
+                onValueChange = { lockQuery = it },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                singleLine = true,
+                label = { Text("Find an app") },
+            )
+            val lockRows =
+                remember(lockQuery, hiddenApps, lockedApps) {
+                    com.victorious.launch.core.launcher.LockdownList.rows(
+                        catalog.personal().map { com.victorious.launch.core.launcher.SearchableApp(it.packageName, it.label, it.component) },
+                        hiddenApps,
+                        lockedApps,
+                        lockQuery,
+                    )
                 }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                Text("App", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text("Hide", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp))
+                Text("Lock", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(end = 40.dp))
+            }
+            lockRows.forEach { row ->
+                var rowMenu by remember(row.packageName) { mutableStateOf(false) }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text(row.label, color = Cyan, fontSize = 13.sp, maxLines = 1)
+                        if (row.missing) Text("Not launchable now (disabled or removed)", color = Muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = row.hidden, onCheckedChange = {
+                        hiddenApps = com.victorious.launch.core.launcher.LockdownList.toggle(hiddenApps, row.packageName)
+                        settings.setHidden(hiddenApps)
+                        note = if (row.packageName in hiddenApps) "${row.label} is hidden from the drawer" else "${row.label} shows in the drawer again"
+                    })
+                    Switch(checked = row.locked, onCheckedChange = {
+                        lockedApps = com.victorious.launch.core.launcher.LockdownList.toggle(lockedApps, row.packageName)
+                        settings.setLocked(lockedApps)
+                        note = if (row.packageName in lockedApps) "${row.label} now asks for your fingerprint or PIN" else "${row.label} opens without a check"
+                    }, modifier = Modifier.padding(start = 8.dp))
+                    Box {
+                        TextButton(onClick = { rowMenu = true }) { Text("⋮", color = Muted) }
+                        androidx.compose.material3.DropdownMenu(expanded = rowMenu, onDismissRequest = { rowMenu = false }) {
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Freeze (Shizuku)") }, onClick = {
+                                rowMenu = false
+                                note = VictorLaunchApp.instance.privileged.freeze(row.packageName, true).detail
+                            })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Unfreeze (Shizuku)") }, onClick = {
+                                rowMenu = false
+                                note = VictorLaunchApp.instance.privileged.freeze(row.packageName, false).detail
+                            })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Disable app system-wide (Shizuku)") }, onClick = {
+                                rowMenu = false
+                                note = VictorLaunchApp.instance.privileged.hide(row.packageName, true).detail
+                            })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Enable app again (Shizuku)") }, onClick = {
+                                rowMenu = false
+                                note = VictorLaunchApp.instance.privileged.hide(row.packageName, false).detail
+                            })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text("Force stop (Shizuku)") }, onClick = {
+                                rowMenu = false
+                                note = VictorLaunchApp.instance.privileged.forceStop(row.packageName).detail
+                            })
+                            if (island.hasWorkProfile() && !row.missing) {
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Clone to Island") }, onClick = {
+                                    rowMenu = false
+                                    island.sendCommand(IslandCommandReceiver.CMD_CLONE, row.packageName)
+                                    note = "Clone requested for ${row.label}"
+                                })
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Freeze in Island") }, onClick = {
+                                    rowMenu = false
+                                    island.sendCommand(IslandCommandReceiver.CMD_FREEZE, row.packageName)
+                                    note = "Island freeze requested for ${row.label}"
+                                })
+                                androidx.compose.material3.DropdownMenuItem(text = { Text("Thaw in Island") }, onClick = {
+                                    rowMenu = false
+                                    island.sendCommand(IslandCommandReceiver.CMD_UNFREEZE, row.packageName)
+                                    note = "Island unfreeze requested for ${row.label}"
+                                })
+                            }
+                        }
+                    }
+                }
+            }
+            if (lockRows.size >= com.victorious.launch.core.launcher.LockdownList.DEFAULT_LIMIT) {
+                Text("Showing the first ${lockRows.size}. Type a name to find others.", color = Muted, fontSize = 12.sp)
             }
             OutlinedButton(
                 onClick = {

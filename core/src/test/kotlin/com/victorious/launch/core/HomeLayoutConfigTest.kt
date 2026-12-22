@@ -81,4 +81,10 @@ class HomeLayoutConfigTest {
         assertEquals(true, HomeLayoutConfig.decode(locked.encode()).layoutLocked)
         assertEquals(false, HomeLayoutConfig.decode("layoutLocked=yes").layoutLocked)
     }
+
+    @Test
+    fun mostUsedRowIsOnByDefaultAndRoundTrips() {
+        assertEquals(true, HomeLayoutConfig().drawerMostUsed)
+        assertEquals(false, HomeLayoutConfig.decode(HomeLayoutConfig(drawerMostUsed = false).encode()).drawerMostUsed)
+    }
 }

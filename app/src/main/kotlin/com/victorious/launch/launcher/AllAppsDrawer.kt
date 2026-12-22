@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.OutlinedTextField
@@ -335,51 +336,73 @@ fun AllAppsDrawer(
         val look = settings?.homeLayout() ?: com.victorious.launch.core.launcher.HomeLayoutConfig()
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
         val cellH = ((maxHeight - 8.dp * (look.drawerRows - 1)) / look.drawerRows).coerceAtLeast(56.dp)
+        @Composable
+        fun DrawerCell(app: LaunchableApp) {
+            androidx.compose.foundation.layout.Box(Modifier.height(cellH), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            AppCell(
+                iconScalePct = look.iconScalePct,
+                showLabel = look.showLabels,
+                labelSp = look.labelSizeSp,
+                app = app,
+                catalog = catalog,
+                iconPack = iconPack,
+                iconPackPackage = iconPackPackage,
+                iconStyle = iconStyle,
+                onClick = { onLaunch(app) },
+                onLong = { onPinWorkspace(app) },
+                onDock = { onPinDock(app) },
+                onFolder = { onCreateFolder(app) },
+                extraMenu =
+                    if (settings == null) {
+                        emptyList()
+                    } else {
+                        buildList {
+                            add(
+                                (if (app.packageName in hidden) "Unhide in drawer" else "Hide from drawer") to {
+                                    settings.setHidden(DrawerModel.toggleHidden(hidden, app.packageName))
+                                    rev++
+                                },
+                            )
+                            userTabs.forEach { t ->
+                                val inTab = app.packageName in t.packages
+                                add(
+                                    (if (inTab) "Remove from ${t.title}" else "Add to ${t.title}") to {
+                                        saveTabs(DrawerModel.toggleMembership(userTabs, t.id, app.packageName))
+                                    },
+                                )
+                            }
+                        }
+                    },
+            )
+            }
+        }
+        // Your most opened apps, one row, above the full list (only on Personal / All, not while searching).
+        val mostUsed =
+            remember(source, look.drawerMostUsed, look.drawerColumns) {
+                if (settings == null || !look.drawerMostUsed) {
+                    emptyList()
+                } else {
+                    val byComponent = source.associateBy { it.component }
+                    settings.mostUsedComponents(look.drawerColumns * 2).mapNotNull { byComponent[it] }.take(look.drawerColumns)
+                }
+            }
+        val showMostUsed = mostUsed.isNotEmpty() && query.isBlank() && tab == 0 && section == "all"
         LazyVerticalGrid(
             columns = GridCells.Fixed(look.drawerColumns),
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(filtered, key = { it.component }) { app ->
-                androidx.compose.foundation.layout.Box(Modifier.height(cellH), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                AppCell(
-                    iconScalePct = look.iconScalePct,
-                    showLabel = look.showLabels,
-                    labelSp = look.labelSizeSp,
-                    app = app,
-                    catalog = catalog,
-                    iconPack = iconPack,
-                    iconPackPackage = iconPackPackage,
-                    iconStyle = iconStyle,
-                    onClick = { onLaunch(app) },
-                    onLong = { onPinWorkspace(app) },
-                    onDock = { onPinDock(app) },
-                    onFolder = { onCreateFolder(app) },
-                    extraMenu =
-                        if (settings == null) {
-                            emptyList()
-                        } else {
-                            buildList {
-                                add(
-                                    (if (app.packageName in hidden) "Unhide in drawer" else "Hide from drawer") to {
-                                        settings.setHidden(DrawerModel.toggleHidden(hidden, app.packageName))
-                                        rev++
-                                    },
-                                )
-                                userTabs.forEach { t ->
-                                    val inTab = app.packageName in t.packages
-                                    add(
-                                        (if (inTab) "Remove from ${t.title}" else "Add to ${t.title}") to {
-                                            saveTabs(DrawerModel.toggleMembership(userTabs, t.id, app.packageName))
-                                        },
-                                    )
-                                }
-                            }
-                        },
-                )
+            if (showMostUsed) {
+                item(key = "most-used-title", span = { GridItemSpan(maxLineSpan) }) {
+                    Text("Most used", color = colors.muted, fontSize = 12.sp)
+                }
+                items(mostUsed, key = { "most-used:" + it.component }) { app -> DrawerCell(app) }
+                item(key = "all-apps-title", span = { GridItemSpan(maxLineSpan) }) {
+                    Text("All apps", color = colors.muted, fontSize = 12.sp)
                 }
             }
+            items(filtered, key = { it.component }) { app -> DrawerCell(app) }
         }
         }
     }

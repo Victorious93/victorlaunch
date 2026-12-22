@@ -56,4 +56,20 @@ class UsageRankTest {
         // A boost never pulls in a non-match.
         assertEquals(2, AppSearch.fuzzy(apps, "ca") { 400 }.size)
     }
+
+    @Test
+    fun mostUsedRowTakesTheStrongestAppHabits() {
+        val day = 86_400_000L
+        val now = 100 * day
+        var m = emptyMap<String, com.victorious.launch.core.search.UsageScore>()
+        repeat(5) { m = UsageRank.record(m, "app:chrome", now - 1000) }
+        repeat(3) { m = UsageRank.record(m, "app:maps", now - 2000) }
+        repeat(3) { m = UsageRank.record(m, "app:camera", now - 500) }
+        repeat(9) { m = UsageRank.record(m, "shortcut:liked", now) }
+        m = UsageRank.record(m, "app:faded", now - 60 * day)
+        // Shortcuts are not apps; an equal score goes to the more recent use; a faded habit drops out.
+        assertEquals(listOf("chrome", "camera", "maps"), UsageRank.top(m, "app:", now, limit = 4))
+        assertEquals(listOf("chrome"), UsageRank.top(m, "app:", now, limit = 1))
+        assertEquals(emptyList<String>(), UsageRank.top(emptyMap(), "app:", now, limit = 4))
+    }
 }

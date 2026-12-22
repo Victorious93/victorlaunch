@@ -1,0 +1,52 @@
+package com.victorious.launch.core
+
+import com.victorious.launch.core.island.IslandCommand
+import com.victorious.launch.core.island.IslandCommands
+import com.victorious.launch.core.island.IslandRequest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class IslandCommandsTest {
+    @Test
+    fun wireNamesAreStable() {
+        // The personal and work-profile copies can run different builds, so these strings must not change.
+        assertEquals(
+            listOf("clone", "freeze", "unfreeze", "hide", "unhide", "offline", "wipe"),
+            IslandCommand.entries.map { it.wire },
+        )
+        assertEquals(IslandCommand.FREEZE, IslandCommand.freeze(true))
+        assertEquals(IslandCommand.UNFREEZE, IslandCommand.freeze(false))
+        assertNull(IslandCommand.fromWire("format"))
+        assertNull(IslandCommand.fromWire(null))
+    }
+
+    @Test
+    fun packageCommandsNeedARealPackageName() {
+        assertNull(IslandCommands.check(IslandRequest(IslandCommand.CLONE, "org.telegram.messenger")))
+        assertNotNull(IslandCommands.check(IslandRequest(IslandCommand.FREEZE, "")))
+        assertNotNull(IslandCommands.check(IslandRequest(IslandCommand.HIDE, "nodots")))
+        assertNotNull(IslandCommands.check(IslandRequest(IslandCommand.HIDE, "com.x;rm -rf /")))
+        assertNotNull(IslandCommands.check(IslandRequest(IslandCommand.UNHIDE, "com..x")))
+        assertNull(IslandCommands.check(IslandRequest(IslandCommand.OFFLINE, "")))
+        assertTrue(IslandCommands.isPackageName("com.victorious.launch"))
+        assertFalse(IslandCommands.isPackageName("1com.x"))
+    }
+
+    @Test
+    fun wipeNeedsConfirm() {
+        assertNotNull(IslandCommands.check(IslandRequest(IslandCommand.WIPE)))
+        assertNull(IslandCommands.check(IslandRequest(IslandCommand.WIPE, confirmed = true)))
+    }
+
+    @Test
+    fun parseTrimsAndRejectsUnknown() {
+        val r = IslandCommands.parse("freeze", " com.example.app ", enabled = false, confirmed = false)!!
+        assertEquals(IslandCommand.FREEZE, r.command)
+        assertEquals("com.example.app", r.packageName)
+        assertNull(IslandCommands.parse("reboot", "com.example.app", false, false))
+    }
+}

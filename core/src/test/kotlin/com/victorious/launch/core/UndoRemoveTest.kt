@@ -44,4 +44,15 @@ class UndoRemoveTest {
         val widget = WorkspaceItem("", 0, 2, kind = WorkspaceItem.KIND_WIDGET, widgetId = 5, spanX = 2, spanY = 2)
         assertEquals(listOf(maps), WorkspacePages.restoreItem(listOf(maps), widget, columns = 4))
     }
+
+    @Test
+    fun indexPutsItBackInTheSameSpotOfTheList() {
+        val camera = WorkspaceItem("com.android.camera", 1, 0)
+        val before = listOf(maps, chrome, camera)
+        val index = before.indexOf(chrome)
+        val after = WorkspacePages.removeItem(before, chrome.itemId())
+        assertEquals(before, WorkspacePages.restoreItem(after, chrome, columns = 4, index = index))
+        // An index past the end (the list shrank meanwhile) just appends.
+        assertEquals(listOf(maps, chrome), WorkspacePages.restoreItem(listOf(maps), chrome, columns = 4, index = 9))
+    }
 }

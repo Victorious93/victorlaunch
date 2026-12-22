@@ -32,7 +32,10 @@ fun ShortcutRows(query: String, activity: Activity, apps: List<LaunchableApp>, s
     if (!enabled) return
     var loaded by remember { mutableStateOf<List<Pair<LaunchableApp, AppShortcut>>>(emptyList()) }
     LaunchedEffect(apps) {
-        loaded = withContext(Dispatchers.IO) { AppActions.allShortcuts(activity, apps) }
+        // Locked apps (Settings > Lockdown) only open after biometrics; their shortcuts stay out
+        // of search so they can't be opened around the prompt.
+        val locked = settings?.launcherPreferences()?.lockedPackages?.toSet().orEmpty()
+        loaded = withContext(Dispatchers.IO) { AppActions.allShortcuts(activity, apps.filterNot { it.packageName in locked }) }
     }
     val entries =
         remember(loaded) {

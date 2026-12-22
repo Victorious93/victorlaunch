@@ -55,4 +55,20 @@ class UndoRemoveTest {
         // An index past the end (the list shrank meanwhile) just appends.
         assertEquals(listOf(maps, chrome), WorkspacePages.restoreItem(listOf(maps), chrome, columns = 4, index = 9))
     }
+
+    @Test
+    fun widgetComesBackWhileItsIdIsHeld() {
+        val widget = WorkspaceItem("", 0, 2, kind = WorkspaceItem.KIND_WIDGET, widgetId = 5, spanX = 2, spanY = 2)
+        val before = listOf(widget, maps)
+        val after = WorkspacePages.removeItem(before, widget.itemId())
+        assertEquals(before, WorkspacePages.restoreItem(after, widget, columns = 4, index = 0, allowWidget = true))
+    }
+
+    @Test
+    fun orphanWidgetIdsAreTheOnesNothingUses() {
+        val single = WorkspaceItem("", 0, 0, kind = WorkspaceItem.KIND_WIDGET, widgetId = 5)
+        val stack = WorkspaceItem("", 0, 2, kind = WorkspaceItem.KIND_WIDGET, widgetId = 7, children = listOf("8"))
+        val orphans = com.victorious.launch.core.launcher.WidgetStacks.orphans(listOf(5, 6, 7, 8, 9, 9), listOf(single, stack, maps), dockWidgetId = 9)
+        assertEquals(listOf(6), orphans)
+    }
 }

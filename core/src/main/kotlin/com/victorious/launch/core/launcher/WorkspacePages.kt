@@ -94,8 +94,9 @@ object WorkspacePages {
      * Puts back an app or folder removed from home (Undo). Home pages lay items out in list
      * order, so [index] (where it sat in the list) is what puts it back in the same spot; without
      * it the item goes to the end. Its page and cell are kept when that cell is still free,
-     * otherwise it takes the next free cell. Widgets are not restored here: removing one frees
-     * its widget id for good. Nothing changes if the item is already back.
+     * otherwise it takes the next free cell. A widget comes back only with [allowWidget], used
+     * while its widget id is still held (the Undo window). Nothing changes if the item is already
+     * back.
      */
     fun restoreItem(
         items: List<WorkspaceItem>,
@@ -103,8 +104,9 @@ object WorkspacePages {
         columns: Int,
         rows: Int = DEFAULT_ROWS,
         index: Int? = null,
+        allowWidget: Boolean = false,
     ): List<WorkspaceItem> {
-        if (removed.kind == WorkspaceItem.KIND_WIDGET) return items
+        if (removed.kind == WorkspaceItem.KIND_WIDGET && !allowWidget) return items
         if (items.any { it.itemId() == removed.itemId() }) return items
         if (removed.kind == WorkspaceItem.KIND_APP && items.any { it.kind == WorkspaceItem.KIND_APP && it.packageName == removed.packageName }) {
             return items

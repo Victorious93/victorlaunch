@@ -37,6 +37,9 @@ class HomeActivity : FragmentActivity() {
         lifecycleScope.launch(Dispatchers.IO) { iconPack.prewarm(settings.iconPackPackage()) }
         widgets = WidgetHostHolder(this)
         widgets.start()
+        // Widget ids held back for an Undo that never ran (VictorLaunch stopped in those seconds).
+        // Only on a fresh start: after a recreate, a widget picked just before may still be binding.
+        if (savedInstanceState == null) widgets.releaseOrphans(settings)
         HeadsetWatcher.start(this)
         LauncherIntents.consume(intent)
         setContent {

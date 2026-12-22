@@ -76,5 +76,7 @@ No new permissions in any of these. One PR each.
 | N4 | Rename home folders (every folder was called "Folder") | Nova, Lawnchair, Pixel Launcher | PR merged and tried on a phone. |
 | N5 | Undo after removing something from home | Nova, Pixel Launcher | PR merged and tried on a phone. |
 | N6 | Most used apps row at the top of the drawer (asked for by the owner, 2026-12-22) | Pixel Launcher, Niagara | PR merged and tried on a phone. |
+| N7 | Take one app out of a folder; hidden apps stay out of folders | Nova, Pixel Launcher | PR merged and tried on a phone. |
+| N8 | Add an app to an existing folder from the drawer; New folder no longer pulls in an unrelated home app | Nova, Lawnchair | PR merged and tried on a phone. |
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

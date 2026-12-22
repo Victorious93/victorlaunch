@@ -363,6 +363,17 @@ fun HomeScreen(
                             createFolderFromApp(settings, app)
                             layoutRev++
                         },
+                        onAddToFolder = { app, folderId ->
+                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
+                            settings.setWorkspace(
+                                com.victorious.launch.core.launcher.WorkspacePages.addToFolder(
+                                    settings.launcherPreferences().workspace,
+                                    folderId,
+                                    app.packageName,
+                                ),
+                            )
+                            layoutRev++
+                        },
                         onClose = { overlay = Overlay.NONE },
                         island = island,
                         activity = activity,

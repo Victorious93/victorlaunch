@@ -104,6 +104,11 @@ android {
             assets.srcDir(rootProject.file("docs"))
         }
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
     lint {
         abortOnError = false
         checkReleaseBuilds = false
@@ -135,4 +140,5 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

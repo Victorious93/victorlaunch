@@ -195,7 +195,7 @@ reports the switch state as `externalControlEnabled`.
 
 | op | params | errors |
 | --- | --- | --- |
-| `app.launch` | `packageName` (required) | `invalid_parameters`, `not_found` |
+| `app.launch` | `packageName` (required) | `invalid_parameters`, `not_found`, `permission` (the app is locked in Lockdown and needs biometrics on the phone) |
 | `panel.open` | `panel`: `home`, `drawer`, `island`, `settings`, `help`, `mods`, `network`, `fleet`, `gestures` (default `drawer`) | `not_found` |
 | `layout.set` | any of `dock` (≤10 package names), `workspace` (`[{packageName,x,y,page?}]`), `gridColumns` (3..6); unknown keys rejected | `invalid_parameters` |
 | `running.list` | — | `permission` without usage access, `not_available` |

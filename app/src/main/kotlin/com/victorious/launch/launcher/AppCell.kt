@@ -51,6 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -137,6 +139,8 @@ fun AppCell(
                 .clip(RoundedCornerShape(16.dp))
                 .then(if (onSwipeUp != null) Modifier.iconSwipeUp(onSwipeUp) else Modifier)
                 .combinedClickable(
+                    onClickLabel = "Open",
+                    onLongClickLabel = "More options",
                     onClick = onClick,
                     onLongClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -157,7 +161,9 @@ fun AppCell(
                 if (image != null) {
                     Image(
                         bitmap = image,
-                        contentDescription = label,
+                        // TalkBack reads the label below once; a second copy here made it say the
+                        // name twice. With labels off, the icon carries the name instead.
+                        contentDescription = iconDescription(label, showLabel, app.isWorkProfile),
                         modifier = Modifier.size(innerDp.dp).clip(iconShape),
                         contentScale = ContentScale.Crop,
                     )
@@ -170,6 +176,7 @@ fun AppCell(
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
+                        .clearAndSetSemantics { contentDescription = badgeDescription(badge?.count ?: 0) }
                         .clip(CircleShape)
                         .background(colors.danger)
                         .padding(horizontal = 4.dp, vertical = 1.dp),
@@ -275,4 +282,21 @@ internal fun Modifier.iconSwipeUp(onSwipeUp: () -> Unit): Modifier =
                 if (claimed) change.consume()
             }
         }
+    }
+
+/** What TalkBack says for an app icon: nothing extra when the label is shown, the name when not. */
+internal fun iconDescription(label: String, labelShown: Boolean, workProfile: Boolean): String? =
+    when {
+        labelShown && workProfile -> "Island"
+        labelShown -> null
+        workProfile -> "$label, Island"
+        else -> label
+    }
+
+/** Spoken form of the notification badge, instead of a bare number. */
+internal fun badgeDescription(count: Int): String =
+    when {
+        count <= 0 -> "New notifications"
+        count == 1 -> "1 notification"
+        else -> "$count notifications"
     }

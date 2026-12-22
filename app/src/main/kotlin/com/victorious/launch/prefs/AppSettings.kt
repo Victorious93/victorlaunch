@@ -183,6 +183,10 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_HIDDEN, JSONArray(packages.toList()).toString()).apply()
     }
 
+    fun setLockedFolders(keys: List<String>) {
+        prefs.edit().putString(KEY_LOCKED_FOLDERS, JSONArray(keys.distinct()).toString()).apply()
+    }
+
     fun setLocked(packages: Set<String>) {
         prefs.edit().putString(KEY_LOCKED, JSONArray(packages.toList()).toString()).apply()
     }

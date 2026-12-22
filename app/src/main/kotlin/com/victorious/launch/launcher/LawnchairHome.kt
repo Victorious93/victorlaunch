@@ -87,6 +87,8 @@ fun LawnchairWorkspace(
     activity: android.app.Activity,
     layoutRev: Int,
     onLaunch: (LaunchableApp) -> Unit,
+    /** Asks for biometrics (title, then what to do once it passes). */
+    unlock: (String, () -> Unit) -> Unit = { _, onOk -> onOk() },
     onOpenDrawer: () -> Unit,
     onOpenSearch: () -> Unit,
     tray: com.victorious.launch.core.status.PublishedTray? = null,
@@ -121,6 +123,7 @@ fun LawnchairWorkspace(
         }
     }
     val items = settings.launcherPreferences().workspace.also { layoutRev; editRev }
+    val lockedFolders = settings.launcherPreferences().lockedFolders.also { layoutRev; editRev }
     val workspacePages = WorkspacePages.pageCount(items).coerceAtLeast(1)
     val pages = workspacePages + 1 // page 0 is the Fleet dashboard; home starts at page 1
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { pages })
@@ -290,7 +293,31 @@ fun LawnchairWorkspace(
                     iconStyle = iconStyle,
                     widgets = widgets,
                     onLaunch = onLaunch,
-                    onOpenFolder = { openFolder = it },
+                    onOpenFolder = { folder ->
+                        if (com.victorious.launch.core.launcher.FolderLock.isLocked(folder, lockedFolders)) {
+                            unlock("Unlock ${folder.title ?: "folder"}") { openFolder = folder }
+                        } else {
+                            openFolder = folder
+                        }
+                    },
+                    lockedFolders = lockedFolders,
+                    onLaunchLocked = { folder, app -> unlock("Unlock ${folder.title ?: "folder"}") { onLaunch(app) } },
+                    onToggleFolderLock = { folder ->
+                        val next = com.victorious.launch.core.launcher.FolderLock.toggle(
+                            com.victorious.launch.core.launcher.FolderLock.prune(lockedFolders, items),
+                            folder,
+                        )
+                        val save: () -> Unit = {
+                            settings.setLockedFolders(next)
+                            editRev++
+                        }
+                        // Taking a lock off asks for biometrics, or anyone holding the phone could.
+                        if (com.victorious.launch.core.launcher.FolderLock.isLocked(folder, lockedFolders)) {
+                            unlock("Unlock ${folder.title ?: "folder"}", save)
+                        } else {
+                            save()
+                        }
+                    },
                     swipeFolders = swipeFolders,
                     onToggleSwipeFolder = { item ->
                         if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
@@ -499,6 +526,9 @@ private fun WorkspacePage(
     swipeFolders: Set<String> = emptySet(),
     onToggleSwipeFolder: (WorkspaceItem) -> Unit = {},
     onRenameFolder: (WorkspaceItem, String) -> Unit = { _, _ -> },
+    lockedFolders: List<String> = emptyList(),
+    onLaunchLocked: (WorkspaceItem, LaunchableApp) -> Unit = { _, app -> onLaunch(app) },
+    onToggleFolderLock: (WorkspaceItem) -> Unit = {},
     iconSwipes: Map<String, GestureBinding> = emptyMap(),
     onIconSwipe: (GestureBinding) -> Unit = {},
     onEditIconSwipe: (LaunchableApp) -> Unit = {},
@@ -551,14 +581,23 @@ private fun WorkspacePage(
                         val swipeMode = com.victorious.launch.core.launcher.SwipeFolders.key(item) in swipeFolders
                         val launchable: (String) -> Boolean = { pkg -> pkg !in hidden && apps.any { it.packageName == pkg } }
                         val coverPkg = if (swipeMode) com.victorious.launch.core.launcher.SwipeFolders.cover(item, launchable) else null
+                        val folderLocked = com.victorious.launch.core.launcher.FolderLock.isLocked(item, lockedFolders)
                         FolderCell(
                             item,
                             swipeMode = swipeMode,
+                            locked = folderLocked,
+                            onToggleLock = { onToggleFolderLock(item) },
                             coverLabel = coverPkg?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label },
                             onClick = {
                                 when (val tap = com.victorious.launch.core.launcher.SwipeFolders.onTap(item, swipeMode, launchable)) {
-                                    is com.victorious.launch.core.launcher.SwipeFolders.Tap.OpenApp ->
-                                        apps.firstOrNull { it.packageName == tap.packageName }?.let(onLaunch) ?: onOpenFolder(item)
+                                    is com.victorious.launch.core.launcher.SwipeFolders.Tap.OpenApp -> {
+                                        val app = apps.firstOrNull { it.packageName == tap.packageName }
+                                        when {
+                                            app == null -> onOpenFolder(item)
+                                            folderLocked -> onLaunchLocked(item, app)
+                                            else -> onLaunch(app)
+                                        }
+                                    }
                                     com.victorious.launch.core.launcher.SwipeFolders.Tap.OpenFolder -> onOpenFolder(item)
                                 }
                             },
@@ -607,6 +646,8 @@ private fun WorkspacePage(
 private fun FolderCell(
     item: WorkspaceItem,
     swipeMode: Boolean,
+    locked: Boolean,
+    onToggleLock: () -> Unit,
     coverLabel: String?,
     onClick: () -> Unit,
     onSwipeUp: () -> Unit,
@@ -658,6 +699,7 @@ private fun FolderCell(
     ) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(item.title ?: "Folder", color = colors.primary, fontSize = 12.sp)
+            if (locked) Text("Locked", color = colors.muted, fontSize = 10.sp)
             if (swipeMode && coverLabel != null) {
                 Text("Tap: $coverLabel", color = colors.muted, fontSize = 10.sp, maxLines = 1)
                 Text("↑ ${item.children.size} apps", color = colors.muted, fontSize = 10.sp)
@@ -673,6 +715,13 @@ private fun FolderCell(
                 onClick = {
                     menu = false
                     onToggleSwipe()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(if (locked) "Unlock folder" else "Lock folder (asks for fingerprint or PIN)") },
+                onClick = {
+                    menu = false
+                    onToggleLock()
                 },
             )
             DropdownMenuItem(

@@ -645,6 +645,7 @@ any app; apps you hid or locked are listed first.
 - An app that is hidden or locked but no longer launchable, for example one disabled system-wide,
   stays in the list marked "Not launchable now", so you can enable it again from ⋮.
 - **Lock Island tab** asks for BiometricPrompt before that tab.
+- Taking a lock off (an app's **Lock** switch, **Lock Island tab**, **Unlock folder**) asks for biometrics first, so someone holding the phone can't switch the locks off in Settings. Turning a lock on doesn't ask.
 - **Locked folders.** Long-press a home folder and pick **Lock folder**. It then shows "Locked" and asks for biometrics before it opens, and in swipe mode before its first app opens. **Unlock folder** asks for biometrics too. Until 2026-12-22 this line said folders could be locked, but nothing set or checked the lock.
 
 Until 2026-12-22, **Hide** also disabled the app system-wide when Shizuku was on, which made it

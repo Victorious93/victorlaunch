@@ -75,6 +75,8 @@ fun SettingsScreen(
     onGitHub: () -> Unit = {},
     onDevice: () -> Unit = {},
     onThemeGallery: () -> Unit = {},
+    /** Asks for biometrics (title, then what to do once it passes). Used to take a lock off. */
+    unlock: (String, () -> Unit) -> Unit = { _, onOk -> onOk() },
     onClose: () -> Unit,
 ) {
     var external by remember { mutableStateOf(settings.isExternalControlEnabled()) }
@@ -461,9 +463,13 @@ fun SettingsScreen(
                 Text("Lock Island tab", color = Cyan, modifier = Modifier.weight(1f))
                 Switch(
                     checked = islandLocked,
-                    onCheckedChange = {
-                        islandLocked = it
-                        settings.setIslandTabLocked(it)
+                    onCheckedChange = { on ->
+                        val apply: () -> Unit = {
+                            islandLocked = on
+                            settings.setIslandTabLocked(on)
+                        }
+                        // Turning a lock off asks for biometrics, or anyone holding the phone could.
+                        if (on) apply() else unlock("Turn off the Island tab lock", apply)
                     },
                 )
             }
@@ -528,9 +534,13 @@ fun SettingsScreen(
                         note = if (row.packageName in hiddenApps) "${row.label} is hidden from the drawer" else "${row.label} shows in the drawer again"
                     })
                     Switch(checked = row.locked, onCheckedChange = {
-                        lockedApps = com.victorious.launch.core.launcher.LockdownList.toggle(lockedApps, row.packageName)
-                        settings.setLocked(lockedApps)
-                        note = if (row.packageName in lockedApps) "${row.label} now asks for your fingerprint or PIN" else "${row.label} opens without a check"
+                        val apply: () -> Unit = {
+                            lockedApps = com.victorious.launch.core.launcher.LockdownList.toggle(lockedApps, row.packageName)
+                            settings.setLocked(lockedApps)
+                            note = if (row.packageName in lockedApps) "${row.label} now asks for your fingerprint or PIN" else "${row.label} opens without a check"
+                        }
+                        // Taking a lock off asks for biometrics first; adding one doesn't.
+                        if (row.locked) unlock("Unlock ${row.label}", apply) else apply()
                     }, modifier = Modifier.padding(start = 8.dp))
                     Box {
                         TextButton(onClick = { rowMenu = true }) { Text("⋮", color = Muted) }

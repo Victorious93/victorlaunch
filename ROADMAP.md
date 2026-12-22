@@ -78,5 +78,6 @@ No new permissions in any of these. One PR each.
 | N6 | Most used apps row at the top of the drawer (asked for by the owner, 2026-12-22) | Pixel Launcher, Niagara | PR merged and tried on a phone. |
 | N7 | Take one app out of a folder; hidden apps stay out of folders | Nova, Pixel Launcher | PR merged and tried on a phone. |
 | N8 | Add an app to an existing folder from the drawer; New folder no longer pulls in an unrelated home app | Nova, Lawnchair | PR merged and tried on a phone. |
+| N9 | Move and remove dock apps from the dock (only the oldest fell off when full) | Nova, Pixel Launcher, Lawnchair | PR merged and tried on a phone. |
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

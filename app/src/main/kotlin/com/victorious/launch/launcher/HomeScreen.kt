@@ -308,6 +308,7 @@ fun HomeScreen(
                 activity = activity,
                 layoutRev = layoutRev,
                 onLaunch = { app -> gatedLaunch(settings, biometric, app, catalog) },
+                unlock = { title, onOk -> biometric.prompt(title = title, onOk = onOk) },
                 onOpenDrawer = {
                     searchFocused = false
                     overlay = Overlay.DRAWER

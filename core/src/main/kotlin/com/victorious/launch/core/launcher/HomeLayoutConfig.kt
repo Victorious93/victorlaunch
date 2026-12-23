@@ -51,6 +51,8 @@ data class HomeLayoutConfig(
     val hideStatusBar: Boolean = false,
     /** Dark status bar icons, for light wallpapers. */
     val darkStatusIcons: Boolean = false,
+    /** The wallpaper moves a little as you swipe between home pages. */
+    val wallpaperScroll: Boolean = false,
     /** How apps open from home, the dock and the drawer. */
     val openAnimation: OpenAnimation = OpenAnimation.DEFAULT,
 ) {
@@ -99,7 +101,7 @@ data class HomeLayoutConfig(
             "scrollEffect=${scrollEffect.name}", "infiniteScroll=$infiniteScroll", "layoutLocked=$layoutLocked", "drawerMostUsed=$drawerMostUsed",
             "drawerFastScroll=$drawerFastScroll", "drawerRememberPosition=$drawerRememberPosition",
             "drawerCloseAfterLaunch=$drawerCloseAfterLaunch", "hideStatusBar=$hideStatusBar",
-            "darkStatusIcons=$darkStatusIcons", "openAnimation=${openAnimation.name}",
+            "darkStatusIcons=$darkStatusIcons", "openAnimation=${openAnimation.name}", "wallpaperScroll=$wallpaperScroll",
         ).joinToString(";")
 
     companion object {
@@ -149,6 +151,7 @@ data class HomeLayoutConfig(
                 drawerCloseAfterLaunch = b("drawerCloseAfterLaunch", d.drawerCloseAfterLaunch),
                 hideStatusBar = b("hideStatusBar", d.hideStatusBar),
                 darkStatusIcons = b("darkStatusIcons", d.darkStatusIcons),
+                wallpaperScroll = b("wallpaperScroll", d.wallpaperScroll),
                 openAnimation = OpenAnimation.fromName(m["openAnimation"]),
             ).clamped()
         }

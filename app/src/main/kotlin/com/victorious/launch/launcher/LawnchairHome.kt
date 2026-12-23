@@ -149,6 +149,24 @@ fun LawnchairWorkspace(
     val pages = workspacePages + 1 // page 0 is the Fleet dashboard; home starts at page 1
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { pages })
     val scope = rememberCoroutineScope()
+    // Wallpaper follows the pages (Dock & icons → Wallpaper moves with pages); centred when off.
+    val hostView = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(look.wallpaperScroll, pages) {
+        val wm = android.app.WallpaperManager.getInstance(activity)
+        val step = com.victorious.launch.core.launcher.WallpaperScroll.step(look.wallpaperScroll, pages)
+        androidx.compose.runtime.snapshotFlow { pagerState.currentPage + pagerState.currentPageOffsetFraction }
+            .collect { position ->
+                val token = hostView.windowToken ?: return@collect
+                runCatching {
+                    wm.setWallpaperOffsetSteps(step, 0f)
+                    wm.setWallpaperOffsets(
+                        token,
+                        com.victorious.launch.core.launcher.WallpaperScroll.offset(look.wallpaperScroll, position, pages),
+                        com.victorious.launch.core.launcher.WallpaperScroll.CENTER,
+                    )
+                }
+            }
+    }
     val dockToggles = remember { kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
     // Actions that act on home itself run here; the rest go up to HomeScreen.
     val runLocal: (GestureBinding) -> Unit = { b ->

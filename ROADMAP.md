@@ -104,17 +104,40 @@ No new permissions unless the row says so.
 | V1 | **Home button action** (done 2026-12-23, not phone-tested; page overview waits on V3). While on home, the first Home press returns to the main page; a second press runs an action picked in Settings → **Home gestures** (drawer, search, page overview, none). | PR merged and tried on a phone. |
 | V2 | More gesture actions (main page, quick settings and show or hide the dock done 2026-12-23, not phone-tested; jump to a page and app shortcut still to do): jump to a page, go to the main page, expand quick settings (`EXPAND_STATUS_BAR` is already held), show or hide the dock, open an app shortcut. | PR merged and tried on a phone. |
 | V3 | **Page overview.** Pinch in (or a gesture action) shows every home page small; add a page, delete an empty page (with Undo), reorder pages, pick the main page. | PR merged and tried on a phone. |
-| V4 | Infinite scroll from the last home page to the first (off by default; the Fleet dashboard stays left of page 1, so wrap goes last → first only). | PR merged and tried on a phone. |
-| V5 | Drawer fast scrollbar with a letter bubble (A to Z), plus **Remember drawer position** and **Close drawer after launch** switches. | PR merged and tried on a phone. |
+| V4 | (Done 2026-12-23, not phone-tested.) Infinite scroll from the last home page to the first (off by default; the Fleet dashboard stays left of page 1, so wrap goes last → first only). | PR merged and tried on a phone. |
+| V5 | (Done 2026-12-23, not phone-tested.) Drawer fast scrollbar with a letter bubble (A to Z), plus **Remember drawer position** and **Close drawer after launch** switches. | PR merged and tried on a phone. |
 | V6 | Folder preview styles: grid (today's four icons), stack, fan, line; and a folder background shape (circle, rounded square, none). | PR merged and tried on a phone. |
 | V7 | Dark theme on a schedule (done 2026-12-23, not phone-tested): pick start and end times, or follow the system. Times only; no location. | PR merged and tried on a phone. |
 | V8 | **Auto backup.** Keep the last 5 launcher backups in app storage, made daily and before every import, with the same redaction rules as Export; restore one from a list with the existing preview diff. | PR merged and tried on a phone. |
 | V9 | Smart folders: offer drawer tabs built from the category each app gives Android (games, social, maps, audio and so on), on the phone only. Nothing is sent anywhere; Nova uploads categories, VictorLaunch won't. | PR merged and tried on a phone. |
 | V10 | App open animation: system, zoom from the icon, fade, slide up. Follows the phone's animation scale. | PR merged and tried on a phone. |
 | V11 | Wallpaper moves with the home pages (off by default). | PR merged and tried on a phone. |
-| V12 | **Save APK** in an app's long-press menu: copies the installed APK out through the file picker (split APKs saved as a folder or zip). | PR merged and tried on a phone. |
+| V12 | (Already there, found 2026-12-23: long-press → **Inspect / extract APK** saves the base and split APKs into a folder you pick.) **Save APK** in an app's long-press menu: copies the installed APK out through the file picker (split APKs saved as a folder or zip). | PR merged and tried on a phone. |
 | V13 | Home status bar: hide it on home, or switch its icons dark for light wallpapers. | PR merged and tried on a phone. |
 | V14 | **Recent apps** as a gesture action (done 2026-12-23, not phone-tested). Uses the opt-in accessibility service, which now runs only Lock screen and Recents; you said yes to widening it on 2026-12-23. | PR merged and tried on a phone. |
 | V15 | **Terminal shortcut** (done 2026-12-23 as gesture actions and drawer search rows, not phone-tested; a home icon for VictorSuite already works as an app). A gesture action and a home or drawer shortcut that open VictorSuite's terminal or DroidCommand's command screen through their public launch intents, with a short note when the app isn't installed. No shell, command running or new permission inside VictorLaunch. | PR merged and tried on a phone. |
 
 Left out on purpose: Nova's Device Admin screen lock (VictorLaunch already locks through its opt-in accessibility service), hiding the clock (needs `WRITE_SECURE_SETTINGS` granted over ADB), Close app and Relaunch (`KILL_BACKGROUND_PROCESSES` can't stop foreground apps; Shizuku force-stop already exists), usage-access ranking (VictorLaunch counts its own launches instead), crash and usage reporting, cloud shortcut search and music suggestions (third-party accounts and network), the Discover feed page, and licence checks.
+
+## Privacy, containers and DroidCommand (2026-12-23)
+
+The owner asked for per-app hide and lock, a guest profile kept apart from the personal one, apps in a separate container, DroidCommand as the assistant, and more fleet features in the launcher.
+
+Already there (checked in code on 2026-12-23, not phone-tested):
+
+- **Hide** any app from the drawer (long-press → **Hide from drawer**, or Settings → per-app **Hide**).
+- **Lock** any app behind fingerprint or PIN (Settings → per-app **Lock**). Every way VictorLaunch opens it asks first: tap, gesture, icon swipe, headset button, search (#94 to #97).
+- **Island work profile**: a separate Android profile with its own app copies and data. Settings' per-app menu has **Clone to Island**, **Freeze in Island** and **Thaw in Island**.
+- **Fleet bridge**: DroidCommand can already read status, list and launch apps, open panels and export or import settings, through the pinned, tested op list.
+
+Limits, plainly: a launcher can't create an Android secondary user or guest user; that needs the system or a device owner, which VictorLaunch isn't and won't ask to become without the owner's say-so. Becoming the phone's default assistant (the long-press-power or corner-swipe assistant) is DroidCommand's job, through its own voice interaction service; that goes on droidcommand-AI's roadmap, not this one.
+
+| # | Item | Done when |
+|---|---|---|
+| W1 | **Lock app** and **Unlock app** in every app's long-press menu (today only in Settings); unlocking asks for fingerprint or PIN first. | PR merged and tried on a phone. |
+| W2 | **Guest mode**: home and drawer show only apps you allow; Settings, the drawer's other apps, editing and the fleet tray stay behind fingerprint or PIN until you leave guest mode. It is a launcher view, not a separate Android user: apps keep their own data and notifications still show. | PR merged and tried on a phone. |
+| W3 | **Clone to Island** in the app's long-press menu when a work profile exists, plus a short note on what Island separates (app data, accounts, notifications can be paused) and what it doesn't. | PR merged and tried on a phone. |
+| W4 | **Ask DroidCommand**: a gesture action and a long-press on the drawer's mic that open DroidCommand's chat through its public `OPEN_CHAT` action. VictorLaunch passes no audio or text. | PR merged and tried on a phone. |
+| W5 | Fleet actions through the bridge: let DroidCommand read the fleet apps' public actions (the ones already in long-press menus) and open one, only via the pinned, tested op list and the existing on-phone confirm for anything that changes the home screen. | PR merged, bridge tests cover the new op, tried with DroidCommand on a phone. |
+
+For droidcommand-AI's roadmap (not built here): register DroidCommand as a `VoiceInteractionService` / `ACTION_ASSIST` handler so it can be picked as the default assistant.

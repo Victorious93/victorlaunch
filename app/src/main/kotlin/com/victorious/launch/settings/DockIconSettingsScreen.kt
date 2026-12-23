@@ -150,11 +150,15 @@ fun DockIconSettingsScreen(
                 }
             }
         }
+        Toggle("Infinite scroll: past the last page comes the first", cfg.infiniteScroll) { save(cfg.copy(infiniteScroll = it)) }
 
         Header("App drawer grid")
         Stepper("Columns", cfg.drawerColumns, HomeLayoutConfig.DRAWER_COLUMNS) { save(cfg.copy(drawerColumns = it)) }
         Toggle("Most used apps row at the top (uses Settings > Search > Rank by use)", cfg.drawerMostUsed) { save(cfg.copy(drawerMostUsed = it)) }
         Stepper("Rows per screen", cfg.drawerRows, HomeLayoutConfig.DRAWER_ROWS) { save(cfg.copy(drawerRows = it)) }
+        Toggle("A to Z scroll bar", cfg.drawerFastScroll) { save(cfg.copy(drawerFastScroll = it)) }
+        Toggle("Remember drawer position", cfg.drawerRememberPosition) { save(cfg.copy(drawerRememberPosition = it)) }
+        Toggle("Close drawer after opening an app", cfg.drawerCloseAfterLaunch) { save(cfg.copy(drawerCloseAfterLaunch = it)) }
 
         TextButton(onClick = {
             save(HomeLayoutConfig())

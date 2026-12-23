@@ -138,7 +138,7 @@ fun SettingsScreen(
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             try {
-                val json = ConfigBackupCodec.exportJson(settings.launcherPreferences())
+                val json = ConfigBackupCodec.exportJson(settings.backupPreferences())
                 activity.contentResolver.openOutputStream(uri)?.use { out ->
                     out.write(json.toByteArray(Charsets.UTF_8))
                 } ?: run {
@@ -161,7 +161,7 @@ fun SettingsScreen(
                     }
                 pendingImport =
                     ConfigBackupCodec.import(
-                        live = settings.launcherPreferences(),
+                        live = settings.backupPreferences(),
                         incomingJson = text,
                         dryRun = true,
                         policy = BackupConflictPolicy.SKIP,
@@ -777,7 +777,7 @@ fun SettingsScreen(
             ) { Text("Export to file…") }
             OutlinedButton(
                 onClick = {
-                    val json = ConfigBackupCodec.exportJson(settings.launcherPreferences())
+                    val json = ConfigBackupCodec.exportJson(settings.backupPreferences())
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "application/json"
                         putExtra(Intent.EXTRA_TEXT, json)
@@ -945,7 +945,7 @@ fun SettingsScreen(
                 title = { Text("Apply launcher backup?") },
                 text = {
                     Text(run {
-                        val live = settings.launcherPreferences()
+                        val live = settings.backupPreferences()
                         val preview = report.preferences
                         if (preview != null) ConfigBackupDiff.render(ConfigBackupDiff.of(live, preview), report.notes)
                         else report.notes.joinToString("\n")

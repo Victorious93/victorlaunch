@@ -45,6 +45,11 @@ data class LauncherPreferences(
     val gridColumns: Int = 4,
     val externalControlEnabled: Boolean = false,
     val pairedControllerPackage: String? = null,
+    /**
+     * Your own drawer tabs. Null means "not loaded" (most readers skip them to stay cheap): an
+     * import then leaves the phone's tabs alone, and an export leaves them out.
+     */
+    val drawerTabs: List<com.victorious.launch.core.launcher.DrawerTab>? = null,
 ) {
     companion object {
         const val SCHEMA_VERSION = 1
@@ -98,6 +103,8 @@ object ConfigBackupCodec {
     val PAGE_RANGE = 0..31
     val SPAN_RANGE = 1..6
     const val MAX_PACKAGE_LIST = 1000
+    const val MAX_DRAWER_TABS = 20
+    const val MAX_TAB_ID = 64
     private const val DEFAULT_GRID_COLUMNS = 4
     private val KNOWN_KINDS = setOf(WorkspaceItem.KIND_APP, WorkspaceItem.KIND_FOLDER, WorkspaceItem.KIND_WIDGET)
 
@@ -186,6 +193,20 @@ object ConfigBackupCodec {
             if (prefs.pairedControllerPackage != null) {
                 put("pairedControllerPackage", prefs.pairedControllerPackage)
             }
+            prefs.drawerTabs?.let { tabs ->
+                put(
+                    "drawerTabs",
+                    JsonArray(
+                        tabs.map { t ->
+                            buildJsonObject {
+                                put("id", t.id)
+                                put("title", t.title)
+                                put("packages", JsonArray(t.packages.map { JsonPrimitive(it) }))
+                            }
+                        },
+                    ),
+                )
+            }
         }
 
     fun decode(obj: JsonObject): LauncherPreferences = decode(obj, mutableListOf())
@@ -207,6 +228,7 @@ object ConfigBackupCodec {
             gridColumns = gridColumns(primitive(obj["gridColumns"]), notes),
             externalControlEnabled = false,
             pairedControllerPackage = primitive(obj["pairedControllerPackage"]),
+            drawerTabs = if (obj.containsKey("drawerTabs")) drawerTabList(obj["drawerTabs"], notes) else null,
         )
     }
 
@@ -233,9 +255,13 @@ object ConfigBackupCodec {
                         hiddenPackages = unionSkip(live.hiddenPackages, incoming.hiddenPackages),
                         lockedPackages = unionSkip(live.lockedPackages, incoming.lockedPackages),
                         lockedFolders = unionSkip(live.lockedFolders, incoming.lockedFolders),
+                        drawerTabs = live.drawerTabs?.let { mine -> mine.ifEmpty { incoming.drawerTabs ?: mine } },
                     )
                 BackupConflictPolicy.OVERWRITE ->
-                    incoming.copy(externalControlEnabled = false)
+                    incoming.copy(
+                        externalControlEnabled = false,
+                        drawerTabs = live.drawerTabs?.let { mine -> incoming.drawerTabs ?: mine },
+                    )
                 BackupConflictPolicy.MERGE_BY_ID ->
                     live.copy(
                         dock = mergeById(live.dock, incoming.dock),
@@ -246,6 +272,11 @@ object ConfigBackupCodec {
                         islandTabLocked = live.islandTabLocked,
                         gridColumns = live.gridColumns,
                         pairedControllerPackage = live.pairedControllerPackage ?: incoming.pairedControllerPackage,
+                        drawerTabs =
+                            live.drawerTabs?.let { mine ->
+                                val ids = mine.map { it.id }.toSet()
+                                (mine + incoming.drawerTabs.orEmpty().filterNot { it.id in ids }).take(MAX_DRAWER_TABS)
+                            },
                     )
             }.copy(externalControlEnabled = false)
 
@@ -341,6 +372,28 @@ object ConfigBackupCodec {
         val skipped = el.size - kept.size
         if (skipped > 0) notes.add("$field: skipped $skipped entries that were not names")
         return kept
+    }
+
+    /** Drawer tabs from a backup: up to [MAX_DRAWER_TABS], ids unique, titles cleaned, app lists capped. */
+    private fun drawerTabList(el: JsonElement?, notes: MutableList<String>): List<com.victorious.launch.core.launcher.DrawerTab> {
+        if (el !is JsonArray) return emptyList()
+        var malformed = 0
+        val seen = mutableSetOf<String>()
+        val tabs =
+            el.mapNotNull { item ->
+                val obj = item as? JsonObject
+                val id = primitive(obj?.get("id"))?.trim()?.take(MAX_TAB_ID)
+                if (obj == null || id.isNullOrEmpty() || !seen.add(id)) {
+                    malformed++
+                    return@mapNotNull null
+                }
+                val title = com.victorious.launch.core.launcher.DrawerModel.cleanTabTitle(primitive(obj["title"]).orEmpty()).ifEmpty { "Tab" }
+                val packages = capped(stringList(obj["packages"], "drawerTabs.packages", notes), MAX_PACKAGE_LIST, "drawerTabs.packages", notes)
+                com.victorious.launch.core.launcher.DrawerTab(id, title, packages)
+            }
+        if (malformed > 0) notes.add("drawerTabs: skipped $malformed entries without a usable id")
+        if (tabs.size > MAX_DRAWER_TABS) notes.add("drawerTabs: kept the first $MAX_DRAWER_TABS of ${tabs.size} tabs")
+        return tabs.take(MAX_DRAWER_TABS)
     }
 
     private fun capped(list: List<String>, max: Int, field: String, notes: MutableList<String>): List<String> {

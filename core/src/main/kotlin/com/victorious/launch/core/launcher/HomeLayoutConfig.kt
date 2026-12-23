@@ -47,6 +47,10 @@ data class HomeLayoutConfig(
     val drawerRememberPosition: Boolean = false,
     /** Close the drawer once an app opens from it. */
     val drawerCloseAfterLaunch: Boolean = false,
+    /** Hide the status bar while VictorLaunch is in front (a swipe from the top still shows it). */
+    val hideStatusBar: Boolean = false,
+    /** Dark status bar icons, for light wallpapers. */
+    val darkStatusIcons: Boolean = false,
 ) {
     /** Whether dock icons show labels: the global switch and the dock's own. */
     val dockLabelsShown: Boolean get() = showLabels && dockLabels
@@ -92,7 +96,8 @@ data class HomeLayoutConfig(
             "dockLabels=$dockLabels", "dockWidgetDp=$dockWidgetDp", "iconShape=${iconShape.name}",
             "scrollEffect=${scrollEffect.name}", "infiniteScroll=$infiniteScroll", "layoutLocked=$layoutLocked", "drawerMostUsed=$drawerMostUsed",
             "drawerFastScroll=$drawerFastScroll", "drawerRememberPosition=$drawerRememberPosition",
-            "drawerCloseAfterLaunch=$drawerCloseAfterLaunch",
+            "drawerCloseAfterLaunch=$drawerCloseAfterLaunch", "hideStatusBar=$hideStatusBar",
+            "darkStatusIcons=$darkStatusIcons",
         ).joinToString(";")
 
     companion object {
@@ -140,6 +145,8 @@ data class HomeLayoutConfig(
                 drawerFastScroll = b("drawerFastScroll", d.drawerFastScroll),
                 drawerRememberPosition = b("drawerRememberPosition", d.drawerRememberPosition),
                 drawerCloseAfterLaunch = b("drawerCloseAfterLaunch", d.drawerCloseAfterLaunch),
+                hideStatusBar = b("hideStatusBar", d.hideStatusBar),
+                darkStatusIcons = b("darkStatusIcons", d.darkStatusIcons),
             ).clamped()
         }
     }

@@ -151,6 +151,8 @@ fun DockIconSettingsScreen(
             }
         }
         Toggle("Infinite scroll: past the last page comes the first", cfg.infiniteScroll) { save(cfg.copy(infiniteScroll = it)) }
+        Toggle("Hide the status bar on home (swipe down from the top to see it)", cfg.hideStatusBar) { save(cfg.copy(hideStatusBar = it)) }
+        Toggle("Dark status bar icons (for light wallpapers)", cfg.darkStatusIcons) { save(cfg.copy(darkStatusIcons = it)) }
 
         Header("App drawer grid")
         Stepper("Columns", cfg.drawerColumns, HomeLayoutConfig.DRAWER_COLUMNS) { save(cfg.copy(drawerColumns = it)) }

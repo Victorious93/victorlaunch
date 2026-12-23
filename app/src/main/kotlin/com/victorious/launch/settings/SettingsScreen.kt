@@ -1,6 +1,14 @@
 package com.victorious.launch.settings
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.font.FontWeight
+import com.victorious.launch.core.settings.SettingsCatalog
+import com.victorious.launch.core.settings.SettingsPage
+import com.victorious.launch.theme.LocalFleetColors
+import com.victorious.launch.ui.GlassCard
+import com.victorious.launch.ui.ScreenHeader
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -118,11 +126,31 @@ fun SettingsScreen(
             note = if (ok) "Contacts in search on" else "Contacts access was not allowed, so contacts stay out of search."
         }
     var listenerGranted by remember { mutableStateOf(NotificationBadgeStore.isListenerGranted(activity)) }
+    // Hub navigation: null is the hub; a page shows only its sections; text in search shows matches from every page.
+    var page by remember { mutableStateOf(SettingsNav.lastPage) }
+    var query by remember { mutableStateOf("") }
+    var isDefaultHome by remember { mutableStateOf(isDefaultHome(activity)) }
+    fun openPage(next: SettingsPage?) {
+        page = next
+        SettingsNav.lastPage = next
+    }
+    fun close() {
+        SettingsNav.lastPage = null
+        onClose()
+    }
+    BackHandler {
+        when {
+            query.isNotEmpty() -> query = ""
+            page != null -> openPage(null)
+            else -> close()
+        }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, activity) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 listenerGranted = NotificationBadgeStore.isListenerGranted(activity)
+                isDefaultHome = isDefaultHome(activity)
                 if (settings.isNotificationBadgesEnabled() && listenerGranted) {
                     NotificationBadgeStore.requestRebind(activity)
                 } else if (!settings.isNotificationBadgesEnabled()) {
@@ -174,20 +202,32 @@ fun SettingsScreen(
             }
         }
 
+    CompositionLocalProvider(LocalSettingsView provides SettingsView(page, query)) {
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .verticalScroll(rememberScrollState()),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Settings", color = Cyan, fontSize = 22.sp, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose) { Text("Close", color = Cyan) }
+        val currentPage = page
+        if (currentPage == null) {
+            SettingsHubHeader(query = query, onQuery = { query = it }, onClose = { close() })
+            if (query.isBlank()) {
+                SettingsHub(
+                    isDefaultHome = isDefaultHome,
+                    onMakeDefault = { activity.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) },
+                    onOpen = { openPage(it) },
+                )
+            } else if (SettingsCatalog.SECTIONS.none { SettingsCatalog.matches(it, query) }) {
+                Text("Nothing matches \"$query\".", color = LocalFleetColors.current.muted, modifier = Modifier.padding(top = 16.dp))
+            }
+        } else {
+            ScreenHeader(title = currentPage.title, subtitle = currentPage.summary, onBack = { openPage(null) })
         }
         Section("Fleet theme") {
             Text(
-                "VictorLaunch is the source of truth. Other fleet apps read the current palette from the exported ContentProvider and a change broadcast. Callers are checked by package+cert (the fleet does not share a signing key). See docs/specs/FLEET_THEME.md.",
+                "Your theme is shared with the other fleet apps, so they match VictorLaunch. Only fleet apps signed with a pinned key can read it.",
                 color = Muted,
                 fontSize = 13.sp,
             )
@@ -262,7 +302,7 @@ fun SettingsScreen(
         }
         Section("Home (Lawnchair lineage)") {
             Text(
-                "Paged workspace, folders, AppWidgetHost widgets, swipe-up drawer, swipe-down search, and ADW/GO/Nova icon packs. This is not a vendored Lawnchair AOSP tree — see docs/LAWNCHAIR_REBASE.md.",
+                "Home gestures, the dock, icon look and icon packs (ADW, GO and Nova packs work).",
                 color = Muted,
                 fontSize = 13.sp,
             )
@@ -810,7 +850,7 @@ fun SettingsScreen(
         }
         Section("Network Monitor") {
             Text(
-                "Off by default. TelephonyCallback / PhoneStateListener for RAT, signal, cell ID. Alerts on 2G drops, downgrades, sudden cell changes. Lock 2G/LTE-NR via Shizuku when the OEM allows it; otherwise open system settings. Backup import cannot turn this on. Not universal.",
+                "Off until you turn it on. Watches signal and cell changes and warns about drops to 2G or sudden cell switches. Can lock the network type with Shizuku where the phone allows it.",
                 color = Muted,
                 fontSize = 13.sp,
             )
@@ -818,7 +858,7 @@ fun SettingsScreen(
         }
         Section("Mods") {
             Text(
-                "Off by default. LSPosed, LSPatch, Geto (JackEblan/Geto, 90% confidence) and MMRL. Each tool has a root path and a non-root path. Full engines are not vendored — this opens the stock GPLv3 apps and uses Shizuku helpers when you enabled Shizuku. Backup import cannot turn Mods on.",
+                "LSPosed, LSPatch, Geto and MMRL in one place, with a root and a no-root path for each. Off until you turn it on.",
                 color = Muted,
                 fontSize = 13.sp,
             )
@@ -826,7 +866,7 @@ fun SettingsScreen(
         }
         Section("Share targets") {
             Text(
-                "Direct-share shortcuts and ChooserTargets only list VictorSMS, Victorious Browser, File Manager, and DroidCommand AI when that package is installed and its signing cert matches a pin. The controller debug cert is pre-pinned. Other fleet apps stay hidden until you trust the installed cert (does not invent a pin).",
+                "Fleet apps (VictorSMS, Victorious Browser, File Manager, DroidCommand AI) show up in Android's share sheet once they are installed and their signing key is trusted.",
                 color = Muted,
                 fontSize = 13.sp,
             )
@@ -884,8 +924,10 @@ fun SettingsScreen(
             Button(onClick = onHelp) { Text("Open the manual") }
         }
         val currentNote = note
-        if (currentNote != null) {
-            Text(currentNote, color = Magenta, modifier = Modifier.padding(top = 12.dp))
+        if (currentNote != null && (page != null || query.isNotBlank())) {
+            GlassCard(modifier = Modifier.padding(top = 12.dp), accent = LocalFleetColors.current.secondary) {
+                Text(currentNote, color = LocalFleetColors.current.secondary)
+            }
         }
         if (askContacts) {
             AlertDialog(
@@ -981,12 +1023,28 @@ fun SettingsScreen(
             )
         }
     }
+    }
 }
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    Text(title, color = Magenta, fontSize = 16.sp, modifier = Modifier.padding(top = 20.dp, bottom = 6.dp))
-    content()
+    val view = LocalSettingsView.current
+    val section = SettingsCatalog.section(title)
+    if (!SettingsCatalog.shows(section, view.page, view.query)) return
+    val colors = LocalFleetColors.current
+    GlassCard(modifier = Modifier.padding(top = 12.dp)) {
+        if (view.query.isNotBlank()) {
+            Text(section.page.title.uppercase(), color = colors.muted, fontSize = 11.sp, letterSpacing = 1.sp)
+        }
+        Text(
+            section.title,
+            color = colors.onBackground,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 6.dp),
+        )
+        content()
+    }
 }
 
 @Composable

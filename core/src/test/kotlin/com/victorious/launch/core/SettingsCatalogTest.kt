@@ -1,40 +1,40 @@
 package com.victorious.launch.core
 
-import com.victorious.launch.core.search.SettingsCatalog
+import com.victorious.launch.core.settings.SettingsCatalog
+import com.victorious.launch.core.settings.SettingsPage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsCatalogTest {
-    private fun first(q: String, sdk: Int = 35) = SettingsCatalog.search(q, sdk).firstOrNull()?.title
-
     @Test
-    fun commonWords() {
-        assertEquals("Wi-Fi", first("wifi"))
-        assertEquals("Bluetooth", first("blue"))
-        assertEquals("Do Not Disturb", first("dnd"))
-        assertEquals("Developer options", first("dev"))
-        assertEquals("Network and internet", first("hotspot"))
-        assertEquals("Airplane mode", first("airplane"))
+    fun everyPageHasSectionsAndKeysAreUnique() {
+        SettingsPage.entries.forEach { assertTrue(it.name, SettingsCatalog.sections(it).isNotEmpty()) }
+        assertEquals(SettingsCatalog.SECTIONS.size, SettingsCatalog.SECTIONS.map { it.key }.toSet().size)
     }
 
     @Test
-    fun sdkAndAvailability() {
-        assertTrue(SettingsCatalog.search("night light", sdk = 25).none { it.title == "Night Light" })
-        assertEquals("Night Light", first("night light", sdk = 26))
-        val noWifi = SettingsCatalog.search("wifi", sdk = 35, available = { !it.endsWith("WIFI_SETTINGS") })
-        assertTrue(noWifi.none { it.title == "Wi-Fi" })
+    fun searchMatchesTitlesKeywordsAndPagesWithAllWords() {
+        val github = SettingsCatalog.section("GitHub widgets")
+        assertTrue(SettingsCatalog.matches(github, "github"))
+        assertTrue(SettingsCatalog.matches(github, "sign in"))
+        assertTrue(SettingsCatalog.matches(github, "ACCOUNT widget"))
+        assertFalse(SettingsCatalog.matches(github, "github lsposed"))
+        assertFalse(SettingsCatalog.matches(github, "   "))
     }
 
     @Test
-    fun shortOrUnknownQueries() {
-        assertTrue(SettingsCatalog.search("w", sdk = 35).isEmpty())
-        assertTrue(SettingsCatalog.search("spotify", sdk = 35).isEmpty())
-        assertTrue(SettingsCatalog.search("battery", sdk = 35, limit = 1).size == 1)
+    fun aSectionShowsOnItsPageOrInSearchOnly() {
+        val theme = SettingsCatalog.section("Fleet theme")
+        assertTrue(SettingsCatalog.shows(theme, SettingsPage.LOOK, ""))
+        assertFalse(SettingsCatalog.shows(theme, null, ""))
+        assertFalse(SettingsCatalog.shows(theme, SettingsPage.FLEET, ""))
+        assertTrue(SettingsCatalog.shows(theme, null, "neon"))
     }
 
     @Test
-    fun actionsAreUnique() {
-        assertEquals(SettingsCatalog.PAGES.size, SettingsCatalog.PAGES.map { it.action }.toSet().size)
+    fun unknownBlocksLandInHelpSoTheyAreNotLost() {
+        assertEquals(SettingsPage.HELP, SettingsCatalog.section("Something new").page)
     }
 }

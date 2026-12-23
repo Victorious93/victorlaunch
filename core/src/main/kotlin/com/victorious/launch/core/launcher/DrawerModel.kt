@@ -2,18 +2,27 @@ package com.victorious.launch.core.launcher
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
-/** Auto categories for drawer tabs. [androidCategory] mirrors ApplicationInfo.category. */
+/** Auto categories for drawer tabs, in chip order. [AppClassifier] picks one for each app. */
 enum class AppCategory(val title: String) {
     FLEET("Fleet"),
+    AI("AI"),
     SOCIAL("Social"),
     MEDIA("Media"),
     GAMES("Games"),
     PRODUCTIVITY("Work"),
-    MAPS("Travel"),
-    NEWS("News"),
+    DEV("Dev & Security"),
     TOOLS("Tools"),
+    MAPS("Travel"),
+    READING("Learn & Read"),
+    NEWS("News"),
+    SHOPPING("Shopping"),
+    FINANCE("Money"),
+    HEALTH("Health"),
+    SMART_HOME("Smart Home"),
     SYSTEM("System"),
     OTHER("Other"),
 }
@@ -23,42 +32,32 @@ enum class AppCategory(val title: String) {
 data class DrawerTab(val id: String, val title: String, val packages: List<String> = emptyList())
 
 object DrawerModel {
-    // android.content.pm.ApplicationInfo.CATEGORY_* values (stable public constants).
-    private const val CAT_GAME = 0
-    private const val CAT_AUDIO = 1
-    private const val CAT_VIDEO = 2
-    private const val CAT_IMAGE = 3
-    private const val CAT_SOCIAL = 4
-    private const val CAT_NEWS = 5
-    private const val CAT_MAPS = 6
-    private const val CAT_PRODUCTIVITY = 7
-    private const val CAT_ACCESSIBILITY = 8
+    fun categorize(
+        packageName: String,
+        androidCategory: Int? = null,
+        isSystem: Boolean = false,
+        label: String = "",
+        fleetPackages: Set<String> = AppClassifier.FLEET_PACKAGES,
+    ): AppCategory = AppClassifier.categorize(packageName, label, androidCategory, isSystem, fleetPackages)
 
-    private val keywordRules: List<Pair<AppCategory, List<String>>> =
-        listOf(
-            AppCategory.SOCIAL to listOf("whatsapp", "telegram", "signal", "messag", "sms", "mms", "facebook", "instagram", "twitter", "discord", "reddit", "snapchat", "mail", "dialer", "contacts"),
-            AppCategory.MEDIA to listOf("music", "spotify", "youtube", "video", "camera", "gallery", "photo", "podcast", "player", "netflix"),
-            AppCategory.MAPS to listOf("maps", "navigation", "uber", "lyft", "transit", "waze"),
-            AppCategory.PRODUCTIVITY to listOf("docs", "sheets", "office", "calendar", "notes", "drive", "slack", "keep", "todo", "pdf"),
-            AppCategory.TOOLS to listOf("calculator", "clock", "files", "filemanager", "termux", "vpn", "browser", "chrome", "firefox", "keyboard", "settings", "shizuku"),
-            AppCategory.NEWS to listOf("news", "feed"),
-        )
-
-    fun categorize(packageName: String, androidCategory: Int? = null, isSystem: Boolean = false): AppCategory {
-        val pkg = packageName.lowercase()
-        if (pkg.startsWith("com.victorious.")) return AppCategory.FLEET
-        when (androidCategory) {
-            CAT_GAME -> return AppCategory.GAMES
-            CAT_AUDIO, CAT_VIDEO, CAT_IMAGE -> return AppCategory.MEDIA
-            CAT_SOCIAL -> return AppCategory.SOCIAL
-            CAT_NEWS -> return AppCategory.NEWS
-            CAT_MAPS -> return AppCategory.MAPS
-            CAT_PRODUCTIVITY -> return AppCategory.PRODUCTIVITY
-            CAT_ACCESSIBILITY -> return AppCategory.TOOLS
+    /** Categories the user picked for apps, keyed by package. Unknown names are dropped. */
+    fun decodeOverrides(raw: String?): Map<String, AppCategory> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return try {
+            json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), raw)
+                .mapNotNull { (pkg, name) -> AppCategory.entries.firstOrNull { it.name == name }?.let { pkg to it } }
+                .toMap()
+        } catch (_: Exception) {
+            emptyMap()
         }
-        keywordRules.forEach { (cat, words) -> if (words.any { it in pkg }) return cat }
-        return if (isSystem) AppCategory.SYSTEM else AppCategory.OTHER
     }
+
+    fun encodeOverrides(overrides: Map<String, AppCategory>): String =
+        json.encodeToString(MapSerializer(String.serializer(), String.serializer()), overrides.mapValues { it.value.name })
+
+    /** Sets [pkg]'s category; null goes back to the automatic one. */
+    fun withOverride(overrides: Map<String, AppCategory>, pkg: String, category: AppCategory?): Map<String, AppCategory> =
+        if (category == null) overrides - pkg else overrides + (pkg to category)
 
     /** Categories that have at least one app, in enum order. */
     fun presentCategories(categories: Collection<AppCategory>): List<AppCategory> {

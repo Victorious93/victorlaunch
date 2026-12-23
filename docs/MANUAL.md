@@ -380,6 +380,24 @@ If an app still lands in the wrong place, long-press it → **Move to category**
 unit-tested (`AppClassifierTest`). [Guessing] Not tested on a phone yet; picks are not in the
 backup file yet.
 
+### Settings per app
+
+Long-press any app → **Settings while open** to pick settings that change only while that app is
+open: **Developer options**, **USB debugging**, **Wireless debugging**, **Animation speed**,
+**Stay awake while charging** and **Pop-up notifications**. **As is** leaves a setting alone.
+VictorLaunch changes them just before it opens the app (tap, search, gesture, shortcut or split
+screen) and puts them back when home shows again, after a crash or a reboot too. A setting you
+changed yourself while the app was open keeps your change. Switching straight to another app from
+Recents keeps the changes until you come home.
+
+It needs `WRITE_SECURE_SETTINGS`, granted once with **Grant with Shizuku** (in the dialog or in
+Settings → Safety & power → **Settings per app**). After that it works without Shizuku. Turning
+off USB or wireless debugging stops Shizuku if you started Shizuku that way. Settings → Settings
+per app lists the apps you set up, with **Edit**, **Clear** and **Put them back now**. These
+choices are not in the backup. The idea comes from Geto (JackEblan/Geto); the code is
+VictorLaunch's own. [Certain] the apply and restore rules are unit-tested (`PerAppSettingsTest`).
+[Guessing] Not tested on a phone yet; some apps may also check other signs of developer mode.
+
 ### Drawer scrolling
 
 On the full app list (Personal → All, or Island), an **A to Z bar** runs down the right edge. Tap or

@@ -53,6 +53,20 @@ class AndroidHost(
 
     override fun preferences(): LauncherPreferences = settings.launcherPreferences()
 
+    override fun fleetActions(): List<com.victorious.launch.core.fleet.FleetPublicAction> {
+        val locked = settings.launcherPreferences().lockedPackages.toSet()
+        return catalog.personal()
+            .distinctBy { it.packageName }
+            .filter { com.victorious.launch.core.fleet.FleetPublicActions.isFleetPackage(it.packageName) && it.packageName !in locked }
+            .flatMap { app ->
+                runCatching {
+                    val shortcuts = com.victorious.launch.launcher.AppActions.shortcuts(context, app)
+                    val capability = com.victorious.launch.fleet.FleetToggleResolver.capability(context, app.packageName, app.user)
+                    com.victorious.launch.core.fleet.FleetPublicActions.extras(app.packageName, shortcuts.map { it.label }, capability)
+                }.getOrDefault(emptyList())
+            }
+    }
+
     override fun applyPreferences(prefs: LauncherPreferences) {
         settings.applyPreferences(prefs)
         settings.setExternalControlEnabled(false)

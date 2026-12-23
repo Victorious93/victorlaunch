@@ -39,6 +39,11 @@ fi
   echo "Pass: prot=signature"
   echo
 
+  echo "== 2b. Who owns each profile =="
+  adb shell dumpsys device_policy | tr -d '\r' | grep -i 'profile owner\|device owner\|admin=Component' | sed 's/^ */  /' | head -n 10
+  echo "VictorLaunch owns a profile only if a line names $PKG/.island.IslandAdminReceiver."
+  echo
+
   echo "== 3. Island launch from adb must be refused =="
   users=$(adb shell pm list users | tr -d '\r' | sed -n 's/.*UserInfo{\([0-9]*\):.*/\1/p' | grep -v '^0$')
   if [ -z "$users" ]; then
@@ -51,7 +56,8 @@ fi
         -n "$PKG/.island.IslandActionActivity" 2>&1 | tr -d '\r' | grep -i -m2 'denial\|security\|error\|starting' \
         || echo "(no output)"
     done
-    echo "Pass: each line says Permission Denial / SecurityException."
+    echo "Pass: each line says Permission Denial / SecurityException, or that the activity"
+    echo "can't be resolved (VictorLaunch isn't installed in that profile, so there is nothing to reach)."
   fi
   echo
 

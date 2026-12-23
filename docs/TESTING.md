@@ -126,6 +126,25 @@ Both apps installed on the same phone.
    command** → `app.launch` for that app ([Guessing] if its menu offers it). **Pass:** VictorLaunch answers with a
    `permission` error and the app doesn't open without your fingerprint.
 
+## 5. First-run setup guide
+
+Needs a fresh install: uninstall VictorLaunch first (export a backup if you
+want your layout), then install `debug-latest`.
+
+1. Open VictorLaunch. **Pass:** the **Set up VictorLaunch** page shows before
+   the home screen.
+2. Tap **Start**, then on each step tap its button, set the thing in Android,
+   and come back. **Pass:** the step turns to **✓ Done** without leaving the
+   page, and the count at the top goes up.
+3. On a step you don't want, tap **Skip this step**. **Pass:** it moves on and
+   the summary lists it as **Skipped**.
+4. Tap **Finish**, then press Home, rotate the phone and restart it.
+   **Pass:** the guide doesn't open again.
+5. Settings → **Setup guide** → **Open setup guide**. **Pass:** it opens with
+   the same marks.
+6. If a work profile from another app is on the phone: **Pass:** the Island
+   step says another app made it, instead of offering **Create work profile**.
+
 ## Also new since Dec 22 (no separate check needed)
 
 PRs #74 to #116 add folder and dock editing, Undo after removing items, a
@@ -140,6 +159,7 @@ anything there looks wrong while you test, add a line to the table.
 | 2 | Island fix | | | not run | |
 | 3 | Hide and Lock | | | not run | |
 | 4 | DroidCommand bridge | | | not run | |
+| 5 | First-run setup guide | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

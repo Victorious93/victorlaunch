@@ -75,6 +75,7 @@ fun SettingsScreen(
     onGitHub: () -> Unit = {},
     onDevice: () -> Unit = {},
     onThemeGallery: () -> Unit = {},
+    onSetup: () -> Unit = {},
     /** Asks for biometrics (title, then what to do once it passes). Used to take a lock off. */
     unlock: (String, () -> Unit) -> Unit = { _, onOk -> onOk() },
     onClose: () -> Unit,
@@ -291,6 +292,14 @@ fun SettingsScreen(
             if (packs.isEmpty()) {
                 Text("No ADW/GO/Nova icon packs installed.", color = Muted, fontSize = 12.sp)
             }
+        }
+        Section("Setup guide") {
+            Text(
+                "Walks through the Android settings VictorLaunch uses: Home app, notification and usage access, app installs, screen lock, DroidCommand AI, Island, Shizuku and accessibility. Each step opens the right screen.",
+                color = Muted,
+                fontSize = 13.sp,
+            )
+            Button(onClick = onSetup, modifier = Modifier.padding(top = 8.dp)) { Text("Open setup guide") }
         }
         Section("Default launcher") {
             Text(

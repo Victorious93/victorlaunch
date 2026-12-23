@@ -54,6 +54,12 @@ data class LauncherPreferences(
     val iconOverrides: Map<String, com.victorious.launch.core.launcher.IconOverride>? = null,
     /** Per-app swipe-up actions (package to action). Null means not loaded, like [drawerTabs]. */
     val iconSwipes: Map<String, com.victorious.launch.core.launcher.GestureBinding>? = null,
+    /** Home gestures and headset triggers you changed. Null means not loaded, like [drawerTabs]. */
+    val gestures: Map<com.victorious.launch.core.launcher.HomeGesture, com.victorious.launch.core.launcher.GestureBinding>? = null,
+    /** Your own named search shortcuts. Null means not loaded, like [drawerTabs]. */
+    val customShortcuts: List<com.victorious.launch.core.search.CustomShortcut>? = null,
+    /** Dock, icon, label, drawer and page settings. Null means not loaded, like [drawerTabs]. */
+    val homeLook: com.victorious.launch.core.launcher.HomeLayoutConfig? = null,
 ) {
     companion object {
         const val SCHEMA_VERSION = 1
@@ -228,6 +234,44 @@ object ConfigBackupCodec {
                     ),
                 )
             }
+            prefs.gestures?.let { all ->
+                put(
+                    "gestures",
+                    JsonArray(
+                        all.entries.sortedBy { it.key.ordinal }.filter { (g, b) -> gestureUsable(g, b) }.map { (g, b) ->
+                            buildJsonObject {
+                                put("gesture", g.name)
+                                put("action", b.action.name)
+                                if (b.packageName != null) put("target", b.packageName)
+                            }
+                        },
+                    ),
+                )
+            }
+            prefs.customShortcuts?.let { all ->
+                put(
+                    "customShortcuts",
+                    JsonArray(
+                        shortcutsForExport(all).map { sc ->
+                            buildJsonObject {
+                                put("name", sc.name.trim())
+                                put("link", sc.link.trim())
+                            }
+                        },
+                    ),
+                )
+            }
+            prefs.homeLook?.let { look ->
+                put(
+                    "homeLook",
+                    buildJsonObject {
+                        look.clamped().encode().split(';').forEach { kv ->
+                            val i = kv.indexOf('=')
+                            if (i > 0) put(kv.substring(0, i), kv.substring(i + 1))
+                        }
+                    },
+                )
+            }
             prefs.drawerTabs?.let { tabs ->
                 put(
                     "drawerTabs",
@@ -266,6 +310,9 @@ object ConfigBackupCodec {
             drawerTabs = if (obj.containsKey("drawerTabs")) drawerTabList(obj["drawerTabs"], notes) else null,
             iconOverrides = if (obj.containsKey("iconOverrides")) iconOverrideMap(obj["iconOverrides"], notes) else null,
             iconSwipes = if (obj.containsKey("iconSwipes")) iconSwipeMap(obj["iconSwipes"], notes) else null,
+            gestures = if (obj.containsKey("gestures")) gestureMap(obj["gestures"], notes) else null,
+            customShortcuts = if (obj.containsKey("customShortcuts")) shortcutList(obj["customShortcuts"], notes) else null,
+            homeLook = if (obj.containsKey("homeLook")) homeLook(obj["homeLook"], notes) else null,
         )
     }
 
@@ -295,6 +342,9 @@ object ConfigBackupCodec {
                         drawerTabs = live.drawerTabs?.let { mine -> mine.ifEmpty { incoming.drawerTabs ?: mine } },
                         iconOverrides = live.iconOverrides?.let { mine -> mine.ifEmpty { incoming.iconOverrides ?: mine } },
                         iconSwipes = live.iconSwipes?.let { mine -> mine.ifEmpty { incoming.iconSwipes ?: mine } },
+                        gestures = live.gestures?.let { mine -> mine.ifEmpty { incoming.gestures ?: mine } },
+                        customShortcuts = live.customShortcuts?.let { mine -> mine.ifEmpty { incoming.customShortcuts ?: mine } },
+                        homeLook = live.homeLook,
                     )
                 BackupConflictPolicy.OVERWRITE ->
                     incoming.copy(
@@ -302,6 +352,9 @@ object ConfigBackupCodec {
                         drawerTabs = live.drawerTabs?.let { mine -> incoming.drawerTabs ?: mine },
                         iconOverrides = live.iconOverrides?.let { mine -> incoming.iconOverrides ?: mine },
                         iconSwipes = live.iconSwipes?.let { mine -> incoming.iconSwipes ?: mine },
+                        gestures = live.gestures?.let { mine -> incoming.gestures ?: mine },
+                        customShortcuts = live.customShortcuts?.let { mine -> incoming.customShortcuts ?: mine },
+                        homeLook = live.homeLook?.let { mine -> incoming.homeLook ?: mine },
                     )
                 BackupConflictPolicy.MERGE_BY_ID ->
                     live.copy(
@@ -321,8 +374,23 @@ object ConfigBackupCodec {
                         // Yours win; the file only fills apps you haven't edited.
                         iconOverrides = live.iconOverrides?.let { mine -> incoming.iconOverrides.orEmpty() + mine },
                         iconSwipes = live.iconSwipes?.let { mine -> incoming.iconSwipes.orEmpty() + mine },
+                        gestures = live.gestures?.let { mine -> incoming.gestures.orEmpty() + mine },
+                        customShortcuts =
+                            live.customShortcuts?.let { mine ->
+                                val names = mine.map { it.name.lowercase() }.toSet()
+                                (mine + incoming.customShortcuts.orEmpty().filterNot { it.name.lowercase() in names })
+                                    .take(com.victorious.launch.core.search.CustomShortcuts.MAX)
+                            },
+                        // Like grid columns, merge keeps how your home looks.
+                        homeLook = live.homeLook,
                     )
-            }.copy(externalControlEnabled = false)
+            }.let { out ->
+                // A file never locks or unlocks your home layout; that switch stays in Settings.
+                out.copy(
+                    externalControlEnabled = false,
+                    homeLook = out.homeLook?.let { look -> look.copy(layoutLocked = live.homeLook?.layoutLocked ?: false) },
+                )
+            }
 
         val notes = decodeNotes.toMutableList()
         if (incomingRequestedRemote) {
@@ -466,6 +534,80 @@ object ConfigBackupCodec {
         }
         if (dropped > 0) notes.add("iconSwipes: skipped $dropped entries with an unknown action, a missing app or a repeat")
         return out
+    }
+
+    private fun gestureUsable(g: com.victorious.launch.core.launcher.HomeGesture, b: com.victorious.launch.core.launcher.GestureBinding): Boolean {
+        val offered = g in com.victorious.launch.core.launcher.GestureMap.ASSIGNABLE || g in com.victorious.launch.core.launcher.GestureMap.HEADSET_TRIGGERS
+        if (!offered || b.action !in com.victorious.launch.core.launcher.GestureMap.actionsFor(g)) return false
+        return if (b.action == com.victorious.launch.core.launcher.GestureAction.LAUNCH_APP) {
+            b.packageName != null && PACKAGE_NAME.matches(b.packageName)
+        } else {
+            b.packageName == null
+        }
+    }
+
+    /** Your shortcuts as saved, minus any whose link names a key or token (it would leak into the file). */
+    internal fun shortcutsForExport(all: List<com.victorious.launch.core.search.CustomShortcut>) =
+        all.filter { com.victorious.launch.core.search.CustomShortcuts.isValid(it) && !FORBIDDEN.containsMatchIn(it.link) }
+            .take(com.victorious.launch.core.search.CustomShortcuts.MAX)
+
+    /** Gestures from a backup: only gestures and actions the gesture settings offer. */
+    private fun gestureMap(
+        el: JsonElement?,
+        notes: MutableList<String>,
+    ): Map<com.victorious.launch.core.launcher.HomeGesture, com.victorious.launch.core.launcher.GestureBinding> {
+        if (el !is JsonArray) return emptyMap()
+        var dropped = 0
+        val out = LinkedHashMap<com.victorious.launch.core.launcher.HomeGesture, com.victorious.launch.core.launcher.GestureBinding>()
+        el.forEach { item ->
+            val obj = item as? JsonObject
+            val g = com.victorious.launch.core.launcher.HomeGesture.entries.firstOrNull { it.name == primitive(obj?.get("gesture")) }
+            val a = com.victorious.launch.core.launcher.GestureAction.entries.firstOrNull { it.name == primitive(obj?.get("action")) }
+            val target = primitive(obj?.get("target"))?.trim()?.ifEmpty { null }
+            val b =
+                a?.let {
+                    com.victorious.launch.core.launcher.GestureBinding(it, if (it == com.victorious.launch.core.launcher.GestureAction.LAUNCH_APP) target else null)
+                }
+            if (g == null || b == null || !gestureUsable(g, b) || out.containsKey(g)) dropped++ else out[g] = b
+        }
+        if (dropped > 0) notes.add("gestures: skipped $dropped entries with an unknown gesture or action, or a repeat")
+        return out
+    }
+
+    /** Shortcuts from a backup, checked like the editor checks them; a repeated name keeps the first. */
+    private fun shortcutList(el: JsonElement?, notes: MutableList<String>): List<com.victorious.launch.core.search.CustomShortcut> {
+        if (el !is JsonArray) return emptyList()
+        var dropped = 0
+        val seen = HashSet<String>()
+        val out = mutableListOf<com.victorious.launch.core.search.CustomShortcut>()
+        el.forEach { item ->
+            val obj = item as? JsonObject
+            val sc =
+                com.victorious.launch.core.search.CustomShortcut(
+                    primitive(obj?.get("name"))?.trim().orEmpty(),
+                    primitive(obj?.get("link"))?.trim().orEmpty(),
+                )
+            if (!com.victorious.launch.core.search.CustomShortcuts.isValid(sc) || !seen.add(sc.name.lowercase()) ||
+                out.size >= com.victorious.launch.core.search.CustomShortcuts.MAX
+            ) {
+                dropped++
+            } else {
+                out += sc
+            }
+        }
+        if (dropped > 0) notes.add("customShortcuts: skipped $dropped that were invalid, repeated or past ${com.victorious.launch.core.search.CustomShortcuts.MAX}")
+        return out
+    }
+
+    /** Home look from a backup: unknown keys are ignored, bad values fall back, everything is clamped. */
+    private fun homeLook(el: JsonElement?, notes: MutableList<String>): com.victorious.launch.core.launcher.HomeLayoutConfig? {
+        val obj = el as? JsonObject
+        if (obj == null) {
+            notes.add("homeLook: not an object; left as it is")
+            return null
+        }
+        val text = obj.entries.mapNotNull { (k, v) -> primitive(v)?.let { "$k=$it" } }.joinToString(";")
+        return com.victorious.launch.core.launcher.HomeLayoutConfig.decode(text)
     }
 
     private val PACKAGE_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")

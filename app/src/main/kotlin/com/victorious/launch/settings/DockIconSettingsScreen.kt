@@ -154,6 +154,15 @@ fun DockIconSettingsScreen(
         Toggle("Hide the status bar on home (swipe down from the top to see it)", cfg.hideStatusBar) { save(cfg.copy(hideStatusBar = it)) }
         Toggle("Dark status bar icons (for light wallpapers)", cfg.darkStatusIcons) { save(cfg.copy(darkStatusIcons = it)) }
         Toggle("Wallpaper moves with the pages", cfg.wallpaperScroll) { save(cfg.copy(wallpaperScroll = it)) }
+        Text("App open animation", color = colors.onBackground, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            com.victorious.launch.core.launcher.OpenAnimation.entries.forEach { a ->
+                val picked = cfg.openAnimation == a
+                TextButton(onClick = { save(cfg.copy(openAnimation = a)) }) {
+                    Text(a.title, color = if (picked) colors.primary else colors.muted, fontSize = if (picked) 15.sp else 14.sp)
+                }
+            }
+        }
 
         Header("App drawer grid")
         Stepper("Columns", cfg.drawerColumns, HomeLayoutConfig.DRAWER_COLUMNS) { save(cfg.copy(drawerColumns = it)) }

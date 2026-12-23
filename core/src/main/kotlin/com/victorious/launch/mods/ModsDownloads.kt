@@ -34,11 +34,17 @@ object ModsDownloads {
     const val MAX_BYTES = 120L * 1024 * 1024
     const val API_MAX_BYTES = 512L * 1024
 
+    /**
+     * Every download source, in one place. The first source of a tool is the default.
+     * Vector-V (Victorious93/Vector-V) and LSPatch-V (Victorious93/LSPatch-V) are the user's own
+     * forks; until they publish releases, VictorLaunch downloads from JingMatrix's Vector (the
+     * maintained LSPosed) and LSPatch. Switching is one line each: put the fork first.
+     */
     val SOURCES: List<ModsSource> =
         listOf(
-            ModsSource(ModsTool.LSPOSED, "JingMatrix", "LSPosed", "Maintained fork (JingMatrix)", true, ModsAssetKind.MODULE_ZIP),
+            ModsSource(ModsTool.LSPOSED, "JingMatrix", "Vector", "Vector, maintained LSPosed (JingMatrix)", true, ModsAssetKind.MODULE_ZIP),
             ModsSource(ModsTool.LSPOSED, "LSPosed", "LSPosed", "Original (archived)", false, ModsAssetKind.MODULE_ZIP),
-            ModsSource(ModsTool.LSPATCH, "JingMatrix", "LSPatch", "Maintained fork (JingMatrix)", true, ModsAssetKind.APK),
+            ModsSource(ModsTool.LSPATCH, "JingMatrix", "LSPatch", "LSPatch, maintained (JingMatrix)", true, ModsAssetKind.APK),
             ModsSource(ModsTool.LSPATCH, "LSPosed", "LSPatch", "Original (archived)", false, ModsAssetKind.APK),
             ModsSource(ModsTool.GETO, "JackEblan", "Geto", "Geto releases", true, ModsAssetKind.APK),
             ModsSource(ModsTool.MMRL, "MMRLApp", "MMRL", "MMRL releases", true, ModsAssetKind.APK),

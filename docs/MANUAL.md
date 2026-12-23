@@ -175,7 +175,9 @@ it works and risks**.
 
 **Download.** Reads the latest GitHub release of the source shown under the button and fetches
 it only when you tap. Tap **From: … · tap to switch** to change source. LSPosed and LSPatch offer
-the maintained fork (JingMatrix) and the original repos, which are archived. The file must come
+JingMatrix's maintained builds (Vector for LSPosed, and LSPatch) and the original repos, which are
+archived. The LSPosed card is labelled **Vector-V (LSPosed)**, after your fork; downloads switch to
+Vector-V and LSPatch-V once those publish releases. The file must come
 from that repo's own release, and when GitHub publishes a SHA-256 digest the file must match it
 or it is deleted.
 - LSPatch, Geto and MMRL are apps: Android's installer asks you to confirm.

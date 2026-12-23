@@ -182,6 +182,7 @@ fun HomeScreen(
                     }
                 }
             GestureAction.LOCK_SCREEN -> GestureActions.lockScreen(activity)
+            GestureAction.OPEN_RECENTS -> GestureActions.openRecents(activity)
             else -> Unit
         }
     }

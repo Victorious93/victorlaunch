@@ -310,21 +310,31 @@ It refreshes once a minute while shown. Alarm and battery use public Android API
 Pressing **Home** while VictorLaunch is already in front first closes an open panel (drawer, search,
 Settings and the rest), then goes back to the main home page. Pressing it again on the main page
 runs the action set in Settings → **Home gestures** → **Home button, again on home**: open the app
-drawer, open search, open the fleet tray, expand notifications, launch an app or lock the screen.
+drawer, open search, open the fleet tray, expand notifications, launch an app, lock the screen or open Recent apps.
 It does nothing until you pick one. A Home press from another app just brings you home as before.
 Borrowed from Nova. [Certain] the decision (panel, then main page, then action) is unit-tested.
 [Guessing] Not tested on a phone yet; some phones' gesture navigation may not deliver a second Home
 press to the launcher.
 
+### Recent apps and Lock screen
+
+Any home gesture, headset trigger, the Home button or an icon swipe can be set to **Recent apps**
+or **Lock screen**. Both go through one optional accessibility service, **VictorLaunch gesture
+actions** (Settings → Accessibility), which is off until you turn it on. It runs only those two
+system actions, and only when you made that gesture: it reads no screen content and receives no
+events. With the service off, the gesture shows a note and opens Accessibility settings. Older
+builds called the service "VictorLaunch gesture lock". [Certain] which gestures offer it is
+unit-tested. [Guessing] Not tested on a phone yet.
+
 ### Headset triggers
 
 Settings → **Home gestures** → **Headset** lists two triggers, **Headset connected** and
 **Headset disconnected**. Both do nothing until you pick an action: Launch app, Expand
-notifications, Lock screen, Open app drawer or Open search.
+notifications, Lock screen, Recent apps, Open app drawer or Open search.
 
 - A trigger fires when a wired, USB-C or Bluetooth headset connects or disconnects, using
   Android's audio device callback. No permission is needed.
-- Expand notifications and Lock screen run from any app. Launch app, Open app drawer and Open
+- Expand notifications, Lock screen and Recent apps run from any app. Launch app, Open app drawer and Open
   search run only when the home screen is in front. [Likely] Android blocks a launcher from
   opening apps while another app is in front.
 - A headset that is already connected when VictorLaunch starts does not count as "connected".

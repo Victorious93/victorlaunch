@@ -114,12 +114,7 @@ No new permissions unless the row says so.
 | V11 | Wallpaper moves with the home pages (off by default). | PR merged and tried on a phone. |
 | V12 | **Save APK** in an app's long-press menu: copies the installed APK out through the file picker (split APKs saved as a folder or zip). | PR merged and tried on a phone. |
 | V13 | Home status bar: hide it on home, or switch its icons dark for light wallpapers. | PR merged and tried on a phone. |
+| V14 | **Recent apps** as a gesture action (done 2026-12-23, not phone-tested). Uses the opt-in accessibility service, which now runs only Lock screen and Recents; you said yes to widening it on 2026-12-23. | PR merged and tried on a phone. |
 | V15 | **Terminal shortcut.** A gesture action and a home or drawer shortcut that open VictorSuite's terminal or DroidCommand's command screen through their public launch intents, with a short note when the app isn't installed. No shell, command running or new permission inside VictorLaunch. | PR merged and tried on a phone. |
-
-Needs the owner's say-so before any work, because it widens a sensitive permission:
-
-| # | Item | Why it needs a yes |
-|---|---|---|
-| V14 | **Recent apps** as a gesture action. | Uses the opt-in accessibility service, whose only job today is locking the screen. |
 
 Left out on purpose: Nova's Device Admin screen lock (VictorLaunch already locks through its opt-in accessibility service), hiding the clock (needs `WRITE_SECURE_SETTINGS` granted over ADB), Close app and Relaunch (`KILL_BACKGROUND_PROCESSES` can't stop foreground apps; Shizuku force-stop already exists), usage-access ranking (VictorLaunch counts its own launches instead), crash and usage reporting, cloud shortcut search and music suggestions (third-party accounts and network), the Discover feed page, and licence checks.

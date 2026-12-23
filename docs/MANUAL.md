@@ -422,6 +422,10 @@ Settings → **Fleet theme**.
    Search matches the start of a name, the start of any word, initials and loose letter order.
    Accents don't matter ("cafe" finds Café), and a capital inside a name starts a new word, so "yt"
    finds YouTube and "app" finds WhatsApp. [Certain] unit-tested.
+   **Your own tabs.** Tap **+ Tab** in the chip row to make one, then long-press an app in **All**
+   and pick **Add to** *tab*. With your tab selected, the row under the chips has **Rename** (up to
+   30 characters), **Move left**, **Move right** and **Delete tab**, which asks first; deleting a tab
+   never uninstalls anything. [Guessing] Not tested on a phone yet.
 
 5. Tap the **mic** in the search field to search by voice. The first time, a short note explains
    the microphone use before Android asks. Say "open Spotify" to open the top match (locked apps

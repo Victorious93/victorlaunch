@@ -28,6 +28,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -113,7 +116,9 @@ fun LawnchairWorkspace(
     val colors = LocalFleetColors.current
     val iconStyle = settings.iconStyle()
     val columns = settings.launcherPreferences().gridColumns.coerceIn(3, 6)
-    val look = settings.homeLayout().also { layoutRev }
+    // Bumped after Page overview saves, so the page count and main page re-read at once.
+    var pageRev by remember { mutableIntStateOf(0) }
+    val look = settings.homeLayout().also { layoutRev; pageRev }
     val hidden = settings.launcherPreferences().hiddenPackages.toSet()
     // Bumped after each edit made on this screen. Settings writes aren't observable, and the
     // menus that edit live inside child composables, so without this a removed icon could stay
@@ -146,9 +151,13 @@ fun LawnchairWorkspace(
     }
     val items = settings.launcherPreferences().workspace.also { layoutRev; editRev }
     val lockedFolders = settings.launcherPreferences().lockedFolders.also { layoutRev; editRev }
-    val workspacePages = WorkspacePages.pageCount(items).coerceAtLeast(1)
+    val pageState = com.victorious.launch.core.launcher.PageOverview.state(items, look)
+    val workspacePages = pageState.pageCount
     val pages = workspacePages + 1 // page 0 is the Fleet dashboard; home starts at page 1
-    val pagerState = rememberPagerState(initialPage = 1, pageCount = { pages })
+    // The home page you picked as main in Page overview (pager index; the first home page by default).
+    val mainPagerPage = com.victorious.launch.core.launcher.PageOverview.pagerIndex(pageState.mainPage)
+    val pagerState = rememberPagerState(initialPage = mainPagerPage, pageCount = { pages })
+    var overviewOpen by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     // Wallpaper follows the pages (Dock & icons → Wallpaper moves with pages); centred when off.
     val hostView = androidx.compose.ui.platform.LocalView.current
@@ -180,7 +189,8 @@ fun LawnchairWorkspace(
                 }
             GestureAction.PREV_PAGE ->
                 scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) }
-            GestureAction.GO_TO_MAIN_PAGE -> scope.launch { pagerState.animateScrollToPage(MAIN_HOME_PAGE) }
+            GestureAction.GO_TO_MAIN_PAGE -> scope.launch { pagerState.animateScrollToPage(mainPagerPage) }
+            GestureAction.PAGE_OVERVIEW -> overviewOpen = true
             GestureAction.JUMP_TO_PAGE ->
                 GestureMap.pageOf(b)?.let { page -> scope.launch { pagerState.animateScrollToPage(page.coerceIn(0, pages - 1)) } }
             GestureAction.TOGGLE_DOCK -> dockToggles.tryEmit(Unit)
@@ -191,12 +201,33 @@ fun LawnchairWorkspace(
     LaunchedEffect(homePresses) {
         homePresses.collect {
             val binding = GestureMap.resolve(HomeGesture.HOME_BUTTON, settings.gestureBindings())
-            when (com.victorious.launch.core.launcher.HomeButton.decide(false, pagerState.currentPage, MAIN_HOME_PAGE, binding)) {
-                com.victorious.launch.core.launcher.HomeButton.Press.GO_TO_MAIN_PAGE -> pagerState.animateScrollToPage(MAIN_HOME_PAGE)
+            when (com.victorious.launch.core.launcher.HomeButton.decide(false, pagerState.currentPage, mainPagerPage, binding)) {
+                com.victorious.launch.core.launcher.HomeButton.Press.GO_TO_MAIN_PAGE -> pagerState.animateScrollToPage(mainPagerPage)
                 com.victorious.launch.core.launcher.HomeButton.Press.RUN_ACTION -> runLocal(binding)
                 else -> Unit
             }
         }
+    }
+    if (overviewOpen) {
+        PageOverviewDialog(
+            state = pageState,
+            currentHomePage = pagerState.currentPage - 1,
+            onSave = { next ->
+                if (!refuseIfLayoutLocked(settings, activity)) {
+                    settings.setWorkspace(next.items)
+                    settings.setHomeLayout(settings.homeLayout().copy(mainPage = next.mainPage, extraPages = next.extraPages))
+                    editRev++
+                    pageRev++
+                }
+            },
+            onGo = { homePage ->
+                overviewOpen = false
+                scope.launch {
+                    pagerState.animateScrollToPage(com.victorious.launch.core.launcher.PageOverview.pagerIndex(homePage).coerceIn(0, pages - 1))
+                }
+            },
+            onDismiss = { overviewOpen = false },
+        )
     }
     var picker by remember { mutableStateOf(false) }
     var swipeRev by remember { mutableIntStateOf(0) }
@@ -1384,3 +1415,92 @@ private fun moveLabel(m: HomeMoves.Move): String =
         HomeMoves.Move.PREV_PAGE -> "Move to previous page"
         HomeMoves.Move.NEXT_PAGE -> "Move to next page"
     }
+
+/**
+ * Page overview: every home page as a row, with Go, move up or down, Make main, Delete (empty
+ * pages only, with Undo while the dialog is open) and Add page. Edits save straight away.
+ */
+@Composable
+private fun PageOverviewDialog(
+    state: com.victorious.launch.core.launcher.PageOverview.State,
+    currentHomePage: Int,
+    onSave: (com.victorious.launch.core.launcher.PageOverview.State) -> Unit,
+    onGo: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = LocalFleetColors.current
+    // The last delete, offered back: the page number and the main page before it.
+    var undo by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pages") },
+        text = {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                items(state.pageCount) { page ->
+                    val count = state.items.count { it.page == page }
+                    val main = page == state.mainPage
+                    Column(Modifier.padding(vertical = 4.dp)) {
+                        Text(
+                            buildString {
+                                append("Home page ${page + 1}")
+                                if (main) append(" · main")
+                                if (page == currentHomePage) append(" · here")
+                            },
+                            color = colors.primary,
+                            fontSize = 14.sp,
+                        )
+                        Text(if (count == 0) "Empty" else "$count items", color = colors.muted, fontSize = 12.sp)
+                        Row(Modifier.horizontalScroll(rememberScrollState())) {
+                            TextButton(onClick = { onGo(page) }) { Text("Go") }
+                            TextButton(
+                                enabled = page > 0,
+                                onClick = {
+                                    undo = null
+                                    onSave(com.victorious.launch.core.launcher.PageOverview.swap(state, page, page - 1))
+                                },
+                            ) { Text("Move up") }
+                            TextButton(
+                                enabled = page < state.pageCount - 1,
+                                onClick = {
+                                    undo = null
+                                    onSave(com.victorious.launch.core.launcher.PageOverview.swap(state, page, page + 1))
+                                },
+                            ) { Text("Move down") }
+                            TextButton(enabled = !main, onClick = { onSave(com.victorious.launch.core.launcher.PageOverview.setMain(state, page)) }) {
+                                Text("Make main")
+                            }
+                            val after = com.victorious.launch.core.launcher.PageOverview.deleteEmpty(state, page)
+                            TextButton(
+                                enabled = after != null,
+                                onClick = {
+                                    if (after != null) {
+                                        undo = page to state.mainPage
+                                        onSave(after)
+                                    }
+                                },
+                            ) { Text("Delete") }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Row {
+                undo?.let { (page, main) ->
+                    TextButton(onClick = {
+                        onSave(com.victorious.launch.core.launcher.PageOverview.restoreEmpty(state, page, main))
+                        undo = null
+                    }) { Text("Undo delete") }
+                }
+                TextButton(
+                    enabled = com.victorious.launch.core.launcher.PageOverview.canAdd(state),
+                    onClick = {
+                        undo = null
+                        onSave(com.victorious.launch.core.launcher.PageOverview.add(state))
+                    },
+                ) { Text("Add page") }
+                TextButton(onClick = onDismiss) { Text("Done") }
+            }
+        },
+    )
+}

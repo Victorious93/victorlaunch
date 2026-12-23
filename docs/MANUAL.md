@@ -364,6 +364,14 @@ VictorLaunch); swipe down from the top edge to see it for a moment. **Dark statu
 the clock and icons dark, for light wallpapers. Other apps keep their own status bar. Both are part
 of a backup's home look. [Certain] storage is unit-tested. [Guessing] Not tested on a phone yet.
 
+### Wallpaper moves with the pages
+
+Settings → **Dock & icons** → **Wallpaper moves with the pages** (off by default): the wallpaper
+slides a little as you swipe between home pages, from its left edge on the Fleet dashboard to its
+right edge on the last page. Off, it stays centred. It only moves if the wallpaper is wider than
+the screen, which Android decides when you set it. Part of a backup's home look. [Certain] the
+offsets are unit-tested. [Guessing] Not tested on a phone yet.
+
 ### App open animation
 
 Settings → **Dock & icons** → **App open animation**: System (the phone's own, the default),

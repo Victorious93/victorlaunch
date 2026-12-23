@@ -57,7 +57,7 @@ class GestureMapTest {
 
     @Test
     fun assignableCoversRequestedGestures() {
-        assertEquals(7, GestureMap.ASSIGNABLE.size)
+        assertEquals(8, GestureMap.ASSIGNABLE.size)
         assertTrue(GestureAction.LOCK_SCREEN in GestureMap.USER_ACTIONS)
     }
 }

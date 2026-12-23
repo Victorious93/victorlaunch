@@ -23,6 +23,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.victorious.launch.ui.StatusPill
+import com.victorious.launch.ui.PillTone
+import com.victorious.launch.ui.PackageIcon
+import com.victorious.launch.ui.GlassCard
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Button
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.victorious.launch.core.fleet.DashboardInstall
@@ -57,125 +65,164 @@ fun FleetDashboardPage(
                 trayNote = trayNote,
             )
         }
-    val freshnessColor =
+    val freshnessTone =
         when (dash.trayFreshness) {
-            Freshness.FRESH -> colors.primary
-            Freshness.STALE -> colors.stale
-            Freshness.EXPIRED -> colors.danger
+            Freshness.FRESH -> PillTone.GOOD
+            Freshness.STALE -> PillTone.WARN
+            Freshness.EXPIRED -> PillTone.NEUTRAL
         }
+    val installed = dash.rows.filter { it.install != DashboardInstall.NOT_INSTALLED }
+    val missing = dash.rows.filter { it.install == DashboardInstall.NOT_INSTALLED }
+    val updates = installed.count { it.install == DashboardInstall.UPDATE_AVAILABLE }
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Fleet dashboard", color = colors.primary, fontSize = 20.sp)
-        Text(
-            dash.trayNote.ifBlank {
-                when (dash.trayFreshness) {
-                    Freshness.FRESH -> "Tray is fresh"
-                    Freshness.STALE -> "Tray is stale (older than 30s)"
-                    Freshness.EXPIRED -> "Tray dropped (older than 5 min) or no controller"
-                }
-            },
-            color = freshnessColor,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-        )
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            dash.tiles.forEach { tile ->
-                val color =
-                    when {
-                        tile.freshness == Freshness.EXPIRED || tile.state == StatusTrayState.UNKNOWN -> colors.muted
-                        tile.state == StatusTrayState.DOWN -> colors.danger
-                        tile.freshness == Freshness.STALE || tile.state == StatusTrayState.DEGRADED -> colors.stale
-                        else -> colors.primary
-                    }
-                val togglePkg = FleetVpnToggles.packageForTrayDomain(tile.domain.wire)
-                val toggleActions =
-                    if (togglePkg == null) emptyList()
-                    else FleetVpnToggles.actionsFor(togglePkg, FleetToggleResolver.capability(activity, togglePkg))
-                var menu by remember(tile.id) { mutableStateOf(false) }
-                Box(Modifier.weight(1f).padding(end = 4.dp)) {
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Fleet", color = colors.onBackground, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        FleetDashboardFactory.tileLabel(tile),
-                        color = color,
-                        fontSize = 11.sp,
-                        modifier =
-                            if (toggleActions.isEmpty()) Modifier
-                            else Modifier.clickable { menu = true },
+                        "${installed.size} installed" + if (updates > 0) " · $updates update" + (if (updates == 1) "" else "s") else "",
+                        color = colors.muted,
+                        fontSize = 13.sp,
                     )
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        toggleActions.forEach { act ->
-                            DropdownMenuItem(
-                                text = { Text(act.label, color = colors.onBackground, fontSize = 13.sp) },
-                                onClick = {
-                                    menu = false
-                                    AppActions.startPublic(activity, act)
-                                },
+                }
+                StatusPill(
+                    when (dash.trayFreshness) {
+                        Freshness.FRESH -> "Live"
+                        Freshness.STALE -> "Stale"
+                        Freshness.EXPIRED -> "Offline"
+                    },
+                    freshnessTone,
+                )
+            }
+            if (dash.tiles.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    dash.tiles.forEach { tile ->
+                        val tone =
+                            when {
+                                tile.freshness == Freshness.EXPIRED || tile.state == StatusTrayState.UNKNOWN -> PillTone.NEUTRAL
+                                tile.state == StatusTrayState.DOWN -> PillTone.BAD
+                                tile.freshness == Freshness.STALE || tile.state == StatusTrayState.DEGRADED -> PillTone.WARN
+                                else -> PillTone.GOOD
+                            }
+                        val togglePkg = FleetVpnToggles.packageForTrayDomain(tile.domain.wire)
+                        val toggleActions =
+                            if (togglePkg == null) emptyList()
+                            else FleetVpnToggles.actionsFor(togglePkg, FleetToggleResolver.capability(activity, togglePkg))
+                        var menu by remember(tile.id) { mutableStateOf(false) }
+                        Box {
+                            StatusPill(
+                                FleetDashboardFactory.tileLabel(tile),
+                                tone,
+                                modifier = if (toggleActions.isEmpty()) Modifier else Modifier.clickable { menu = true },
                             )
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                toggleActions.forEach { act ->
+                                    DropdownMenuItem(
+                                        text = { Text(act.label, color = colors.onBackground, fontSize = 13.sp) },
+                                        onClick = {
+                                            menu = false
+                                            AppActions.startPublic(activity, act)
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-        if (!dash.hasManifest) {
-            Text(
-                "Open Install / Update to check the live fleet feed for new versions.",
-                color = colors.muted,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-        }
-        if (!dash.usageAccess) {
-            Text(
-                "Grant usage access in Settings to show which fleet apps are running. Until then, running state is hidden.",
-                color = colors.muted,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-        }
-        dash.rows.forEach { row ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = row.canLaunch) { onLaunchPackage(row.packageName) }
-                    .padding(vertical = 8.dp),
-            ) {
-                Text(row.name, color = colors.onBackground, fontSize = 15.sp)
-                val version =
-                    buildString {
-                        if (row.installedVersionName != null) append("v${row.installedVersionName}")
-                        else append("not on device")
-                        if (row.manifestVersionName != null) append(" · manifest ${row.manifestVersionName}")
+        if (!dash.hasManifest || !dash.usageAccess) {
+            GlassCard(accent = colors.secondary) {
+                Text("Finish setting up the fleet page", color = colors.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                if (!dash.hasManifest) {
+                    Text("Check the fleet feed to see new versions.", color = colors.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+                if (!dash.usageAccess) {
+                    Text("Allow usage access to see which fleet apps are running.", color = colors.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!dash.hasManifest) {
+                        Button(onClick = onOpenInstall) { Text("Check for updates") }
                     }
-                Text(
-                    "${FleetDashboardFactory.installLabel(row.install)} · $version",
-                    color = if (row.install == DashboardInstall.UPDATE_AVAILABLE) colors.stale else colors.muted,
-                    fontSize = 12.sp,
-                )
-                val running = FleetDashboardFactory.runningLabel(row.running, dash.usageAccess)
-                val trayState = row.trayState
-                val tray =
-                    when {
-                        trayState == null -> null
-                        row.kind == com.victorious.launch.core.fleet.FleetKind.OTHER ||
-                            row.kind == com.victorious.launch.core.fleet.FleetKind.CONTROLLER -> null
-                        else -> " · " + trayState.name.lowercase()
-                    }
-                Text(running + (tray ?: ""), color = colors.muted, fontSize = 12.sp)
-                if (row.canInstallOrUpdate) {
-                    OutlinedButton(
-                        onClick = onOpenInstall,
-                        modifier = Modifier.padding(top = 4.dp).align(Alignment.Start),
-                    ) {
-                        Text(if (row.install == DashboardInstall.NOT_INSTALLED) "Install…" else "Update…")
+                    if (!dash.usageAccess) {
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                                } catch (_: android.content.ActivityNotFoundException) {
+                                    // Some phones have no usage access screen; nothing to open.
+                                }
+                            },
+                        ) { Text("Allow usage access") }
                     }
                 }
             }
         }
-        OutlinedButton(onClick = onOpenInstall, modifier = Modifier.padding(top = 8.dp)) {
-            Text("Install / Update fleet apps")
+        if (installed.isNotEmpty()) {
+            GlassCard(padding = 8.dp) {
+                installed.forEach { row ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = row.canLaunch) { onLaunchPackage(row.packageName) }
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PackageIcon(row.packageName, row.name, size = 40.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(row.name, color = colors.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                            val detail =
+                                listOfNotNull(
+                                    row.installedVersionName?.let { "v$it" },
+                                    if (dash.usageAccess) FleetDashboardFactory.runningLabel(row.running, true) else null,
+                                    row.trayState?.takeIf {
+                                        row.kind != com.victorious.launch.core.fleet.FleetKind.OTHER &&
+                                            row.kind != com.victorious.launch.core.fleet.FleetKind.CONTROLLER
+                                    }?.name?.lowercase(),
+                                ).joinToString(" · ")
+                            if (detail.isNotEmpty()) Text(detail, color = colors.muted, fontSize = 12.sp)
+                        }
+                        if (row.install == DashboardInstall.UPDATE_AVAILABLE) {
+                            OutlinedButton(onClick = onOpenInstall) { Text("Update") }
+                        } else {
+                            StatusPill(FleetDashboardFactory.installLabel(row.install), installTone(row.install))
+                        }
+                    }
+                }
+            }
+        }
+        if (missing.isNotEmpty()) {
+            GlassCard(onClick = onOpenInstall) {
+                Text("Get more fleet apps", color = colors.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    missing.joinToString(", ") { it.name },
+                    color = colors.muted,
+                    fontSize = 13.sp,
+                    maxLines = 3,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                Button(onClick = onOpenInstall, modifier = Modifier.padding(top = 10.dp)) {
+                    Text("Open Install / Update")
+                }
+            }
         }
     }
 }
+
+private fun installTone(install: DashboardInstall): PillTone =
+    when (install) {
+        DashboardInstall.UP_TO_DATE, DashboardInstall.INSTALLED -> PillTone.GOOD
+        DashboardInstall.UPDATE_AVAILABLE, DashboardInstall.DOWNGRADE -> PillTone.WARN
+        DashboardInstall.UNTRUSTED -> PillTone.BAD
+        DashboardInstall.NOT_INSTALLED -> PillTone.NEUTRAL
+    }

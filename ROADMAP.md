@@ -134,10 +134,20 @@ Limits, plainly: a launcher can't create an Android secondary user or guest user
 
 | # | Item | Done when |
 |---|---|---|
-| W1 | **Lock app** and **Unlock app** in every app's long-press menu (today only in Settings); unlocking asks for fingerprint or PIN first. | PR merged and tried on a phone. |
+| W1 | (Done 2026-12-23, not phone-tested.) **Lock app** and **Unlock app** in every app's long-press menu (today only in Settings); unlocking asks for fingerprint or PIN first. | PR merged and tried on a phone. |
 | W2 | **Guest mode**: home and drawer show only apps you allow; Settings, the drawer's other apps, editing and the fleet tray stay behind fingerprint or PIN until you leave guest mode. It is a launcher view, not a separate Android user: apps keep their own data and notifications still show. | PR merged and tried on a phone. |
-| W3 | **Clone to Island** in the app's long-press menu when a work profile exists, plus a short note on what Island separates (app data, accounts, notifications can be paused) and what it doesn't. | PR merged and tried on a phone. |
+| W3 | (Done 2026-12-23, not phone-tested.) **Clone to Island** in the app's long-press menu when a work profile exists, plus a short note on what Island separates (app data, accounts, notifications can be paused) and what it doesn't. | PR merged and tried on a phone. |
 | W4 | **Ask DroidCommand**: a gesture action and a long-press on the drawer's mic that open DroidCommand's chat through its public `OPEN_CHAT` action. VictorLaunch passes no audio or text. | PR merged and tried on a phone. |
 | W5 | Fleet actions through the bridge: let DroidCommand read the fleet apps' public actions (the ones already in long-press menus) and open one, only via the pinned, tested op list and the existing on-phone confirm for anything that changes the home screen. | PR merged, bridge tests cover the new op, tried with DroidCommand on a phone. |
 
 For droidcommand-AI's roadmap (not built here): register DroidCommand as a `VoiceInteractionService` / `ACTION_ASSIST` handler so it can be picked as the default assistant.
+
+## Settings per app (2026-12-23)
+
+The owner asked whether VictorLaunch needs Geto's capabilities (JackEblan/Geto, GPL-3.0-only): changing Android's system, secure and global settings for one app and putting them back afterwards, for example hiding developer options while a banking app is open. Today the Mods card downloads stock Geto, grants it `WRITE_SECURE_SETTINGS` through Shizuku and opens it.
+
+Plan: build it into VictorLaunch rather than forking Geto as a separate app. The launcher already sees when you open an app and when you come back home, so it can apply and undo the settings itself. Geto is credited for the idea; the code is VictorLaunch's own, so nothing needed copying.
+
+| # | Item | Done when |
+|---|---|---|
+| G1 | (Done 2026-12-23, not phone-tested.) **Settings per app**: in an app's long-press menu, pick settings to change while it is open (developer options, USB debugging, animation scale, stay awake, and so on). VictorLaunch applies them when it opens the app and restores the old values when you return home or the app leaves the screen. Needs `WRITE_SECURE_SETTINGS`, granted once through Shizuku or ADB; without it the menu explains why it's off. Saved values are restored after a reboot or crash. | Core logic unit-tested, PR merged and tried on a phone. |

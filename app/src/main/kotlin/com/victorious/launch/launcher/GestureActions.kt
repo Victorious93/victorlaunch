@@ -84,6 +84,7 @@ object GestureActions {
         if (catalog.launchPackage(packageName)) return
         val intent = context.packageManager.getLaunchIntentForPackage(packageName)
         if (intent != null) {
+            com.victorious.launch.perapp.PerAppRunner.beforeLaunch(context, com.victorious.launch.VictorLaunchApp.instance.settings, packageName)
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } else {
             Toast.makeText(context, "$packageName is not installed", Toast.LENGTH_SHORT).show()

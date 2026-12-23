@@ -101,10 +101,14 @@ class HomeActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        val appSettings = VictorLaunchApp.instance.settings
+        // Settings per app: home is showing again, so put back what the last app changed.
+        if (appSettings.perAppPending() != null) {
+            lifecycleScope.launch(Dispatchers.IO) { com.victorious.launch.perapp.PerAppRunner.restore(this@HomeActivity, appSettings) }
+        }
         // One automatic launcher backup a day (Settings → Backup → Restore an automatic backup).
-        val settings = VictorLaunchApp.instance.settings
         lifecycleScope.launch(Dispatchers.IO) {
-            com.victorious.launch.backup.AutoBackupStore.saveDailyIfDue(this@HomeActivity, settings)
+            com.victorious.launch.backup.AutoBackupStore.saveDailyIfDue(this@HomeActivity, appSettings)
         }
         // A remote layout.set may have been parked while a background activity start was blocked.
         if (com.victorious.launch.bridge.BridgeEvents.hasPending()) {

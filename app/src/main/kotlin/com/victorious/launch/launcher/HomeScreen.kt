@@ -50,6 +50,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.victorious.launch.ui.topScrim
+import com.victorious.launch.ui.StatusPill
+import com.victorious.launch.ui.PillTone
+import com.victorious.launch.ui.OnWallpaper
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
@@ -106,6 +113,7 @@ enum class Overlay {
     GITHUB,
     DEVICE,
     THEME_GALLERY,
+    SETUP,
 }
 
 @Composable
@@ -119,7 +127,12 @@ fun HomeScreen(
     iconPack: IconPackManager,
     widgets: WidgetHostHolder,
 ) {
-    var overlay by remember { mutableStateOf(Overlay.NONE) }
+    // First-run setup guide opens by itself on a new install (core SetupGuide decides when).
+    var overlay by remember {
+        mutableStateOf(
+            if (com.victorious.launch.setup.SetupChecks.takeAutoOpen(activity, settings)) Overlay.SETUP else Overlay.NONE,
+        )
+    }
     var drawerTab by remember { mutableStateOf(0) }
     var searchFocused by remember { mutableStateOf(false) }
     var layoutRev by remember { mutableStateOf(0) }
@@ -127,6 +140,8 @@ fun HomeScreen(
     var islandApps by remember { mutableStateOf(catalog.island()) }
     var tray by remember { mutableStateOf<PublishedTray?>(null) }
     var trayNote by remember { mutableStateOf("Waiting for the controller") }
+    // A short, friendly controller state for the home header; null shows nothing.
+    var controllerPill by remember { mutableStateOf<Pair<String, PillTone>?>(null) }
     var radio by remember { mutableStateOf<TrayTile?>(null) }
     val aggregator = remember { StatusTrayAggregator() }
     val notificationBadges by NotificationBadgeStore.badges.collectAsState()
@@ -234,6 +249,10 @@ fun HomeScreen(
         if (remoteLayoutRev > 0) layoutRev++
     }
 
+    // A category picked in an app's menu re-sorts the drawer at once.
+    LaunchedEffect(CategoryEdits.rev) {
+        if (CategoryEdits.rev > 0) apps = catalog.personal()
+    }
     LaunchedEffect(Unit) {
         while (true) {
             apps = catalog.personal()
@@ -244,6 +263,7 @@ fun HomeScreen(
                 is PullResult.Ok -> {
                     tray = aggregator.publish(pull.snapshots)
                     TrayCache.save(tray!!)
+                    controllerPill = "Fleet linked" to PillTone.GOOD
                     FleetWidgets.updateAll(activity, tray)
                     trayNote =
                         if (pull.snapshots.isEmpty()) {
@@ -255,22 +275,27 @@ fun HomeScreen(
                 PullResult.MissingController -> {
                     tray = aggregator.publish(emptyList())
                     trayNote = "DroidCommand AI is not installed"
+                    controllerPill = null
                 }
                 PullResult.NotPaired -> {
                     tray = aggregator.publish(emptyList())
                     trayNote = "Not paired to the controller"
+                    controllerPill = null
                 }
                 PullResult.Unauthorized -> {
                     tray = aggregator.publish(emptyList())
                     trayNote = "Controller cert does not match the pairing"
+                    controllerPill = "Controller key changed" to PillTone.BAD
                 }
                 is PullResult.Unreachable -> {
                     tray = aggregator.publish(emptyList())
                     trayNote = "Controller unreachable: ${pull.reason}"
+                    controllerPill = "Controller offline" to PillTone.WARN
                 }
                 is PullResult.RemoteError -> {
                     tray = aggregator.publish(emptyList())
                     trayNote = "Controller error: ${pull.category}"
+                    controllerPill = "Controller error" to PillTone.BAD
                 }
             }
             delay(StatusFreshness.PULL_INTERVAL_MS)
@@ -284,39 +309,32 @@ fun HomeScreen(
         LocalIconShape provides iconShape,
     ) {
     Box(Modifier.fillMaxSize()) {
+        // Darkens the top of the wallpaper so the status row and toolbar read on bright art.
+        if (overlay == Overlay.NONE) {
+            Box(Modifier.fillMaxWidth().height(220.dp).background(topScrim()))
+        }
+        OnWallpaper {
         Column(
             Modifier
                 .fillMaxSize()
+                // While a screen is open on top, the home page stays composed but is not drawn,
+                // so its text never shows through the screen above it.
+                .graphicsLayer { alpha = if (overlay == Overlay.NONE) 1f else 0f }
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp),
         ) {
-            StatusStrip(tray, trayNote, radio)
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val bar = LocalFleetColors.current
-                IconButton(onClick = { overlay = Overlay.ISLAND }) {
-                    Icon(Icons.Outlined.WorkOutline, contentDescription = "Island", tint = bar.secondary)
-                }
-                IconButton(onClick = { overlay = Overlay.DEV }) {
-                    Icon(Icons.Outlined.DeveloperMode, contentDescription = "Developer panel", tint = bar.secondary)
-                }
-                IconButton(onClick = { overlay = Overlay.NETWORK }) {
-                    Icon(Icons.Outlined.CellTower, contentDescription = "Network Monitor", tint = bar.primary)
-                }
-                IconButton(onClick = { overlay = Overlay.MODS }) {
-                    Icon(Icons.Outlined.Extension, contentDescription = "Mods", tint = bar.secondary)
-                }
-                IconButton(onClick = { overlay = Overlay.HELP }) {
-                    Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = "Help", tint = bar.primary)
-                }
-                IconButton(onClick = { overlay = Overlay.SETTINGS }) {
-                    Icon(Icons.Outlined.Settings, contentDescription = "Settings", tint = bar.primary)
-                }
-            }
+            HomeHeader(
+                tray = tray,
+                radio = radio,
+                controller = controllerPill,
+                onIsland = { overlay = Overlay.ISLAND },
+                onDev = { overlay = Overlay.DEV },
+                onNetwork = { overlay = Overlay.NETWORK },
+                onMods = { overlay = Overlay.MODS },
+                onHelp = { overlay = Overlay.HELP },
+                onSettings = { overlay = Overlay.SETTINGS },
+            )
             LawnchairWorkspace(
                 settings = settings,
                 apps = apps,
@@ -341,6 +359,7 @@ fun HomeScreen(
                 onGesture = runBinding,
                 homePresses = workspaceHomePresses,
             )
+        }
         }
         when (overlay) {
             Overlay.NONE -> Unit
@@ -367,6 +386,7 @@ fun HomeScreen(
                             }
                         },
                         onLaunch = { app -> gatedLaunch(settings, biometric, app, catalog) },
+                        unlock = { title, onOk -> biometric.prompt(title = title, onOk = onOk) },
                         onPinWorkspace = { app ->
                             if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
                             pinToWorkspace(settings, app)
@@ -423,6 +443,19 @@ fun HomeScreen(
                         onGitHub = { overlay = Overlay.GITHUB },
                         onDevice = { overlay = Overlay.DEVICE },
                         onThemeGallery = { overlay = Overlay.THEME_GALLERY },
+                        onSetup = { overlay = Overlay.SETUP },
+                        onClose = { overlay = Overlay.NONE },
+                    )
+                }
+            Overlay.SETUP ->
+                OverlayScrim {
+                    com.victorious.launch.setup.SetupScreen(
+                        settings = settings,
+                        island = island,
+                        activity = activity,
+                        onOpenSettings = { overlay = Overlay.SETTINGS },
+                        onOpenFleet = { overlay = Overlay.FLEET },
+                        onOpenIsland = { overlay = Overlay.ISLAND },
                         onClose = { overlay = Overlay.NONE },
                     )
                 }
@@ -541,7 +574,13 @@ private fun OverlayScrim(content: @Composable () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(colors.background.copy(alpha = 0.96f)),
+            .background(
+                Brush.verticalGradient(
+                    listOf(colors.background.copy(alpha = 0.94f), colors.background.copy(alpha = 0.985f)),
+                ),
+            )
+            // Taps on empty parts of a screen stay on that screen.
+            .pointerInput(Unit) { detectTapGestures { } },
     ) { content() }
 }
 
@@ -558,31 +597,62 @@ private fun localRadioTile(settings: AppSettings): TrayTile {
 }
 
 @Composable
-private fun StatusStrip(tray: PublishedTray?, note: String, radio: TrayTile?) {
+private fun HomeHeader(
+    tray: PublishedTray?,
+    radio: TrayTile?,
+    controller: Pair<String, PillTone>?,
+    onIsland: () -> Unit,
+    onDev: () -> Unit,
+    onNetwork: () -> Unit,
+    onMods: () -> Unit,
+    onHelp: () -> Unit,
+    onSettings: () -> Unit,
+) {
     val colors = LocalFleetColors.current
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp)) {
-        Text(
-            "VictorLaunch",
-            color = colors.primary,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 18.sp,
-        )
-        Text(note, color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 8.dp))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (radio != null) {
-                item(key = "radio") { StatusChip(radio) }
-            }
-            val tiles = tray?.tiles.orEmpty().filterNot { it.id == "network" }
-            items(tiles, key = { it.id }) { tile -> StatusChip(tile) }
-            item {
-                CountChip(tray?.pairedNodeCount ?: 0, tray)
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp)) {
+        // Only states worth a glance: a tile with no data stays out of the row.
+        val pills = buildList {
+            if (radio != null) add(tilePill(radio))
+            tray?.tiles.orEmpty()
+                .filterNot { it.id == "network" || it.state == StatusTrayState.UNKNOWN }
+                .forEach { add(tilePill(it)) }
+            val nodes = tray?.pairedNodeCount ?: 0
+            if (nodes > 0) add("$nodes paired" to PillTone.INFO)
+            if (controller != null) add(controller)
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(pills) { (text, tone) -> StatusPill(text, tone) }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(top = 6.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = colors.surface.copy(alpha = 0.55f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.16f)),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ToolbarButton(Icons.Outlined.WorkOutline, "Island", onIsland)
+                    ToolbarButton(Icons.Outlined.DeveloperMode, "Developer panel", onDev)
+                    ToolbarButton(Icons.Outlined.CellTower, "Network Monitor", onNetwork)
+                    ToolbarButton(Icons.Outlined.Extension, "Mods", onMods)
+                    ToolbarButton(Icons.AutoMirrored.Outlined.HelpOutline, "Help", onHelp)
+                    ToolbarButton(Icons.Outlined.Settings, "Settings", onSettings)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun StatusChip(tile: TrayTile) {
+private fun ToolbarButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(42.dp)) {
+        Icon(icon, contentDescription = label, tint = LocalFleetColors.current.onBackground, modifier = Modifier.size(20.dp))
+    }
+}
+
+private fun tilePill(tile: TrayTile): Pair<String, PillTone> {
     val label =
         when (tile.id) {
             "mesh" -> "Mesh"
@@ -592,50 +662,13 @@ private fun StatusChip(tile: TrayTile) {
             "network", "radio" -> "Network"
             else -> tile.id
         }
-    val stateText =
+    val (state, tone) =
         when (tile.state) {
-            StatusTrayState.OK -> "ok"
-            StatusTrayState.DEGRADED -> "degraded"
-            StatusTrayState.DOWN -> "down"
-            StatusTrayState.UNKNOWN -> "no data"
-            StatusTrayState.OFF -> "off"
+            StatusTrayState.OK -> (if (tile.freshness == Freshness.STALE) "stale" else "on") to (if (tile.freshness == Freshness.STALE) PillTone.WARN else PillTone.GOOD)
+            StatusTrayState.DEGRADED -> "degraded" to PillTone.WARN
+            StatusTrayState.DOWN -> "down" to PillTone.BAD
+            StatusTrayState.UNKNOWN -> "no data" to PillTone.NEUTRAL
+            StatusTrayState.OFF -> "off" to PillTone.NEUTRAL
         }
-    val colors = LocalFleetColors.current
-    val accent =
-        when (tile.state) {
-            StatusTrayState.UNKNOWN -> colors.muted
-            StatusTrayState.OK -> if (tile.freshness == Freshness.STALE) colors.stale else colors.primary
-            StatusTrayState.DEGRADED -> colors.stale
-            StatusTrayState.DOWN -> colors.danger
-            StatusTrayState.OFF -> colors.muted
-        }
-    Surface(shape = RoundedCornerShape(14.dp), color = colors.tile) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).width(110.dp)) {
-            Text(label, color = colors.onBackground, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Text(stateText, color = accent, fontSize = 11.sp)
-            if (tile.freshness == Freshness.STALE) {
-                Text("stale", color = colors.stale, fontSize = 10.sp)
-            }
-            val detail = tile.detail
-            if (!detail.isNullOrBlank()) {
-                Text(detail, color = colors.muted, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
+    return "$label $state" to tone
 }
-
-@Composable
-private fun CountChip(count: Int, tray: PublishedTray?) {
-    val colors = LocalFleetColors.current
-    Surface(shape = RoundedCornerShape(14.dp), color = colors.tile) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).width(110.dp)) {
-            Text("Paired nodes", color = colors.onBackground, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Text(
-                if (tray == null) "—" else count.toString(),
-                color = if (tray == null) colors.muted else colors.primary,
-                fontSize = 11.sp,
-            )
-        }
-    }
-}
-

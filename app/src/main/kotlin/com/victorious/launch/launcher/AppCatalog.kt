@@ -27,10 +27,11 @@ class AppCatalog(private val context: Context) {
     fun allLaunchable(): List<LaunchableApp> {
         val mine = android.os.Process.myUserHandle()
         val mySerial = userManager.getSerialNumberForUser(mine)
+        val sorting = CategorySorting.read()
         return userManager.userProfiles.flatMap { user ->
             val serial = userManager.getSerialNumberForUser(user)
             launcherApps.getActivityList(null, user).map { info ->
-                toLaunchable(info, serial, serial != mySerial)
+                toLaunchable(info, serial, serial != mySerial, sorting)
             }
         }.sortedBy { it.label.lowercase() }
     }
@@ -50,6 +51,8 @@ class AppCatalog(private val context: Context) {
         val cn =
             android.content.ComponentName.unflattenFromString(app.component)
                 ?: return
+        // Settings per app: change this app's settings first; home puts them back.
+        com.victorious.launch.perapp.PerAppRunner.beforeLaunch(context, com.victorious.launch.VictorLaunchApp.instance.settings, app.packageName)
         launcherApps.startMainActivity(cn, app.user, null, null)
     }
 
@@ -59,7 +62,7 @@ class AppCatalog(private val context: Context) {
         return true
     }
 
-    private fun toLaunchable(info: LauncherActivityInfo, serial: Long, work: Boolean): LaunchableApp =
+    private fun toLaunchable(info: LauncherActivityInfo, serial: Long, work: Boolean, sorting: CategorySorting): LaunchableApp =
         LaunchableApp(
             packageName = info.componentName.packageName,
             label = info.label.toString(),
@@ -69,15 +72,36 @@ class AppCatalog(private val context: Context) {
             isWorkProfile = work,
             firstInstallMs = info.firstInstallTime,
             category =
-                com.victorious.launch.core.launcher.DrawerModel.categorize(
-                    packageName = info.componentName.packageName,
-                    androidCategory = info.applicationInfo.category,
-                    isSystem = (info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
-                ),
+                sorting.overrides[info.componentName.packageName]
+                    ?: com.victorious.launch.core.launcher.DrawerModel.categorize(
+                        packageName = info.componentName.packageName,
+                        androidCategory = info.applicationInfo.category,
+                        isSystem = (info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
+                        label = info.label.toString(),
+                        fleetPackages = sorting.fleet,
+                    ),
         )
 
     companion object {
         fun homeIntent(): Intent =
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+    }
+}
+
+/** What sorting needs once per app list: the user's picks and the fleet's packages. */
+internal class CategorySorting(
+    val overrides: Map<String, com.victorious.launch.core.launcher.AppCategory>,
+    val fleet: Set<String>,
+) {
+    companion object {
+        fun read(): CategorySorting =
+            try {
+                val settings = com.victorious.launch.VictorLaunchApp.instance.settings
+                val feed = com.victorious.launch.fleet.FleetApps.loadManifest(settings)?.apps.orEmpty().map { it.applicationId }
+                CategorySorting(settings.categoryOverrides(), com.victorious.launch.core.launcher.AppClassifier.fleetPackages(feed))
+            } catch (_: Exception) {
+                // Settings not ready (tests, early start): automatic sorting with the built-in fleet list.
+                CategorySorting(emptyMap(), com.victorious.launch.core.launcher.AppClassifier.FLEET_PACKAGES)
+            }
     }
 }

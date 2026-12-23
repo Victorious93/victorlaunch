@@ -1,6 +1,29 @@
 package com.victorious.launch.fleet
 
 import android.app.Activity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import com.victorious.launch.theme.LocalFleetColors
+import com.victorious.launch.ui.GlassCard
+import com.victorious.launch.ui.GroupLabel
+import com.victorious.launch.ui.PackageIcon
+import com.victorious.launch.ui.PillTone
+import com.victorious.launch.ui.ScreenHeader
+import com.victorious.launch.ui.StatusPill
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,6 +86,8 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
     val abis = remember { Build.SUPPORTED_ABIS.toList() }
     var busy by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableStateOf("") }
+    var progressFrac by remember { mutableStateOf(0f) }
+    var feedDate by remember { mutableStateOf<String?>(null) }
     var canInstall by remember { mutableStateOf(canRequestInstalls(activity)) }
     fun refreshFeed() {
         scope.launch {
@@ -73,8 +98,8 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
                 val manifest = FleetManifestCodec.parse(text)
                 settings.setLastFleetManifestJson(text)
                 rows = planFrom(activity, manifest, settings)
-                val ready = rows.count { FleetDirectInstall.blocker(it, abis) == null }
-                note = "Fleet feed from ${manifest.generatedAt.take(10)}: ${rows.size} apps, $ready to install or update."
+                feedDate = manifest.generatedAt.take(10)
+                note = null
             } catch (e: Exception) {
                 note = "Couldn't read the fleet feed (${e.message ?: "no connection"}). Showing the last one saved."
             } finally {
@@ -87,11 +112,15 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
         scope.launch {
             busy = row.app.applicationId
             progress = ""
+            progressFrac = 0f
             try {
                 val sizeMb = asset.sizeBytes / (1024 * 1024)
                 val (file, digest) =
                     withContext(Dispatchers.IO) {
-                        FleetDownloader.download(activity, asset) { done -> progress = "${done / (1024 * 1024)} / $sizeMb MB" }
+                        FleetDownloader.download(activity, asset) { done ->
+                            progress = "${done / (1024 * 1024)} of $sizeMb MB"
+                            progressFrac = if (asset.sizeBytes > 0) (done.toFloat() / asset.sizeBytes).coerceIn(0f, 1f) else 0f
+                        }
                     }
                 val archive = withContext(Dispatchers.IO) { readArchive(activity, file.absolutePath) }
                 if (!FleetDirectInstall.downloadMatches(row, asset, archive.certs, digest)) {
@@ -159,106 +188,177 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
             }
         }
 
+    val colors = LocalFleetColors.current
+    val updates = rows.filter { it.state == FleetRowState.UPDATE_AVAILABLE }
+    val toGet = rows.filter { it.state == FleetRowState.NOT_INSTALLED }
+    val current = rows.filter { it.state == FleetRowState.UP_TO_DATE || it.state == FleetRowState.DOWNGRADE }
+    val untrusted = rows.filter { it.state == FleetRowState.UNTRUSTED }
+    fun pickFile(row: FleetPlanRow) {
+        pending = row
+        pickApk.launch(arrayOf("application/vnd.android.package-archive", "*/*"))
+    }
+    fun install(row: FleetPlanRow) {
+        canInstall = canRequestInstalls(activity)
+        if (!canInstall) note = "Allow installs from VictorLaunch first, then tap again." else installFromFeed(row)
+    }
+    @Composable
+    fun Group(title: String, list: List<FleetPlanRow>) {
+        if (list.isEmpty()) return
+        GroupLabel("$title · ${list.size}")
+        GlassCard(padding = 8.dp) {
+            list.forEachIndexed { i, row ->
+                if (i > 0) HorizontalDivider(color = colors.muted.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 8.dp))
+                FleetRow(
+                    row = row,
+                    blocker = FleetDirectInstall.blocker(row, abis),
+                    sizeBytes = FleetDirectInstall.pickAsset(row.app, abis)?.sizeBytes,
+                    busy = busy,
+                    downloading = busy == row.app.applicationId,
+                    progress = progress,
+                    progressFrac = progressFrac,
+                    onInstall = { install(row) },
+                    onFromFile = { pickFile(row) },
+                )
+            }
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .verticalScroll(rememberScrollState()),
     ) {
-        TextButton(onClick = onClose) { Text("Close", color = Cyan) }
-        Text("Install / Update fleet apps", color = Magenta, fontSize = 20.sp)
-        Text(
-            "Your apps come from the live fleet feed. Install or Update downloads the app from its " +
-                "own GitHub release, checks its checksum and its signer against the key built into " +
-                "VictorLaunch, then Android asks you to confirm. Apps whose signer isn't pinned stay " +
-                "untrusted and won't install.",
-            color = Muted,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
-        )
-        if (!canInstall) {
-            Text(
-                "Android needs your OK once before VictorLaunch can install apps.",
-                color = Magenta,
-                fontSize = 13.sp,
-            )
-            Button(onClick = {
-                openInstallSetting(activity)
-                canInstall = true // re-checked on the next tap; Android still refuses if it was not allowed
-            }) { Text("Allow installs from VictorLaunch") }
-        }
-        Row {
-            Button(enabled = busy == null, onClick = { refreshFeed() }) { Text("Check for updates") }
-            TextButton(onClick = { pickManifest.launch(arrayOf("application/json", "*/*")) }) {
-                Text("Load local manifest", color = Cyan)
+        ScreenHeader(
+            title = "Install / Update",
+            subtitle = feedDate?.let { "Fleet feed from $it" } ?: "Fleet apps from the live feed",
+            onBack = onClose,
+        ) {
+            if (busy == "feed") {
+                CircularProgressIndicator(modifier = Modifier.size(22.dp).padding(end = 4.dp), strokeWidth = 2.dp, color = colors.primary)
+            } else {
+                IconButton(onClick = { refreshFeed() }, enabled = busy == null) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = "Check for updates", tint = colors.primary)
+                }
             }
         }
-        note?.let { Text(it, color = Cyan, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp)) }
-        rows.forEach { row ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text(row.app.name, color = Cyan, fontSize = 16.sp)
-                Text(row.app.applicationId, color = Muted, fontSize = 12.sp)
-                Text(
-                    "manifest ${row.app.versionName} (${row.app.versionCode})  ·  installed " +
-                        (row.installedVersionName ?: "—"),
-                    color = Muted,
-                    fontSize = 12.sp,
-                )
-                Text(stateLabel(row.state), color = if (row.trusted) Cyan else Magenta, fontSize = 12.sp)
-                val blocker = FleetDirectInstall.blocker(row, abis)
-                val asset = FleetDirectInstall.pickAsset(row.app, abis)
-                if (blocker == null && asset != null) {
-                    Row {
-                        Button(
+        GlassCard {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                StatusPill("${updates.size} update" + if (updates.size == 1) "" else "s", if (updates.isEmpty()) PillTone.NEUTRAL else PillTone.WARN)
+                StatusPill("${current.size} installed", PillTone.GOOD)
+                StatusPill("${toGet.size} to get", PillTone.INFO)
+            }
+            Text(
+                "Each app comes from its own GitHub release, is checked against its checksum and the signer built into VictorLaunch, then Android asks you to confirm.",
+                color = colors.muted,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            TextButton(onClick = { pickManifest.launch(arrayOf("application/json", "*/*")) }) {
+                Text("Load a local manifest", color = colors.primary)
+            }
+        }
+        if (!canInstall) {
+            GlassCard(modifier = Modifier.padding(top = 12.dp), accent = colors.stale) {
+                Text("Android needs your OK once before VictorLaunch can install apps.", color = colors.onBackground, fontSize = 14.sp)
+                Button(
+                    onClick = {
+                        openInstallSetting(activity)
+                        canInstall = true // re-checked on the next tap; Android still refuses if it was not allowed
+                    },
+                    modifier = Modifier.padding(top = 8.dp),
+                ) { Text("Allow installs from VictorLaunch") }
+            }
+        }
+        note?.let {
+            GlassCard(modifier = Modifier.padding(top = 12.dp), accent = colors.secondary) {
+                Text(it, color = colors.secondary, fontSize = 13.sp)
+            }
+        }
+        if (rows.isEmpty() && busy == null) {
+            Text("No fleet apps yet. Tap the refresh button to read the fleet feed.", color = colors.muted, modifier = Modifier.padding(top = 16.dp))
+        }
+        Group("Updates", updates)
+        Group("Get", toGet)
+        Group("Installed", current)
+        Group("Can't install", untrusted)
+    }
+}
+
+@Composable
+private fun FleetRow(
+    row: FleetPlanRow,
+    blocker: String?,
+    sizeBytes: Long?,
+    busy: String?,
+    downloading: Boolean,
+    progress: String,
+    progressFrac: Float,
+    onInstall: () -> Unit,
+    onFromFile: () -> Unit,
+) {
+    val colors = LocalFleetColors.current
+    var menu by remember { mutableStateOf(false) }
+    val mb = sizeBytes?.let { " · ${it / (1024 * 1024)} MB" }.orEmpty()
+    val detail =
+        when (row.state) {
+            FleetRowState.UPDATE_AVAILABLE -> "v${row.installedVersionName ?: "?"} → v${row.app.versionName}$mb"
+            FleetRowState.NOT_INSTALLED -> "v${row.app.versionName}$mb"
+            FleetRowState.UP_TO_DATE -> "v${row.installedVersionName ?: row.app.versionName} · up to date"
+            FleetRowState.DOWNGRADE -> "v${row.installedVersionName} · newer than the feed (v${row.app.versionName})"
+            FleetRowState.UNTRUSTED -> "Signer isn't pinned, so it won't install"
+        }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PackageIcon(row.app.applicationId, row.app.name, size = 44.dp)
+            Column(Modifier.weight(1f)) {
+                Text(row.app.name, color = colors.onBackground, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text(detail, color = colors.muted, fontSize = 12.sp)
+            }
+            val canFeedInstall = blocker == null && sizeBytes != null &&
+                (row.state == FleetRowState.UPDATE_AVAILABLE || row.state == FleetRowState.NOT_INSTALLED)
+            when {
+                canFeedInstall ->
+                    Button(onClick = onInstall, enabled = busy == null, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                        Text(if (row.state == FleetRowState.NOT_INSTALLED) "Install" else "Update")
+                    }
+                row.state == FleetRowState.UP_TO_DATE -> StatusPill("Current", PillTone.GOOD)
+                row.state == FleetRowState.DOWNGRADE -> StatusPill("Newer", PillTone.INFO)
+                row.state == FleetRowState.UNTRUSTED -> StatusPill("Untrusted", PillTone.BAD)
+                else -> StatusPill("From a file", PillTone.NEUTRAL)
+            }
+            if (row.trusted) {
+                Box {
+                    IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Outlined.MoreVert, contentDescription = "More for ${row.app.name}", tint = colors.muted)
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Install from a file…") },
                             enabled = busy == null,
                             onClick = {
-                                canInstall = canRequestInstalls(activity)
-                                if (!canInstall) {
-                                    note = "Allow installs from VictorLaunch first, then tap again."
-                                } else {
-                                    installFromFeed(row)
-                                }
+                                menu = false
+                                onFromFile()
                             },
-                        ) {
-                            val verb = if (row.state == FleetRowState.NOT_INSTALLED) "Install" else "Update"
-                            Text("$verb (${asset.sizeBytes / (1024 * 1024)} MB)")
-                        }
-                        TextButton(
-                            enabled = busy == null,
-                            onClick = {
-                                pending = row
-                                pickApk.launch(arrayOf("application/vnd.android.package-archive", "*/*"))
-                            },
-                        ) { Text("From a file…", color = Muted) }
-                    }
-                    if (busy == row.app.applicationId) {
-                        Text("Downloading $progress", color = Cyan, fontSize = 12.sp)
-                    }
-                } else if (row.trusted && row.state != FleetRowState.UP_TO_DATE) {
-                    Text(blocker ?: "", color = Muted, fontSize = 12.sp)
-                    OutlinedButton(
-                        onClick = {
-                            pending = row
-                            pickApk.launch(arrayOf("application/vnd.android.package-archive", "*/*"))
-                        },
-                    ) {
-                        Text(if (row.state == FleetRowState.NOT_INSTALLED) "Install APK…" else "Update APK…")
+                        )
                     }
                 }
             }
         }
+        if (blocker != null && row.trusted && row.state != FleetRowState.UP_TO_DATE && row.state != FleetRowState.DOWNGRADE) {
+            Text(blocker, color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 56.dp, top = 4.dp))
+        }
+        if (downloading) {
+            LinearProgressIndicator(
+                progress = { progressFrac },
+                modifier = Modifier.fillMaxWidth().padding(start = 56.dp, top = 8.dp),
+                color = colors.primary,
+            )
+            Text("Downloading $progress", color = colors.primary, fontSize = 12.sp, modifier = Modifier.padding(start = 56.dp, top = 4.dp))
+        }
     }
 }
-
-private fun stateLabel(state: FleetRowState): String =
-    when (state) {
-        FleetRowState.NOT_INSTALLED -> "Not installed"
-        FleetRowState.UP_TO_DATE -> "Installed — current"
-        FleetRowState.UPDATE_AVAILABLE -> "Update available"
-        FleetRowState.DOWNGRADE -> "Installed is newer than the manifest"
-        FleetRowState.UNTRUSTED -> "Untrusted — no pin match (will not install)"
-    }
 
 private fun planFrom(activity: Activity, manifest: FleetManifest, settings: com.victorious.launch.prefs.AppSettings) =
     FleetPlanner.plan(manifest, FleetApps.installedMap(activity.packageManager), FleetApps.extraPins(settings))

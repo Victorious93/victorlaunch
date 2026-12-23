@@ -101,6 +101,11 @@ class HomeActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // One automatic launcher backup a day (Settings → Backup → Restore an automatic backup).
+        val settings = VictorLaunchApp.instance.settings
+        lifecycleScope.launch(Dispatchers.IO) {
+            com.victorious.launch.backup.AutoBackupStore.saveDailyIfDue(this@HomeActivity, settings)
+        }
         // A remote layout.set may have been parked while a background activity start was blocked.
         if (com.victorious.launch.bridge.BridgeEvents.hasPending()) {
             com.victorious.launch.bridge.BridgeEvents.showPrompt(this)

@@ -42,6 +42,29 @@ CI and matching local debug builds sign with a **gitignored** debug keystore. CI
 
 Install the APK, then open VictorLaunch.
 
+### Setup guide (first launch)
+
+On a new install VictorLaunch opens a **setup guide** before the home screen. It is one page per Android setting it uses, and each page has a button that opens the right screen. When you come back, the step shows **✓ Done** if the phone now has it.
+
+| Step | What it unlocks | Button opens |
+|---|---|---|
+| Make VictorLaunch your Home app | Home screen, dock, status tray | Android's Home app picker |
+| Notification dots | Dots and previews on icons | Notification access (turns the dots switch on too) |
+| Usage access | Running apps on the Fleet page | Usage access (or **Allow it with Shizuku** when Shizuku is ready) |
+| Install fleet apps | Install / Update from the fleet feed | Install unknown apps → VictorLaunch |
+| Hide and Lock | Lock asks for your fingerprint or PIN | Screen lock setup, and Settings → Lockdown to pick apps |
+| Connect DroidCommand AI | Status tray, remote panels | Install / Update, or **Trust this DroidCommand AI** when it's installed with an unpinned key |
+| Island (work profile) | Second copies of apps you can pause | Work profile setup (or **Create it with Shizuku**) |
+| Shizuku | Freeze, hide, force-stop, Island commands on a profile VictorLaunch doesn't own | The same confirm as Settings, then the Shizuku app |
+| Lock gesture and headset buttons | Double-tap to lock, headset button actions | Accessibility |
+
+- **Skip:** every step has **Skip this step**, and the first page has **Skip setup**. **Later** closes the guide; it opens again the next time VictorLaunch starts until you finish or skip it.
+- **Come back:** **Settings → Setup guide → Open setup guide** brings it back at any time.
+- **Already have a work profile?** If another app made it (Island, Insular, Shelter or a work account), the Island step says VictorLaunch uses it as its Island: its apps list and Pause and Resume work, and Clone, Freeze and Hide need Shizuku. [Likely] VictorLaunch tells its own profile from another app's by whether a copy of VictorLaunch is in it; Android doesn't tell the personal side who owns the profile.
+- **When it opens by itself:** [Certain] on a fresh install, and on an update where VictorLaunch isn't the Home app yet. An update on a phone already using VictorLaunch as Home doesn't open it. Once you finish or skip, it never opens by itself again.
+- **Without a screen lock**, [Certain] **Lock** can't ask for anything, so locked apps open with no check. The Hide and Lock step is there to catch that.
+- Microphone, contacts and calendar aren't in the guide: Android asks for them when you turn on the feature that uses them.
+
 ![Home after first launch](screenshots/01-home.png)
 *Placeholder: empty workspace, status tray with “no data”, dock with the app-drawer button.*
 
@@ -63,7 +86,8 @@ Island is a **managed work profile**. VictorLaunch is the **profile owner** of t
 1. Home → the briefcase **Island** button, Settings → **Open Island screen**, or the app drawer → **Island** → **Create Island**.
 2. Accept Android’s provisioning screens. This is a real managed profile, not a fake folder. VictorLaunch is the **profile owner**.
 3. After provisioning, the Island tab lists apps in that profile via `LauncherApps`.
-4. From the **Island screen** you can **clone** a personal app into the profile, **freeze / unfreeze** work-profile apps, turn **offline / private** on, or **lockdown** (freeze all + pause). **Remove work profile** asks for an explicit confirm and never wipes without it.
+4. Long-press a personal app in the drawer and pick **Clone to Island** to add a copy to the work profile; the copy has its own data and accounts, and pausing Island pauses its notifications. The two copies don't share anything, and Island apps are still on the same phone, so this is separation, not a sandbox against a hostile app.
+5. From the **Island screen** you can also **clone** a personal app into the profile, **freeze / unfreeze** work-profile apps, turn **offline / private** on, or **lockdown** (freeze all + pause). **Remove work profile** asks for an explicit confirm and never wipes without it.
 
 To pause or resume the profile: **Pause Island** / **Resume Island** (Quiet mode).
 
@@ -143,9 +167,36 @@ Mods is a **gated** screen for four GPLv3 tools. VictorLaunch does **not** vendo
 1. Home → **Mods** (puzzle icon) or Settings → **Mods**.
 2. Enable **Mods**, read the warning, confirm.
 3. Enable the tool you want, confirm its risks.
-4. Install the stock app if it is missing, then use **Open stock …**.
+4. Install the stock app if it is missing (**Download**, below), then use **Open**.
 
-Nothing on this screen was tested on a device.
+Each tool is one card: its switch, an **Installed** pill, **Download**, **Open**, and three folding
+parts: **Compatibility** (LSPosed and LSPatch), **More actions** (the tool's own steps) and **How
+it works and risks**.
+
+**Download.** Reads the latest GitHub release of the source shown under the button and fetches
+it only when you tap. Tap **From: … · tap to switch** to change source. LSPosed and LSPatch offer
+JingMatrix's maintained builds (Vector for LSPosed, and LSPatch) and the original repos, which are
+archived. The LSPosed card is labelled **Vector-V (LSPosed)**, after your fork; downloads switch to
+Vector-V and LSPatch-V once those publish releases. The file must come
+from that repo's own release, and when GitHub publishes a SHA-256 digest the file must match it
+or it is deleted.
+- LSPatch, Geto and MMRL are apps: Android's installer asks you to confirm.
+- LSPosed is a root module zip, not an app. It is saved to **Download/VictorLaunch**; open your
+  root manager (Magisk, KernelSU or APatch), go to Modules → **Install from storage**, then
+  reboot. **Install with root** runs the same install through Shizuku or root after a confirm
+  (needs the MMRL switch on).
+
+**Compatibility.** VictorLaunch reads installed apps' manifests on the phone (nothing is sent):
+- LSPosed lists every Xposed module, the apps it hooks, and a pill: **Both** (works with LSPosed
+  and LSPatch), **Root** (hooks system apps or the framework, so LSPosed only) or **Too new**
+  (needs an Xposed API newer than 93).
+- LSPatch lists the modules that work without root, and your apps sorted into **Can be patched**,
+  **Already patched**, **May refuse to run when patched** (banking, payment and wallet apps that
+  check Play Integrity) and **System app: use LSPosed**.
+
+[Certain] release picking, digest checks and the compatibility rules are unit-tested
+(`ModsDownloadsTest`). [Guessing] Nothing on this screen was tested on a device; the forks' asset
+names are matched by pattern (manager APK, Zygisk release zip).
 
 #### LSPosed (GPLv3, github.com/LSPosed/LSPosed)
 
@@ -304,6 +355,48 @@ The first home page opens with a short strip, like the Pixel launcher and Lawnch
 - **Charging, 64%**, **Charged** or **Battery low, 9%** (tap for battery usage)
 
 It refreshes once a minute while shown. Alarm and battery use public Android APIs and need no permission. Nothing is stored or logged. Turn the whole strip off in Settings → **At a Glance**. Weather is not included. [Certain] the wording and the 12-hour window are unit-tested. [Guessing] Not tested on a phone yet.
+
+### Infinite scroll
+
+Settings → **Dock & icons** → **Infinite scroll** (off by default): a swipe past your last home
+page lands on the first home page, and a **Next page** gesture does the same. The Fleet dashboard
+stays to the left of the first page, so the wrap only goes from the last page to the first, not
+back the other way. It's part of a backup's home look. [Certain] when a swipe wraps is
+unit-tested. [Guessing] Not tested on a phone yet; the pager's edge glow may show briefly before
+the jump.
+
+### Drawer categories
+
+The chips under the search box sort your apps: **Fleet, AI, Social, Media, Games, Work, Dev &
+Security, Tools, Travel, Learn & Read, News, Shopping, Money, Health, Smart Home, System, Other**.
+Only chips with apps show. **Fleet** holds fleet apps only, matched by exact package from the fleet
+feed and the built-in fleet list; your standalone apps (MatchVictorious, VictoryPed, Akbar Academy)
+and Termux are sorted like any other app. Other apps are sorted by a table of well-known apps, then
+by words in their name and package, and only then by the category the app declares about itself
+(many AI chat apps, clocks and e-books declare the wrong one).
+
+If an app still lands in the wrong place, long-press it → **Move to category** and pick one;
+**Automatic** undoes your pick. Your picks are kept on this phone. [Certain] the sorting rules are
+unit-tested (`AppClassifierTest`). [Guessing] Not tested on a phone yet; picks are not in the
+backup file yet.
+
+### Settings per app
+
+Long-press any app → **Settings while open** to pick settings that change only while that app is
+open: **Developer options**, **USB debugging**, **Wireless debugging**, **Animation speed**,
+**Stay awake while charging** and **Pop-up notifications**. **As is** leaves a setting alone.
+VictorLaunch changes them just before it opens the app (tap, search, gesture, shortcut or split
+screen) and puts them back when home shows again, after a crash or a reboot too. A setting you
+changed yourself while the app was open keeps your change. Switching straight to another app from
+Recents keeps the changes until you come home.
+
+It needs `WRITE_SECURE_SETTINGS`, granted once with **Grant with Shizuku** (in the dialog or in
+Settings → Safety & power → **Settings per app**). After that it works without Shizuku. Turning
+off USB or wireless debugging stops Shizuku if you started Shizuku that way. Settings → Settings
+per app lists the apps you set up, with **Edit**, **Clear** and **Put them back now**. These
+choices are not in the backup. The idea comes from Geto (JackEblan/Geto); the code is
+VictorLaunch's own. [Certain] the apply and restore rules are unit-tested (`PerAppSettingsTest`).
+[Guessing] Not tested on a phone yet; some apps may also check other signs of developer mode.
 
 ### Drawer scrolling
 
@@ -728,6 +821,8 @@ any app; apps you hid or locked are listed first.
 - **Hide** keeps the app out of the drawer, home and search. It stays installed and works as
   usual; switch it off to bring it back.
 - **Lock** asks for BiometricPrompt (fingerprint, face or the device PIN) before the app opens.
+  You can also lock or unlock any app from its long-press menu in the drawer: **Lock app** or
+  **Unlock app** (unlocking asks for your fingerprint or PIN first).
   A locked app asks for biometrics however it is opened from VictorLaunch: a tap, a home gesture, an icon swipe or a headset button. A headset button while another app is in front doesn't open a locked app (the prompt can't show there); a note says so. A controller's `app.launch` of a locked app gets a `permission` error. A locked app's long-press menu shows no app shortcuts, fleet actions or notification previews, and its shortcuts are left out of drawer search, since each would open the app without the prompt.
 - **⋮** holds the Shizuku actions (freeze, unfreeze, disable or enable system-wide, force stop)
   and, with a work profile, Island clone, freeze and thaw. Each runs only when you tap it.

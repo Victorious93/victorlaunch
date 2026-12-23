@@ -56,11 +56,11 @@ data class RateLimit(
 sealed class GitHubError {
     abstract val message: String
 
-    data class NoToken(override val message: String = "Add a fine-grained token in Settings → GitHub widgets") : GitHubError()
+    data class NoToken(override val message: String = "Sign in to GitHub in Settings → Accounts & widgets → GitHub") : GitHubError()
 
-    data class NoRepos(override val message: String = "Add a repository in Settings → GitHub widgets") : GitHubError()
+    data class NoRepos(override val message: String = "Choose a repository in Settings → Accounts & widgets → GitHub") : GitHubError()
 
-    data class Unauthorized(override val message: String = "Token rejected. Update it in Settings → GitHub widgets") : GitHubError()
+    data class Unauthorized(override val message: String = "GitHub refused the sign-in. Sign in again in Settings → Accounts & widgets → GitHub") : GitHubError()
 
     data class RateLimited(
         val resetEpochSec: Long,

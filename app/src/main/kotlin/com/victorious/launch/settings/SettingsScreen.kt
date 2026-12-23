@@ -898,11 +898,11 @@ fun SettingsScreen(
         }
         Section("GitHub widgets") {
             Text(
-                "Home-screen widgets for PRs, Actions and releases. Uses INTERNET only to talk to api.github.com. The token is stored in EncryptedSharedPreferences and is not part of config.export.",
+                "Sign in with GitHub, pick your repositories and add pull request, Actions and release widgets to the home screen. The token stays encrypted on this phone and is never in a backup.",
                 color = Muted,
                 fontSize = 13.sp,
             )
-            Button(onClick = onGitHub, modifier = Modifier.padding(top = 8.dp)) { Text("GitHub widgets…") }
+            Button(onClick = onGitHub, modifier = Modifier.padding(top = 8.dp)) { Text("Open GitHub") }
         }
         Section("Device widgets") {
             Text(

@@ -56,7 +56,7 @@ class GitHubWidgetConfigureActivity : FragmentActivity() {
                 ) {
                     Text("GitHub widget", color = colors.primary, fontSize = 22.sp)
                     Text(
-                        "Pick a repository for this widget, or show all configured repos. Add tokens and repos in Settings → GitHub widgets.",
+                        "Pick a repository for this widget, or show all configured repos. Sign in and choose repositories in Settings → Accounts & widgets → GitHub.",
                         color = colors.muted,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),

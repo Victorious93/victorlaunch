@@ -1,6 +1,6 @@
 # VictorLaunch phone test list
 
-Victorious Framework · written 2026-12-23 from the code at `3f3bfe7` (PR #116); sections 6 to 8 added the same day at `d68d2bd` (PR #155).
+Victorious Framework · written 2026-12-23 from the code at `3f3bfe7` (PR #116); sections 6 to 8 added the same day at `d68d2bd` (PR #155); sections 9 and 10 and the new Settings paths at `d86730c` (PR #158).
 
 Four things are merged and built but have not run on a phone yet: the fleet
 installer, the Island command fix, the Hide and Lock switches, and the bridge
@@ -27,18 +27,20 @@ a pass looks like. Results go in the table at the bottom.
 
 ## 1. Fleet installer (PRs #67, #75, #77)
 
-1. Settings → **Install / Update fleet apps** (or swipe to the Fleet page →
-   **Install / Update fleet apps**).
-2. **Pass:** the top line reads *Fleet feed from 2026-12-…: 16 apps, N to install
-   or update*, and each row shows **Not installed**, **Update available** or
-   **Installed — current**.
+1. Settings → **Fleet** → **Install / Update fleet apps** (or swipe to the
+   Fleet page → **Install / Update fleet apps**).
+2. **Pass:** a summary card with pills (updates, installed, to get), then cards
+   **Updates**, **Get**, **Installed** and **Can't install**. Each app is one
+   row with its icon, a short version line and one **Install** or **Update**
+   button, or a Current, Newer or Untrusted pill (#141).
 3. Tap **Install** on a small app you don't have yet.
 4. **Pass:** the first time, Android asks you to **Allow installs from
-   VictorLaunch**; after that a download counter runs, Android's own install
-   sheet appears, and once you accept, the row turns **Installed — current**.
+   VictorLaunch**; after that a progress bar runs, Android's own install
+   sheet appears, and once you accept, the app moves to **Installed**.
 5. If any app shows **Update available**, tap **Update**. **Pass:** same as
    step 4, and your data in that app is still there.
-6. **Pass:** no row marked **Untrusted — no pin match** offers an Install button.
+6. **Pass:** no app under **Can't install** or marked **Untrusted** offers an
+   Install button. Install from a file is in each row's menu.
 
 **Fail:** a crash, a row that installs without Android's sheet, or a refusal on
 an app whose feed row was refreshed after its latest release.
@@ -91,7 +93,8 @@ the table.
 
 ## 3. Hide and Lock (PRs #73, #94 to #97)
 
-1. Settings → **Lockdown**. Pick one test app; turn **Hide** on.
+1. Settings → **Privacy & security** → **Locked and hidden apps**. Pick one
+   test app; turn **Hide** on.
 2. **Pass:** it's gone from the drawer and from search, and still opens from
    Android's own app settings.
 3. Turn **Hide** off and **Lock** on for the same app.
@@ -109,7 +112,7 @@ the table.
 Both apps installed on the same phone.
 
 1. Open VictorLaunch, wait 30 seconds.
-2. **Pass:** Settings → **Pair controller** lists the pinned debug controller
+2. **Pass:** Settings → **Fleet** → **Pair DroidCommand AI** lists the pinned debug controller
    and doesn't say *DroidCommand AI is not installed*, and the status tray rows
    show values (or **stale**), not *no data* everywhere. Empty Mesh / VPN / SMS rows are fine if those apps aren't
    installed; the tray never fills in fake rows.
@@ -140,7 +143,7 @@ want your layout), then install `debug-latest`.
    the summary lists it as **Skipped**.
 4. Tap **Finish**, then press Home, rotate the phone and restart it.
    **Pass:** the guide doesn't open again.
-5. Settings → **Setup guide** → **Open setup guide**. **Pass:** it opens with
+5. Settings → **Setup & backup** → **Setup guide** → **Open setup guide**. **Pass:** it opens with
    the same marks.
 6. If a work profile from another app is on the phone: **Pass:** the Island
    step says another app made it, instead of offering **Create work profile**.
@@ -152,13 +155,13 @@ want your layout), then install `debug-latest`.
 2. Long-press it again → **Unlock app**. **Pass:** it asks first, then opens freely.
 3. With Island set up: long-press an app → **Clone to Island**. **Pass:** the app shows up in the
    Island tab (Android may ask to confirm the install).
-4. Settings → **Guest mode**: pick two apps, turn it on. **Pass:** home shows only those two apps,
+4. Settings → **Privacy & security** → **Guest mode**: pick two apps, turn it on. **Pass:** home shows only those two apps,
    with no drawer, dock, search or settings. Without a screen lock it refuses to start and says so.
 5. Tap **Leave**. **Pass:** it asks for your fingerprint or PIN, then the normal home comes back.
 
 ## 7. Backups and DroidCommand actions (PRs #138, #150)
 
-1. Settings → **Restore an automatic backup…** the day after installing. **Pass:** at least one
+1. Settings → **Setup & backup** → **Backup** → **Restore an automatic backup…** the day after installing. **Pass:** at least one
    **Daily** copy is listed, and choosing it shows the same preview as a file import, changing
    nothing until you confirm.
 2. Import any backup file. **Pass:** the list then also has a **Before an import** copy.
@@ -170,7 +173,7 @@ want your layout), then install `debug-latest`.
 
 ## 8. Home look and gestures (PRs #124 to #155)
 
-One pass through Settings → **Dock & icons** and **Home gestures**; note anything that looks wrong.
+One pass through Settings → **Home screen** (dock, icons and gestures); note anything that looks wrong.
 1. **Hide the status bar on home** and **Dark status bar icons**. **Pass:** the bar hides (a swipe
    from the top shows it for a moment) and the icons turn dark.
 2. **Wallpaper moves with the pages**. **Pass:** with a wide wallpaper, it slides as you swipe pages.
@@ -183,6 +186,53 @@ One pass through Settings → **Dock & icons** and **Home gestures**; note anyth
    opens the shortcut you picked; a locked app asks for your fingerprint or PIN first.
 7. Set the Home button to **Recent apps**. **Pass:** pressing Home on the main page opens Recents
    (needs the "VictorLaunch gesture actions" accessibility service).
+
+## 9. Redesign: look, Settings, drawer, Install, Mods, GitHub (PRs #133, #137, #139 to #142)
+
+1. **Home look (#133).** **Pass:** text on the wallpaper is readable, the
+   header is a row of short pills (tiles with no data are hidden), and the
+   drawer, Settings and Install / Update are solid, with no home text showing
+   through. The Fleet page shows cards, including **Get more fleet apps**.
+2. **Settings hub (#139).** Open Settings. **Pass:** a search box and nine
+   pages in four groups. Type `lock`: **Locked and hidden apps** shows. Back
+   goes page → hub → closed. If VictorLaunch isn't your Home app, a card at the
+   top offers to fix that.
+3. **Drawer categories (#137).** **Pass:** the Fleet chip holds only fleet
+   apps, and chips such as AI, Dev & Security and Shopping hold the apps you'd
+   expect. Long-press an app → **Move to category** → pick one. **Pass:** it
+   moves at once; **Automatic** puts it back.
+4. **Install / Update (#141).** Covered by section 1.
+5. **Mods (#140).** Settings → **Power tools** → **Mods**. **Pass:** each tool
+   is a card with an Installed pill, **Download** and **Open**, and folding
+   **Compatibility**, **More actions** and **How it works and risks** parts.
+   Open **Compatibility** for LSPatch. **Pass:** your apps are sorted into
+   *Can be patched*, *Already patched* and *May refuse to run when patched*.
+   Tapping **Download** installs only through Android's confirm sheet; skip it
+   if you don't want that tool.
+6. **GitHub (#142).** Settings → **Accounts & widgets** → **GitHub**.
+   [Likely] This build was made without a GitHub sign-in client ID, so it says
+   *Sign in with GitHub isn't set up in this build yet* and offers **Use a
+   token instead**. That message is a pass for this build. With a token linked,
+   tap **Add** on a widget. **Pass:** it lands on the home screen (Android may
+   ask once).
+
+## 10. Settings per app (PR #144)
+
+Needs Shizuku (it grants VictorLaunch the permission to change these settings).
+Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
+
+1. Run the helper script once. Section 5 shows the current values.
+2. Settings → **Power tools** → **Settings per app** → grant the permission
+   with **Grant with Shizuku**. **Pass:** it says *Permission: granted*.
+3. Long-press a test app → **Settings while open** → set **Animation speed** to
+   Off. Open the app. **Pass:** animations stop while it's open.
+4. Press Home. **Pass:** animations are back to what they were. Run the helper
+   again: section 5 shows the same values as in step 1.
+5. While the app is open, change that setting yourself in Android, then go
+   Home. **Pass:** your own change stays.
+6. If Settings per app ever says an app's settings *haven't been put back
+   yet*, tap **Put them back now**. **Pass:** the helper's section 5 matches
+   step 1 again. Note it in the table if you see that message at all.
 
 ## Also new since Dec 22 (no separate check needed)
 
@@ -204,6 +254,8 @@ anything there looks wrong while you test, add a line to the table.
 | 6 | Lock app, Clone to Island, Guest mode | | | not run | |
 | 7 | Automatic backups, fleet.action.open | | | not run | |
 | 8 | Home look and gestures | | | not run | |
+| 9 | Redesign: look, Settings, drawer, Mods, GitHub | | | not run | |
+| 10 | Settings per app | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

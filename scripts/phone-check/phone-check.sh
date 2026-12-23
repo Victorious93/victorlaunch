@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # VictorLaunch phone check helper (Victorious Framework).
-# Read-only: it reads package info, users and logs over adb and tries one
+# Read-only: it reads package info, users, settings and logs over adb and tries one
 # Island launch that Android must refuse. It installs, removes and changes nothing.
 # Usage: plug the phone in with USB debugging on, then run
 #   scripts/phone-check/phone-check.sh
@@ -63,6 +63,18 @@ fi
 
   echo "== 4. Bridge lines from VictorLaunch (last 20) =="
   adb logcat -d -s VictorLaunchAudit:I | tail -n 20
+  echo
+
+  echo "== 5. Settings per app: current values =="
+  if adb shell dumpsys package "$PKG" | tr -d '\r' | grep -q 'android.permission.WRITE_SECURE_SETTINGS: granted=true'; then
+    echo "WRITE_SECURE_SETTINGS: granted"
+  else
+    echo "WRITE_SECURE_SETTINGS: not granted"
+  fi
+  for k in development_settings_enabled adb_enabled adb_wifi_enabled window_animation_scale \
+    transition_animation_scale animator_duration_scale stay_on_while_plugged_in heads_up_notifications_enabled; do
+    echo "$k=$(adb shell settings get global "$k" | tr -d '\r')"
+  done
 } 2>&1 | tee "$OUT"
 
 echo

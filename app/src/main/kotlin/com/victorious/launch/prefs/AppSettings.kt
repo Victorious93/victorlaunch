@@ -346,6 +346,17 @@ class AppSettings(context: Context) {
 
     fun themeMode(): FleetThemeMode = FleetThemeMode.parse(prefs.getString(KEY_THEME_MODE, null))
 
+    fun themeSchedule(): com.victorious.launch.core.theme.ThemeSchedule =
+        com.victorious.launch.core.theme.ThemeSchedule.decode(prefs.getString(KEY_THEME_SCHEDULE, null))
+
+    fun setThemeSchedule(schedule: com.victorious.launch.core.theme.ThemeSchedule) {
+        prefs.edit()
+            .putString(KEY_THEME_SCHEDULE, schedule.encode())
+            .putLong(KEY_THEME_UPDATED, System.currentTimeMillis())
+            .apply()
+        FleetThemePublisher.publish(app, this)
+    }
+
     fun setThemeMode(mode: FleetThemeMode) {
         prefs.edit()
             .putString(KEY_THEME_MODE, mode.name)
@@ -599,6 +610,7 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_CONTACTS = "search_contacts_enabled"
         private const val KEY_AUTO_ADD_NEW_APPS = "auto_add_new_apps"
         private const val KEY_AUTO_ADD_WATERMARK = "auto_add_new_apps_watermark_ms"
-        val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED)
+        private const val KEY_THEME_SCHEDULE = "fleet_theme_schedule"
+        val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED, KEY_THEME_SCHEDULE)
     }
 }

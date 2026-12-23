@@ -107,7 +107,7 @@ No new permissions unless the row says so.
 | V4 | Infinite scroll from the last home page to the first (off by default; the Fleet dashboard stays left of page 1, so wrap goes last → first only). | PR merged and tried on a phone. |
 | V5 | Drawer fast scrollbar with a letter bubble (A to Z), plus **Remember drawer position** and **Close drawer after launch** switches. | PR merged and tried on a phone. |
 | V6 | Folder preview styles: grid (today's four icons), stack, fan, line; and a folder background shape (circle, rounded square, none). | PR merged and tried on a phone. |
-| V7 | Dark theme on a schedule: pick start and end times, or follow the system. Times only; no location. | PR merged and tried on a phone. |
+| V7 | Dark theme on a schedule (done 2026-12-23, not phone-tested): pick start and end times, or follow the system. Times only; no location. | PR merged and tried on a phone. |
 | V8 | **Auto backup.** Keep the last 5 launcher backups in app storage, made daily and before every import, with the same redaction rules as Export; restore one from a list with the existing preview diff. | PR merged and tried on a phone. |
 | V9 | Smart folders: offer drawer tabs built from the category each app gives Android (games, social, maps, audio and so on), on the phone only. Nothing is sent anywhere; Nova uploads categories, VictorLaunch won't. | PR merged and tried on a phone. |
 | V10 | App open animation: system, zoom from the icon, fade, slide up. Follows the phone's animation scale. | PR merged and tried on a phone. |

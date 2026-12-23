@@ -542,6 +542,7 @@ object ConfigBackupCodec {
         return when (b.action) {
             com.victorious.launch.core.launcher.GestureAction.LAUNCH_APP -> b.packageName != null && PACKAGE_NAME.matches(b.packageName)
             com.victorious.launch.core.launcher.GestureAction.JUMP_TO_PAGE -> com.victorious.launch.core.launcher.GestureMap.pageOf(b) != null
+            com.victorious.launch.core.launcher.GestureAction.APP_SHORTCUT -> com.victorious.launch.core.launcher.GestureMap.shortcutOf(b) != null
             else -> b.packageName == null
         }
     }

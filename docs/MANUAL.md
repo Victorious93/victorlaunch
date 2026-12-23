@@ -372,6 +372,14 @@ right edge on the last page. Off, it stays centred. It only moves if the wallpap
 the screen, which Android decides when you set it. Part of a backup's home look. [Certain] the
 offsets are unit-tested. [Guessing] Not tested on a phone yet.
 
+### App open animation
+
+Settings → **Dock & icons** → **App open animation**: System (the phone's own, the default),
+Zoom, Fade, Slide up or None. It applies to apps you open in VictorLaunch: home, the dock, the drawer and
+search. Android may still use its own animation on some phones or when animations are turned off
+in Developer options. Part of a backup's home look. [Certain] the choice is stored and unit-tested.
+[Guessing] Not tested on a phone yet.
+
 ### Infinite scroll
 
 Settings → **Dock & icons** → **Infinite scroll** (off by default): a swipe past your last home

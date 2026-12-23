@@ -161,6 +161,9 @@ fun AllAppsDrawer(
     // "all", "new", "user:<id>" or "cat:<CATEGORY>"
     var section by remember { mutableStateOf("all") }
     var newTabName by remember { mutableStateOf<String?>(null) }
+    // Editing the selected user tab: its new name while renaming, or a pending delete.
+    var renameTabText by remember(section) { mutableStateOf<String?>(null) }
+    var confirmDeleteTab by remember(section) { mutableStateOf(false) }
     val categories = remember(apps) { DrawerModel.presentCategories(apps.map { it.category }) }
     // Apps installed in the last week, newest first (the New chip). Read once per app list.
     val newApps = remember(apps) { DrawerModel.recentlyInstalled(apps.map { it.component to it.firstInstallMs }, System.currentTimeMillis()) }
@@ -319,10 +322,42 @@ fun AllAppsDrawer(
             }
             if (section.startsWith("user:")) {
                 val id = section.removePrefix("user:")
-                TextButton(onClick = {
-                    saveTabs(DrawerModel.removeTab(userTabs, id))
-                    section = "all"
-                }) { Text("Delete this tab (apps stay installed)", color = colors.muted, fontSize = 12.sp) }
+                val current = userTabs.firstOrNull { it.id == id }
+                val renaming = renameTabText
+                if (renaming != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = renaming,
+                            onValueChange = { renameTabText = it.take(DrawerModel.MAX_TAB_TITLE) },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Tab name", color = colors.muted) },
+                            singleLine = true,
+                        )
+                        TextButton(onClick = {
+                            saveTabs(DrawerModel.renameTab(userTabs, id, renaming))
+                            renameTabText = null
+                        }) { Text("Save", color = colors.primary) }
+                        TextButton(onClick = { renameTabText = null }) { Text("Cancel", color = colors.muted) }
+                    }
+                } else if (confirmDeleteTab) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Delete ${current?.title ?: "this tab"}? Apps stay installed.", color = colors.onBackground, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            saveTabs(DrawerModel.removeTab(userTabs, id))
+                            confirmDeleteTab = false
+                            section = "all"
+                        }) { Text("Delete", color = colors.secondary) }
+                        TextButton(onClick = { confirmDeleteTab = false }) { Text("Cancel", color = colors.muted) }
+                    }
+                } else {
+                    val at = userTabs.indexOfFirst { it.id == id }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        item { TextButton(onClick = { renameTabText = current?.title.orEmpty() }) { Text("Rename", color = colors.muted, fontSize = 12.sp) } }
+                        if (at > 0) item { TextButton(onClick = { saveTabs(DrawerModel.moveTab(userTabs, id, -1)) }) { Text("Move left", color = colors.muted, fontSize = 12.sp) } }
+                        if (at in 0 until userTabs.lastIndex) item { TextButton(onClick = { saveTabs(DrawerModel.moveTab(userTabs, id, 1)) }) { Text("Move right", color = colors.muted, fontSize = 12.sp) } }
+                        item { TextButton(onClick = { confirmDeleteTab = true }) { Text("Delete tab", color = colors.muted, fontSize = 12.sp) } }
+                    }
+                }
                 if (filtered.isEmpty() && query.isBlank()) {
                     Text("Empty tab. Long-press an app in All and choose \"Add to …\".", color = colors.muted, fontSize = 12.sp)
                 }

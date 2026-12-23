@@ -305,6 +305,15 @@ The first home page opens with a short strip, like the Pixel launcher and Lawnch
 
 It refreshes once a minute while shown. Alarm and battery use public Android APIs and need no permission. Nothing is stored or logged. Turn the whole strip off in Settings → **At a Glance**. Weather is not included. [Certain] the wording and the 12-hour window are unit-tested. [Guessing] Not tested on a phone yet.
 
+### Infinite scroll
+
+Settings → **Dock & icons** → **Infinite scroll** (off by default): a swipe past your last home
+page lands on the first home page, and a **Next page** gesture does the same. The Fleet dashboard
+stays to the left of the first page, so the wrap only goes from the last page to the first, not
+back the other way. It's part of a backup's home look. [Certain] when a swipe wraps is
+unit-tested. [Guessing] Not tested on a phone yet; the pager's edge glow may show briefly before
+the jump.
+
 ### Home button
 
 Pressing **Home** while VictorLaunch is already in front first closes an open panel (drawer, search,

@@ -32,6 +32,8 @@ data class HomeLayoutConfig(
     val iconShape: IconShape = IconShape.DEFAULT,
     /** How home pages move between swipes. */
     val scrollEffect: ScrollEffect = ScrollEffect.DEFAULT,
+    /** Swiping past the last home page goes to the first one. */
+    val infiniteScroll: Boolean = false,
     /**
      * Home layout locked (Nova's "lock desktop"): no adding, removing or rearranging on home or
      * in the dock until it is unlocked in Settings. Launching and opening folders still work.
@@ -82,7 +84,7 @@ data class HomeLayoutConfig(
             "homeRows=$homeRows", "drawerColumns=$drawerColumns", "drawerRows=$drawerRows",
             "dockBackground=$dockBackground", "dockRadiusDp=$dockRadiusDp", "dockOpacityPct=$dockOpacityPct",
             "dockLabels=$dockLabels", "dockWidgetDp=$dockWidgetDp", "iconShape=${iconShape.name}",
-            "scrollEffect=${scrollEffect.name}", "layoutLocked=$layoutLocked", "drawerMostUsed=$drawerMostUsed",
+            "scrollEffect=${scrollEffect.name}", "infiniteScroll=$infiniteScroll", "layoutLocked=$layoutLocked", "drawerMostUsed=$drawerMostUsed",
         ).joinToString(";")
 
     companion object {
@@ -124,6 +126,7 @@ data class HomeLayoutConfig(
                 dockWidgetDp = i("dockWidgetDp", d.dockWidgetDp),
                 iconShape = IconShape.fromName(m["iconShape"]),
                 scrollEffect = ScrollEffect.fromName(m["scrollEffect"]),
+                infiniteScroll = b("infiniteScroll", d.infiniteScroll),
                 layoutLocked = b("layoutLocked", d.layoutLocked),
                 drawerMostUsed = b("drawerMostUsed", d.drawerMostUsed),
             ).clamped()

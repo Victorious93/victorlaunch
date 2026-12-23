@@ -150,6 +150,7 @@ fun DockIconSettingsScreen(
                 }
             }
         }
+        Toggle("Infinite scroll: past the last page comes the first", cfg.infiniteScroll) { save(cfg.copy(infiniteScroll = it)) }
 
         Header("App drawer grid")
         Stepper("Columns", cfg.drawerColumns, HomeLayoutConfig.DRAWER_COLUMNS) { save(cfg.copy(drawerColumns = it)) }

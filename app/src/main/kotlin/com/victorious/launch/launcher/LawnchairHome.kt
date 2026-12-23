@@ -126,6 +126,13 @@ fun LawnchairWorkspace(
             com.victorious.launch.core.launcher.WidgetStacks.ids(item).forEach { widgets.deleteId(it) }
         }
     }
+    // The app just taken out of the dock and where it sat, offered back the same way.
+    var lastDockRemoved by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    LaunchedEffect(lastDockRemoved) {
+        val gone = lastDockRemoved ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(UNDO_WINDOW_MS)
+        if (lastDockRemoved === gone) lastDockRemoved = null
+    }
     LaunchedEffect(lastRemoved) {
         val gone = lastRemoved ?: return@LaunchedEffect
         kotlinx.coroutines.delay(UNDO_WINDOW_MS)
@@ -358,6 +365,7 @@ fun LawnchairWorkspace(
                         lastRemovedIndex = items.indexOfFirst { it.itemId() == item.itemId() }
                         settings.setWorkspace(WorkspacePages.removeItem(items, item.itemId()))
                         editRev++
+                        lastDockRemoved = null
                         lastRemoved = item
                     },
                     onAddToStack = { item ->
@@ -430,6 +438,28 @@ fun LawnchairWorkspace(
                     }) { Text("Undo", color = colors.primary) }
                 }
             }
+            if (lastRemoved == null) {
+                lastDockRemoved?.let { (pkg, index) ->
+                    val name = apps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.tile)
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Removed $name from the dock", color = colors.onBackground, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            val dockNow = settings.launcherPreferences().dock
+                            settings.setDock(DockEdit.restore(dockNow, pkg, index, look.clamped().dockCapacity))
+                            editRev++
+                            lastDockRemoved = null
+                        }) { Text("Undo", color = colors.primary) }
+                    }
+                }
+            }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -466,8 +496,16 @@ fun LawnchairWorkspace(
                 rev = editRev,
                 onEditDock = { next ->
                     if (!refuseIfLayoutLocked(settings, activity)) {
+                        val before = settings.launcherPreferences().dock
                         settings.setDock(next)
                         editRev++
+                        // A removal is offered back for a few seconds, like Remove on home.
+                        val gone = before.firstOrNull { it !in next }
+                        if (gone != null && next.size < before.size) {
+                            releaseWidgetIds(lastRemoved)
+                            lastRemoved = null
+                            lastDockRemoved = gone to before.indexOf(gone)
+                        }
                     }
                 },
             )

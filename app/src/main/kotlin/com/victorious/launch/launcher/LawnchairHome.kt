@@ -494,6 +494,15 @@ fun LawnchairWorkspace(
                     dockWidgetId = null
                 },
                 rev = editRev,
+                iconSwipes = iconSwipes,
+                onIconSwipe = { b ->
+                    when (b.action) {
+                        GestureAction.LAUNCH_APP ->
+                            b.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.let(onLaunch) ?: onGesture(b) }
+                        else -> onGesture(b)
+                    }
+                },
+                onEditIconSwipe = { if (!refuseIfLayoutLocked(settings, activity)) swipeEditFor = it },
                 onEditDock = { next ->
                     if (!refuseIfLayoutLocked(settings, activity)) {
                         val before = settings.launcherPreferences().dock
@@ -910,6 +919,9 @@ private fun DockRow(
     onRemoveDockWidget: () -> Unit = {},
     rev: Int = 0,
     onEditDock: (List<String>) -> Unit = {},
+    iconSwipes: Map<String, GestureBinding> = emptyMap(),
+    onIconSwipe: (GestureBinding) -> Unit = {},
+    onEditIconSwipe: (LaunchableApp) -> Unit = {},
 ) {
     val colors = LocalFleetColors.current
     var dockMenu by remember { mutableStateOf(false) }
@@ -1004,8 +1016,14 @@ private fun DockRow(
                                     onClick = { onLaunch(app) },
                                     onLong = { },
                                     onRemove = { onEditDock(DockEdit.remove(stored.dock, pkg)) },
+                                    onSwipeUp = iconSwipes[pkg]?.let { b -> { onIconSwipe(b) } },
                                     extraMenu =
                                         buildList {
+                                            add(
+                                                (if (iconSwipes[pkg] != null) "Swipe-up action: change…" else "Swipe-up action…") to {
+                                                    onEditIconSwipe(app)
+                                                },
+                                            )
                                             if (DockEdit.canMove(stored.dock, pkg, -1, shownPkgs)) {
                                                 add("Move left" to { onEditDock(DockEdit.move(stored.dock, pkg, -1, shownPkgs)) })
                                             }

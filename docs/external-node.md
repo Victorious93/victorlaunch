@@ -152,6 +152,7 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
 | `app.launch` | action | false (true for pinned controller) | false |
 | `layout.set` | action | false (true for pinned controller) | **true** (false for pinned controller) |
 | `panel.open` | action | false (true for pinned controller) | false |
+| `fleet.action.open` | action | pinned controller with full control on, or other peers with the switch on | **true for every caller** |
 
 ---
 
@@ -161,9 +162,22 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
 - `fleet.list` — pairing rows this launcher knows (may be empty).
 - `fleet.actions.list` — the public actions installed fleet apps offer in their long-press menus
   (`packageName`, `id`, `label`, `kind`: open, info, sendto, view, shortcut, explicit). Locked apps
-  are left out. No intent data, shortcut ids or activity names are sent, and nothing runs; running
-  an action from the controller is not in this version.
+  are left out. No intent data, shortcut ids or activity names are sent, and nothing runs.
 - `layout.get` — dock / workspace / grid. Real prefs, not samples.
+
+## fleet.action.open
+
+Params: `packageName` and `id`, both from `fleet.actions.list`. VictorLaunch looks the action up
+again before anything else, so an app locked or removed since the list was read is refused
+(`permission` / `not_found`). Mesh and router VPN switches are listed but never opened over the
+bridge (`permission`). Missing params: `invalid_parameters`.
+
+Every caller, the pinned controller included, then waits for **Allow** on the phone; the prompt
+names the action and the app. Deny: `confirmation_required`. No answer within the envelope ttl:
+`expired`. With `dryRun: true` the checks run and nothing opens or prompts. The pinned controller
+needs **Allow controller full control** on; other peers need **Allow other peers** on
+(`external_control_disabled` otherwise). The action opens through the same public intent or
+published shortcut as its long-press menu item.
 - `installed.list` — `LauncherApps` across profiles.
 - `running.list` — usage stats. Without `PACKAGE_USAGE_STATS` granted:
   error category `permission`. If the API is missing: `not_available`.

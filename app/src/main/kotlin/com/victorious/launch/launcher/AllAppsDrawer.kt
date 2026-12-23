@@ -64,6 +64,17 @@ import com.victorious.launch.core.launcher.SearchableApp
 import com.victorious.launch.core.theme.FleetIconStyle
 import com.victorious.launch.island.IslandManager
 import com.victorious.launch.theme.LocalFleetColors
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -385,7 +396,10 @@ fun AllAppsDrawer(
                 iconPack = iconPack,
                 iconPackPackage = iconPackPackage,
                 iconStyle = iconStyle,
-                onClick = { onLaunch(app) },
+                onClick = {
+                    onLaunch(app)
+                    if (look.drawerCloseAfterLaunch) onClose()
+                },
                 onLong = { onPinWorkspace(app) },
                 onDock = { onPinDock(app) },
                 onFolder = { onCreateFolder(app) },
@@ -437,9 +451,33 @@ fun AllAppsDrawer(
                 }
             }
         val showMostUsed = mostUsed.isNotEmpty() && query.isBlank() && tab == 0 && section == "all"
+        // Where the drawer opens: the top, or where you left it (Dock & icons → Remember drawer position).
+        val gridState =
+            androidx.compose.foundation.lazy.grid.rememberLazyGridState(
+                initialFirstVisibleItemIndex = if (look.drawerRememberPosition) DrawerMemory.index else 0,
+                initialFirstVisibleItemScrollOffset = if (look.drawerRememberPosition) DrawerMemory.offset else 0,
+            )
+        DisposableEffect(gridState) {
+            onDispose {
+                DrawerMemory.index = gridState.firstVisibleItemIndex
+                DrawerMemory.offset = gridState.firstVisibleItemScrollOffset
+            }
+        }
+        // A to Z bar: only on the full, alphabetical list.
+        val letters =
+            remember(filtered, query, section, tab, look.drawerFastScroll) {
+                if (look.drawerFastScroll && query.isBlank() && (tab == 1 || section == "all")) {
+                    com.victorious.launch.core.launcher.DrawerIndex.letters(filtered.map { it.label })
+                } else {
+                    emptyList()
+                }
+            }
+        val headerItems = if (showMostUsed) mostUsed.size + 2 else 0
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(look.drawerColumns),
-            modifier = Modifier.fillMaxSize(),
+            state = gridState,
+            modifier = Modifier.fillMaxSize().padding(end = if (letters.size >= 3) 20.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -453,6 +491,10 @@ fun AllAppsDrawer(
                 }
             }
             items(filtered, key = { it.component }) { app -> DrawerCell(app) }
+        }
+        if (letters.size >= 3) {
+            FastScrollBar(letters) { index -> gridState.scrollToItem(headerItems + index) }
+        }
         }
         }
     }
@@ -505,3 +547,69 @@ private fun Modifier.tabSemantics(isSelected: Boolean): Modifier = semantics { s
 
 /** At most this many folders are offered as "Add to …" in an app's drawer menu. */
 private const val MAX_FOLDER_TARGETS = 6
+
+
+/** Where the drawer list was when it last closed, for "Remember drawer position". In memory only. */
+internal object DrawerMemory {
+    var index = 0
+    var offset = 0
+}
+
+/** A to Z bar on the right edge: tap or drag to jump; a bubble shows the letter while the finger is down. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.FastScrollBar(
+    letters: List<Pair<Char, Int>>,
+    onJump: suspend (Int) -> Unit,
+) {
+    val colors = LocalFleetColors.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var bubble by remember { mutableStateOf<Char?>(null) }
+    var barHeight by remember { mutableStateOf(1) }
+    fun pick(y: Float) {
+        val hit = com.victorious.launch.core.launcher.DrawerIndex.at(y / barHeight, letters) ?: return
+        if (hit.first != bubble) {
+            bubble = hit.first
+            scope.launch { onJump(hit.second) }
+        }
+    }
+    Column(
+        Modifier
+            .align(Alignment.CenterEnd)
+            .fillMaxHeight(0.9f)
+            .width(20.dp)
+            .onSizeChanged { barHeight = it.height.coerceAtLeast(1) }
+            .semantics { contentDescription = "A to Z scroll bar" }
+            .pointerInput(letters) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    pick(down.position.y)
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull() ?: break
+                        if (!change.pressed) break
+                        change.consume()
+                        pick(change.position.y)
+                    }
+                    bubble = null
+                }
+            },
+        verticalArrangement = Arrangement.SpaceEvenly,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        letters.forEach { (c, _) ->
+            Text(c.toString(), color = if (c == bubble) colors.primary else colors.muted, fontSize = 10.sp)
+        }
+    }
+    bubble?.let { c ->
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .align(Alignment.Center)
+                .size(72.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(colors.surface),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(c.toString(), color = colors.primary, fontSize = 32.sp)
+        }
+    }
+}

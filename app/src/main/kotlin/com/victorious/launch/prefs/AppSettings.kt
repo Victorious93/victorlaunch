@@ -669,6 +669,8 @@ class AppSettings(context: Context) {
         private const val KEY_SETUP_SKIPPED = "setup_guide_skipped"
         private const val KEY_THEME_SCHEDULE = "fleet_theme_schedule"
         private const val KEY_GUEST_MODE = "guest_mode"
+        /** Keys whose change should restyle home's window (status bar). */
+        val LOOK_KEYS: Set<String> = setOf(KEY_HOME_LAYOUT)
         val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED, KEY_THEME_SCHEDULE)
     }
 }

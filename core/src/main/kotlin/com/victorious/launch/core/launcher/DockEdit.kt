@@ -50,6 +50,16 @@ object DockEdit {
         return Pinned(next, movedOut)
     }
 
+    /**
+     * Puts [pkg] back at [index] after Remove (Undo). Nothing changes if it is already back or
+     * the dock has since filled to [capacity], so Undo never pushes another app out.
+     */
+    fun restore(dock: List<String>, pkg: String, index: Int, capacity: Int): List<String> {
+        if (pkg in dock || dock.size >= capacity.coerceAtLeast(1)) return dock
+        val at = index.coerceIn(0, dock.size)
+        return dock.subList(0, at) + pkg + dock.subList(at, dock.size)
+    }
+
     /** Whether [pkg] can move one place in that direction (for showing the menu item). */
     fun canMove(dock: List<String>, pkg: String, delta: Int, shown: Set<String>): Boolean =
         move(dock, pkg, delta, shown) != dock

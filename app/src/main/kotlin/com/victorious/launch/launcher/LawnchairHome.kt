@@ -181,6 +181,8 @@ fun LawnchairWorkspace(
             GestureAction.PREV_PAGE ->
                 scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) }
             GestureAction.GO_TO_MAIN_PAGE -> scope.launch { pagerState.animateScrollToPage(MAIN_HOME_PAGE) }
+            GestureAction.JUMP_TO_PAGE ->
+                GestureMap.pageOf(b)?.let { page -> scope.launch { pagerState.animateScrollToPage(page.coerceIn(0, pages - 1)) } }
             GestureAction.TOGGLE_DOCK -> dockToggles.tryEmit(Unit)
             GestureAction.NOOP -> Unit
             else -> onGesture(b)

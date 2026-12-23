@@ -40,11 +40,16 @@ enum class GestureAction(val label: String) {
     GO_TO_MAIN_PAGE("Go to the main page"),
     EXPAND_QUICK_SETTINGS("Expand quick settings"),
     TOGGLE_DOCK("Show or hide the dock"),
+    /** Goes to one pager page, kept in [GestureBinding.packageName] as its number (0 = Fleet dashboard). */
+    JUMP_TO_PAGE("Jump to a page"),
     NEXT_PAGE("Next page"),
     PREV_PAGE("Previous page"),
 }
 
-/** A resolved assignment. [packageName] is only meaningful for [GestureAction.LAUNCH_APP]. */
+/**
+ * A resolved assignment. [packageName] is the app for [GestureAction.LAUNCH_APP], and the pager
+ * page number for [GestureAction.JUMP_TO_PAGE] (see [GestureMap.pageOf]); null for the rest.
+ */
 data class GestureBinding(val action: GestureAction, val packageName: String? = null) {
     companion object {
         val NONE = GestureBinding(GestureAction.NOOP)
@@ -81,7 +86,26 @@ object GestureMap {
             GestureAction.GO_TO_MAIN_PAGE,
             GestureAction.EXPAND_QUICK_SETTINGS,
             GestureAction.TOGGLE_DOCK,
+            GestureAction.JUMP_TO_PAGE,
         )
+
+    /** Highest pager page a jump may name: the Fleet dashboard (0) plus up to 20 home pages. */
+    const val MAX_JUMP_PAGE = 20
+
+    /** Actions that carry a target after a colon when stored. */
+    val TARGETED: Set<GestureAction> = setOf(GestureAction.LAUNCH_APP, GestureAction.JUMP_TO_PAGE)
+
+    /** The page a [GestureAction.JUMP_TO_PAGE] binding goes to, or null if it names none. */
+    fun pageOf(b: GestureBinding): Int? =
+        if (b.action != GestureAction.JUMP_TO_PAGE) null else b.packageName?.trim()?.toIntOrNull()?.takeIf { it in 0..MAX_JUMP_PAGE }
+
+    /** Keeps a stored target only where the action uses one and it is well formed. */
+    fun withTarget(action: GestureAction, target: String?): GestureBinding? =
+        when (action) {
+            GestureAction.LAUNCH_APP -> target?.takeIf { it.isNotBlank() }?.let { GestureBinding(action, it) }
+            GestureAction.JUMP_TO_PAGE -> GestureBinding(action, target).takeIf { pageOf(it) != null }?.let { GestureBinding(action, pageOf(it).toString()) }
+            else -> GestureBinding(action)
+        }
 
     /** Headset events, shown in their own section of the gesture settings. */
     val HEADSET_TRIGGERS: List<HomeGesture> =
@@ -151,13 +175,14 @@ object GestureMap {
     fun resolve(gesture: HomeGesture, bindings: Map<HomeGesture, GestureBinding>): GestureBinding {
         val b = bindings[gesture] ?: GestureBinding(action(gesture))
         if (b.action == GestureAction.LAUNCH_APP && b.packageName.isNullOrBlank()) return GestureBinding.NONE
+        if (b.action == GestureAction.JUMP_TO_PAGE && pageOf(b) == null) return GestureBinding.NONE
         return b
     }
 
     /** Encodes bindings as `GESTURE=ACTION[:package]` lines. */
     fun encode(bindings: Map<HomeGesture, GestureBinding>): String =
         bindings.entries.joinToString("\n") { (g, b) ->
-            val suffix = if (b.action == GestureAction.LAUNCH_APP && !b.packageName.isNullOrBlank()) ":${b.packageName}" else ""
+            val suffix = if (b.action in TARGETED && !b.packageName.isNullOrBlank()) ":${b.packageName}" else ""
             "${g.name}=${b.action.name}$suffix"
         }
 
@@ -174,8 +199,7 @@ object GestureMap {
             val actionName = if (colon >= 0) rhs.substring(0, colon) else rhs
             val action = GestureAction.entries.firstOrNull { it.name == actionName } ?: return@forEach
             val pkg = if (colon >= 0) rhs.substring(colon + 1).trim().ifBlank { null } else null
-            if (action == GestureAction.LAUNCH_APP && pkg == null) return@forEach
-            out[gesture] = GestureBinding(action, if (action == GestureAction.LAUNCH_APP) pkg else null)
+            out[gesture] = withTarget(action, pkg) ?: return@forEach
         }
         return out
     }

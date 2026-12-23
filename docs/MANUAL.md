@@ -364,6 +364,14 @@ VictorLaunch); swipe down from the top edge to see it for a moment. **Dark statu
 the clock and icons dark, for light wallpapers. Other apps keep their own status bar. Both are part
 of a backup's home look. [Certain] storage is unit-tested. [Guessing] Not tested on a phone yet.
 
+### App open animation
+
+Settings → **Dock & icons** → **App open animation**: System (the phone's own, the default),
+Zoom, Fade, Slide up or None. It applies to apps you open in VictorLaunch: home, the dock, the drawer and
+search. Android may still use its own animation on some phones or when animations are turned off
+in Developer options. Part of a backup's home look. [Certain] the choice is stored and unit-tested.
+[Guessing] Not tested on a phone yet.
+
 ### Infinite scroll
 
 Settings → **Dock & icons** → **Infinite scroll** (off by default): a swipe past your last home

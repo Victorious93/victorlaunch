@@ -23,6 +23,7 @@ A Launcher3-style home-screen launcher in Kotlin and Compose (`com.victorious.la
 
 - `app/src/main/kotlin/com/victorious/launch/<feature>/` for UI, services, widgets and receivers.
 - `core/src/main/kotlin/com/victorious/launch/core/<feature>/` for logic that `:app` calls; put new logic here so it can be unit-tested.
+- First-run setup guide: rules in `core/.../setup/SetupGuide.kt`, Android checks and screens in `app/.../setup/`. When a new feature needs an Android setting, add a step there.
 - `docs/MANUAL.md` is the user manual; `docs/external-node.md` is the bridge contract; `docs/specs/FLEET_THEME.md` is the theme provider contract.
 
 ## Rules for working here

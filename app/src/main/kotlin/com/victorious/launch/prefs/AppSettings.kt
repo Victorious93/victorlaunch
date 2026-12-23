@@ -155,6 +155,38 @@ class AppSettings(context: Context) {
 
     fun drawerTabs(): List<DrawerTab> = DrawerModel.decodeTabs(prefs.getString(KEY_DRAWER_TABS, null))
 
+    /** Categories the user picked for apps (app menu, Move to category), keyed by package. */
+    fun categoryOverrides(): Map<String, com.victorious.launch.core.launcher.AppCategory> =
+        DrawerModel.decodeOverrides(prefs.getString(KEY_CATEGORY_OVERRIDES, null))
+
+    /** Sets [pkg]'s drawer category; null goes back to the automatic one. */
+    fun setCategoryOverride(pkg: String, category: com.victorious.launch.core.launcher.AppCategory?) {
+        val next = DrawerModel.withOverride(categoryOverrides(), pkg, category)
+        prefs.edit().putString(KEY_CATEGORY_OVERRIDES, DrawerModel.encodeOverrides(next)).apply()
+    }
+
+    /** Settings per app: package -> (setting id -> value). Kept out of backups on purpose. */
+    fun perAppProfiles(): Map<String, Map<String, String>> =
+        com.victorious.launch.core.perapp.PerAppSettings.decodeProfiles(prefs.getString(KEY_PER_APP_PROFILES, null))
+
+    fun setPerAppChoice(pkg: String, settingId: String, value: String?) {
+        val next = com.victorious.launch.core.perapp.PerAppSettings.withChoice(perAppProfiles(), pkg, settingId, value)
+        prefs.edit().putString(KEY_PER_APP_PROFILES, com.victorious.launch.core.perapp.PerAppSettings.encodeProfiles(next)).apply()
+    }
+
+    fun clearPerApp(pkg: String) {
+        val next = perAppProfiles().filterKeys { it != pkg }
+        prefs.edit().putString(KEY_PER_APP_PROFILES, com.victorious.launch.core.perapp.PerAppSettings.encodeProfiles(next)).apply()
+    }
+
+    /** What VictorLaunch changed for the app now open, so coming home (or a restart) can put it back. */
+    fun perAppPending(): String? = prefs.getString(KEY_PER_APP_PENDING, null)
+
+    /** Written with commit(): it has to survive VictorLaunch being killed right after the app opens. */
+    fun setPerAppPending(raw: String?) {
+        prefs.edit().apply { if (raw == null) remove(KEY_PER_APP_PENDING) else putString(KEY_PER_APP_PENDING, raw) }.commit()
+    }
+
     fun setDrawerTabs(tabs: List<DrawerTab>) {
         prefs.edit().putString(KEY_DRAWER_TABS, DrawerModel.encodeTabs(tabs)).apply()
     }
@@ -388,6 +420,19 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_NOTIF_BADGES, enabled).apply()
     }
 
+    /** First-run setup guide state (see core `SetupGuide`). Null until the guide has been decided once. */
+    fun setupStateRaw(): String? = prefs.getString(KEY_SETUP_STATE, null)
+
+    fun setSetupState(state: String) {
+        prefs.edit().putString(KEY_SETUP_STATE, state).apply()
+    }
+
+    fun setupSkippedRaw(): String? = prefs.getString(KEY_SETUP_SKIPPED, null)
+
+    fun setSetupSkippedRaw(raw: String) {
+        prefs.edit().putString(KEY_SETUP_SKIPPED, raw).apply()
+    }
+
     /** Calculator and unit converter rows in drawer search. On by default; fully offline. */
     fun isSearchCalculatorEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_CALC, true)
 
@@ -574,6 +619,9 @@ class AppSettings(context: Context) {
         private fun modKey(tool: ModsTool): String = "mods_tool_${tool.id}"
         private const val KEY_GESTURES = "home_gestures"
         private const val KEY_DRAWER_TABS = "drawer_tabs"
+        private const val KEY_CATEGORY_OVERRIDES = "drawer_category_overrides"
+        private const val KEY_PER_APP_PROFILES = "per_app_settings"
+        private const val KEY_PER_APP_PENDING = "per_app_settings_pending"
         private const val KEY_SHOW_HIDDEN = "drawer_show_hidden"
         private const val KEY_DOCK = "dock"
         private const val KEY_WORKSPACE = "workspace"
@@ -610,6 +658,8 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_CONTACTS = "search_contacts_enabled"
         private const val KEY_AUTO_ADD_NEW_APPS = "auto_add_new_apps"
         private const val KEY_AUTO_ADD_WATERMARK = "auto_add_new_apps_watermark_ms"
+        private const val KEY_SETUP_STATE = "setup_guide_state"
+        private const val KEY_SETUP_SKIPPED = "setup_guide_skipped"
         private const val KEY_THEME_SCHEDULE = "fleet_theme_schedule"
         val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED, KEY_THEME_SCHEDULE)
     }

@@ -68,6 +68,9 @@
           https://victorious93.github.io when you open that screen and
           downloads an APK from github.com/Victorious93 release pages only
           when you tap Install or Update.
+        - Mods, which reads https://api.github.com for the latest LSPosed,
+          LSPatch, Geto or MMRL release and downloads that release file from
+          github.com only when you tap Download.
       Status, pairing and backup still talk to other on-device apps over
       Messenger. There is no telemetry endpoint.
     -->

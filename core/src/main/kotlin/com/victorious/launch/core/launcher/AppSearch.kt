@@ -23,12 +23,14 @@ object AppSearch {
      * label prefix > word prefix > initials > label substring > subsequence > package hit.
      */
     fun score(app: SearchableApp, query: String): Int {
-        val q = query.trim().lowercase().filterNot { it.isWhitespace() }
+        val q = fold(query.trim()).filterNot { it.isWhitespace() }
         if (q.isEmpty()) return 1
-        val label = app.label.lowercase()
+        val label = fold(app.label)
         val compact = label.filterNot { it.isWhitespace() }
         if (compact.startsWith(q)) return 1000 - compact.length
-        val words = label.split(' ', '-', '_', '.').filter { it.isNotEmpty() }
+        // Words split on spaces and punctuation, and on lower-to-upper case changes, so "YouTube"
+        // has words "you" and "tube" (initials "yt") and "WhatsApp" has "whats" and "app".
+        val words = fold(splitCamel(app.label)).split(' ', '-', '_', '.').filter { it.isNotEmpty() }
         if (words.any { it.startsWith(q) }) return 800 - compact.length
         val initials = words.joinToString("") { it.take(1) }
         if (q.length >= 2 && initials.startsWith(q)) return 700 - compact.length
@@ -52,6 +54,28 @@ object AppSearch {
                 compareByDescending<Pair<SearchableApp, Int>> { it.second + boost(it.first) }.thenBy { it.first.label.lowercase() },
             )
             .map { it.first }
+    }
+
+    /**
+     * Lower case with accents removed, so "cafe" finds "Café" and "pokemon" finds "Pokémon".
+     * Letters that don't decompose (like "ø" or "ß") stay as they are.
+     */
+    fun fold(s: String): String =
+        java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+            .replace(COMBINING_MARKS, "")
+            .lowercase()
+
+    private val COMBINING_MARKS = Regex("\\p{Mn}+")
+
+    /** Puts a space where a lower-case letter or digit is followed by an upper-case letter. */
+    private fun splitCamel(s: String): String {
+        val out = StringBuilder(s.length + 4)
+        for (i in s.indices) {
+            val c = s[i]
+            if (i > 0 && c.isUpperCase() && (s[i - 1].isLowerCase() || s[i - 1].isDigit())) out.append(' ')
+            out.append(c)
+        }
+        return out.toString()
     }
 
     /** -1 when [q] is not a subsequence of [s]; otherwise the number of skipped chars between hits. */

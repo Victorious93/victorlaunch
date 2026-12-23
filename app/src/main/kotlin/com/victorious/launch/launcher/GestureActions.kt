@@ -18,6 +18,18 @@ object GestureActions {
             false
         }
 
+    /** Opens quick settings through the same StatusBarManager API (EXPAND_STATUS_BAR is already held). */
+    fun expandQuickSettings(context: Context): Boolean =
+        try {
+            @Suppress("WrongConstant")
+            val sbm = context.getSystemService("statusbar") ?: return false
+            sbm.javaClass.getMethod("expandSettingsPanel").invoke(sbm)
+            true
+        } catch (e: Exception) {
+            Toast.makeText(context, "Could not open quick settings on this device", Toast.LENGTH_SHORT).show()
+            false
+        }
+
     fun openRecents(context: Context) {
         if (LockScreenAccessibilityService.recents()) return
         Toast.makeText(

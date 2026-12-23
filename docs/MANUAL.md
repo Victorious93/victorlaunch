@@ -316,6 +316,15 @@ Borrowed from Nova. [Certain] the decision (panel, then main page, then action) 
 [Guessing] Not tested on a phone yet; some phones' gesture navigation may not deliver a second Home
 press to the launcher.
 
+### More gesture actions
+
+Besides opening the drawer, search, an app and the rest, a home gesture, the Home button or an icon
+swipe can now **Go to the main page**, **Expand quick settings** or **Show or hide the dock**.
+Quick settings also works as a headset trigger from any app. A dock hidden this way shows its small
+handle so you can bring it back with a tap or the same gesture; it comes back on its own the next
+time VictorLaunch starts. Jumping to a numbered page and opening an app shortcut are not in yet.
+[Certain] which gestures offer each action is unit-tested. [Guessing] Not tested on a phone yet.
+
 ### Recent apps and Lock screen
 
 Any home gesture, headset trigger, the Home button or an icon swipe can be set to **Recent apps**

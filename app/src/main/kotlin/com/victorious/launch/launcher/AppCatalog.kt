@@ -51,6 +51,8 @@ class AppCatalog(private val context: Context) {
         val cn =
             android.content.ComponentName.unflattenFromString(app.component)
                 ?: return
+        // Settings per app: change this app's settings first; home puts them back.
+        com.victorious.launch.perapp.PerAppRunner.beforeLaunch(context, com.victorious.launch.VictorLaunchApp.instance.settings, app.packageName)
         launcherApps.startMainActivity(cn, app.user, null, null)
     }
 

@@ -451,7 +451,11 @@ Besides opening the drawer, search, an app and the rest, a home gesture, the Hom
 swipe can now **Go to the main page**, **Expand quick settings** or **Show or hide the dock**.
 Quick settings also works as a headset trigger from any app. A dock hidden this way shows its small
 handle so you can bring it back with a tap or the same gesture; it comes back on its own the next
-time VictorLaunch starts. Jumping to a numbered page and opening an app shortcut are not in yet.
+time VictorLaunch starts.
+
+A home gesture or the Home button can also **Jump to a page**: pick the Fleet dashboard or Home page
+1 to 20. A page you haven't made yet goes to your last page. It isn't offered for icon swipes or
+headset triggers. Backups keep the page. Opening an app shortcut is not in yet.
 [Certain] which gestures offer each action is unit-tested. [Guessing] Not tested on a phone yet.
 
 ### Recent apps and Lock screen

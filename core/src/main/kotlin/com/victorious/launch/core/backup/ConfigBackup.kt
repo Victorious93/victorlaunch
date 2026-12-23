@@ -539,10 +539,10 @@ object ConfigBackupCodec {
     private fun gestureUsable(g: com.victorious.launch.core.launcher.HomeGesture, b: com.victorious.launch.core.launcher.GestureBinding): Boolean {
         val offered = g in com.victorious.launch.core.launcher.GestureMap.ASSIGNABLE || g in com.victorious.launch.core.launcher.GestureMap.HEADSET_TRIGGERS
         if (!offered || b.action !in com.victorious.launch.core.launcher.GestureMap.actionsFor(g)) return false
-        return if (b.action == com.victorious.launch.core.launcher.GestureAction.LAUNCH_APP) {
-            b.packageName != null && PACKAGE_NAME.matches(b.packageName)
-        } else {
-            b.packageName == null
+        return when (b.action) {
+            com.victorious.launch.core.launcher.GestureAction.LAUNCH_APP -> b.packageName != null && PACKAGE_NAME.matches(b.packageName)
+            com.victorious.launch.core.launcher.GestureAction.JUMP_TO_PAGE -> com.victorious.launch.core.launcher.GestureMap.pageOf(b) != null
+            else -> b.packageName == null
         }
     }
 
@@ -566,7 +566,10 @@ object ConfigBackupCodec {
             val target = primitive(obj?.get("target"))?.trim()?.ifEmpty { null }
             val b =
                 a?.let {
-                    com.victorious.launch.core.launcher.GestureBinding(it, if (it == com.victorious.launch.core.launcher.GestureAction.LAUNCH_APP) target else null)
+                    com.victorious.launch.core.launcher.GestureBinding(
+                        it,
+                        if (it in com.victorious.launch.core.launcher.GestureMap.TARGETED) target else null,
+                    )
                 }
             if (g == null || b == null || !gestureUsable(g, b) || out.containsKey(g)) dropped++ else out[g] = b
         }

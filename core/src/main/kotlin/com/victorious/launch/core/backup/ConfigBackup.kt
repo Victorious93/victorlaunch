@@ -290,11 +290,39 @@ object ConfigBackupCodec {
         )
     }
 
+    /**
+     * Refuses a payload that carries a secret. Field names are checked against [FORBIDDEN], and
+     * values against known token shapes ([SECRET_VALUE]). Values are not checked by word, because
+     * package names and titles you typed are values: "com.agilebits.onepassword" or a folder
+     * called "Secret" are not secrets and used to make export and import fail. Text that isn't a
+     * JSON object is checked as a whole, as before.
+     */
     fun scan(text: String) {
-        if (FORBIDDEN.containsMatchIn(text)) {
-            throw ForbiddenBackupContentException("backup payload contains a forbidden name")
+        val root = runCatching { json.parseToJsonElement(text) }.getOrNull()
+        if (root == null) {
+            if (FORBIDDEN.containsMatchIn(text)) throw ForbiddenBackupContentException("backup payload contains a forbidden name")
+            return
         }
+        fun walk(el: JsonElement) {
+            when (el) {
+                is JsonObject ->
+                    el.forEach { (key, value) ->
+                        if (FORBIDDEN.containsMatchIn(key)) throw ForbiddenBackupContentException("backup payload contains a forbidden name")
+                        walk(value)
+                    }
+                is JsonArray -> el.forEach { walk(it) }
+                is JsonPrimitive ->
+                    if (el.isString && SECRET_VALUE.containsMatchIn(el.content)) {
+                        throw ForbiddenBackupContentException("backup payload contains a value that looks like a token")
+                    }
+            }
+        }
+        walk(root)
     }
+
+    /** Value shapes that are credentials whatever field they sit in (GitHub tokens, PEM keys). */
+    private val SECRET_VALUE =
+        Regex("""(^|\s)(gh[pousr]_[A-Za-z0-9]{6,}|github_pat_[A-Za-z0-9_]{6,})|-----BEGIN [A-Z ]*PRIVATE KEY-----""")
 
     /** Content of a JSON primitive, or null for absent, null, objects and arrays. */
     private fun primitive(el: JsonElement?): String? = (el as? JsonPrimitive)?.contentOrNull

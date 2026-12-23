@@ -155,6 +155,16 @@ class AppSettings(context: Context) {
 
     fun drawerTabs(): List<DrawerTab> = DrawerModel.decodeTabs(prefs.getString(KEY_DRAWER_TABS, null))
 
+    /** Categories the user picked for apps (app menu, Move to category), keyed by package. */
+    fun categoryOverrides(): Map<String, com.victorious.launch.core.launcher.AppCategory> =
+        DrawerModel.decodeOverrides(prefs.getString(KEY_CATEGORY_OVERRIDES, null))
+
+    /** Sets [pkg]'s drawer category; null goes back to the automatic one. */
+    fun setCategoryOverride(pkg: String, category: com.victorious.launch.core.launcher.AppCategory?) {
+        val next = DrawerModel.withOverride(categoryOverrides(), pkg, category)
+        prefs.edit().putString(KEY_CATEGORY_OVERRIDES, DrawerModel.encodeOverrides(next)).apply()
+    }
+
     fun setDrawerTabs(tabs: List<DrawerTab>) {
         prefs.edit().putString(KEY_DRAWER_TABS, DrawerModel.encodeTabs(tabs)).apply()
     }
@@ -587,6 +597,7 @@ class AppSettings(context: Context) {
         private fun modKey(tool: ModsTool): String = "mods_tool_${tool.id}"
         private const val KEY_GESTURES = "home_gestures"
         private const val KEY_DRAWER_TABS = "drawer_tabs"
+        private const val KEY_CATEGORY_OVERRIDES = "drawer_category_overrides"
         private const val KEY_SHOW_HIDDEN = "drawer_show_hidden"
         private const val KEY_DOCK = "dock"
         private const val KEY_WORKSPACE = "workspace"

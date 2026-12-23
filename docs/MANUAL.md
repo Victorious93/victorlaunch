@@ -338,6 +338,21 @@ back the other way. It's part of a backup's home look. [Certain] when a swipe wr
 unit-tested. [Guessing] Not tested on a phone yet; the pager's edge glow may show briefly before
 the jump.
 
+### Drawer categories
+
+The chips under the search box sort your apps: **Fleet, AI, Social, Media, Games, Work, Dev &
+Security, Tools, Travel, Learn & Read, News, Shopping, Money, Health, Smart Home, System, Other**.
+Only chips with apps show. **Fleet** holds fleet apps only, matched by exact package from the fleet
+feed and the built-in fleet list; your standalone apps (MatchVictorious, VictoryPed, Akbar Academy)
+and Termux are sorted like any other app. Other apps are sorted by a table of well-known apps, then
+by words in their name and package, and only then by the category the app declares about itself
+(many AI chat apps, clocks and e-books declare the wrong one).
+
+If an app still lands in the wrong place, long-press it → **Move to category** and pick one;
+**Automatic** undoes your pick. Your picks are kept on this phone. [Certain] the sorting rules are
+unit-tested (`AppClassifierTest`). [Guessing] Not tested on a phone yet; picks are not in the
+backup file yet.
+
 ### Drawer scrolling
 
 On the full app list (Personal → All, or Island), an **A to Z bar** runs down the right edge. Tap or

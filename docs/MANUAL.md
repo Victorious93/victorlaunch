@@ -383,7 +383,7 @@ default), Circle or None. A locked folder still shows no app icons. Part of a ba
 
 Settings → **Dock & icons** → **App open animation**: System (the phone's own, the default),
 Zoom, Fade, Slide up or None. It applies to apps you open in VictorLaunch: home, the dock, the drawer and
-search. Android may still use its own animation on some phones or when animations are turned off
+search, plus app shortcuts and fleet app actions (App info keeps the phone's own). Android may still use its own animation on some phones or when animations are turned off
 in Developer options. Part of a backup's home look. [Certain] the choice is stored and unit-tested.
 [Guessing] Not tested on a phone yet.
 

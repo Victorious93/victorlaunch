@@ -99,8 +99,38 @@ class HomeActivity : FragmentActivity() {
         }
     }
 
+    // Restyles the status bar when Dock & icons changes it.
+    private val lookListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key != null && key in AppSettings.LOOK_KEYS) applyStatusBar()
+        }
+
+    /** Home status bar: hidden (a swipe from the top brings it back for a moment) and icon colour. */
+    private fun applyStatusBar() {
+        val look = VictorLaunchApp.instance.settings.homeLayout()
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = look.darkStatusIcons
+        if (look.hideStatusBar) {
+            controller.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        } else {
+            controller.show(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        VictorLaunchApp.instance.settings.register(lookListener)
+    }
+
+    override fun onStop() {
+        VictorLaunchApp.instance.settings.unregister(lookListener)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
+        applyStatusBar()
         val appSettings = VictorLaunchApp.instance.settings
         // Settings per app: home is showing again, so put back what the last app changed.
         if (appSettings.perAppPending() != null) {

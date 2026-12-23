@@ -373,6 +373,14 @@ fun LawnchairWorkspace(
                             editRev++
                         }
                     },
+                    folderTargets =
+                        WorkspacePages.foldersWithout(items, "")
+                            .filterNot { com.victorious.launch.core.launcher.FolderLock.isLocked(it, lockedFolders) },
+                    onAddToFolder = { item, folderId ->
+                        if (refuseIfLayoutLocked(settings, activity)) return@WorkspacePage
+                        settings.setWorkspace(WorkspacePages.addToFolder(items, folderId, item.packageName))
+                        editRev++
+                    },
                 )
                 }
                 }
@@ -564,6 +572,8 @@ private fun WorkspacePage(
     onEditIconSwipe: (LaunchableApp) -> Unit = {},
     onAddToStack: (WorkspaceItem) -> Unit = {},
     onRemoveWidget: (WorkspaceItem, Int) -> Unit = { _, _ -> },
+    folderTargets: List<WorkspaceItem> = emptyList(),
+    onAddToFolder: (WorkspaceItem, String) -> Unit = { _, _ -> },
 ) {
     if (items.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -661,11 +671,24 @@ private fun WorkspacePage(
                                 showLabel = look.showLabels,
                                 labelSp = look.labelSizeSp,
                                 extraMenu =
-                                    listOf(
-                                        (if (iconSwipes[app.packageName] != null) "Swipe-up action: change…" else "Swipe-up action…") to {
-                                            onEditIconSwipe(app)
-                                        },
-                                    ),
+                                    buildList {
+                                        add(
+                                            (if (iconSwipes[app.packageName] != null) "Swipe-up action: change…" else "Swipe-up action…") to {
+                                                onEditIconSwipe(app)
+                                            },
+                                        )
+                                        // Move this icon into a folder already on home (unlocked ones only).
+                                        folderTargets
+                                            .filter { app.packageName !in it.children }
+                                            .take(MAX_HOME_FOLDER_TARGETS)
+                                            .forEach { f ->
+                                                add(
+                                                    "Move to ${f.title?.takeIf { t -> t.isNotBlank() } ?: "Folder"}" to {
+                                                        onAddToFolder(item, f.folderId.orEmpty())
+                                                    },
+                                                )
+                                            }
+                                    },
                                 onSwipeUp = iconSwipes[app.packageName]?.let { b -> { onIconSwipe(b) } },
                             )
                         }
@@ -1146,3 +1169,6 @@ private fun placeWidget(settings: AppSettings, widgetId: Int, stackTarget: Strin
             ),
     )
 }
+
+/** At most this many folders are offered as "Move to …" in a home icon's menu. */
+private const val MAX_HOME_FOLDER_TARGETS = 6

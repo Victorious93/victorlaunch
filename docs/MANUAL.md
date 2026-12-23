@@ -356,6 +356,14 @@ The first home page opens with a short strip, like the Pixel launcher and Lawnch
 
 It refreshes once a minute while shown. Alarm and battery use public Android APIs and need no permission. Nothing is stored or logged. Turn the whole strip off in Settings → **At a Glance**. Weather is not included. [Certain] the wording and the 12-hour window are unit-tested. [Guessing] Not tested on a phone yet.
 
+### Home status bar
+
+Settings → **Dock & icons** has two switches, both off by default. **Hide the status bar on home**
+hides it while VictorLaunch is in front (including the drawer and Settings, which are part of
+VictorLaunch); swipe down from the top edge to see it for a moment. **Dark status bar icons** makes
+the clock and icons dark, for light wallpapers. Other apps keep their own status bar. Both are part
+of a backup's home look. [Certain] storage is unit-tested. [Guessing] Not tested on a phone yet.
+
 ### Infinite scroll
 
 Settings → **Dock & icons** → **Infinite scroll** (off by default): a swipe past your last home

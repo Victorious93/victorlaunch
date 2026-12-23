@@ -249,6 +249,10 @@ fun HomeScreen(
         if (remoteLayoutRev > 0) layoutRev++
     }
 
+    // A category picked in an app's menu re-sorts the drawer at once.
+    LaunchedEffect(CategoryEdits.rev) {
+        if (CategoryEdits.rev > 0) apps = catalog.personal()
+    }
     LaunchedEffect(Unit) {
         while (true) {
             apps = catalog.personal()

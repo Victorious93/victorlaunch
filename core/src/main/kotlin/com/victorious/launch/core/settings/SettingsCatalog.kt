@@ -42,6 +42,7 @@ object SettingsCatalog {
             SettingsSection("Shizuku (elevated, optional)", SettingsPage.POWER, "Shizuku", listOf("adb", "root", "elevated", "privileged")),
             SettingsSection("Network Monitor", SettingsPage.POWER, "Network Monitor", listOf("2g", "lte", "signal", "cell", "radio")),
             SettingsSection("Mods", SettingsPage.POWER, "Mods", listOf("lsposed", "lspatch", "xposed", "mmrl", "geto")),
+            SettingsSection("Settings per app", SettingsPage.POWER, "Settings per app", listOf("geto", "developer options", "usb debugging", "animation", "banking", "per app", "stay awake")),
             SettingsSection("URL Tools", SettingsPage.POWER, "URL Tools", listOf("link", "virustotal", "shorten", "expand", "qr")),
             SettingsSection("Setup guide", SettingsPage.SYSTEM, "Setup guide", listOf("first run", "permissions", "start")),
             SettingsSection("Default launcher", SettingsPage.SYSTEM, "Default Home app", listOf("default", "home app", "launcher")),

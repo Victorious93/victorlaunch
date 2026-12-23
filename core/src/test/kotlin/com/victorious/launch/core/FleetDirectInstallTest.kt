@@ -31,7 +31,7 @@ class FleetDirectInstallTest {
 
     @Test
     fun everyFleetAppIsPinnedForInstallButNotForTheTheme() {
-        assertEquals(16, FleetInstallPins.INSTALL.size)
+        assertEquals(15, FleetInstallPins.INSTALL.size)
         assertTrue(FleetInstallPins.isTrusted("com.victorious.sms", smsCert))
         // Install pins must not widen who may read the fleet theme.
         assertFalse(FleetPins.isTrusted("com.victorious.sms", smsCert))

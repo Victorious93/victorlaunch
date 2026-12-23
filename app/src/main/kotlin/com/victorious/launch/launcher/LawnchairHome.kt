@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -776,6 +777,8 @@ private fun WorkspacePage(
                             locked = folderLocked,
                             onToggleLock = { onToggleFolderLock(item) },
                             preview = preview,
+                            previewStyle = look.folderStyle,
+                            shape = look.folderShape,
                             iconFor = { app -> rememberMiniIcon(app, catalog, iconPack, iconPackPackage, iconStyle) },
                             coverLabel = if (folderLocked) null else coverPkg?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label },
                             onClick = {
@@ -854,6 +857,8 @@ private fun FolderCell(
     locked: Boolean,
     onToggleLock: () -> Unit,
     preview: List<LaunchableApp> = emptyList(),
+    previewStyle: com.victorious.launch.core.launcher.FolderStyle = com.victorious.launch.core.launcher.FolderStyle.DEFAULT,
+    shape: com.victorious.launch.core.launcher.FolderShape = com.victorious.launch.core.launcher.FolderShape.DEFAULT,
     iconFor: @Composable (LaunchableApp) -> androidx.compose.ui.graphics.ImageBitmap? = { null },
     coverLabel: String?,
     onClick: () -> Unit,
@@ -890,13 +895,18 @@ private fun FolderCell(
             dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } },
         )
     }
+    val folderShape =
+        when (shape) {
+            com.victorious.launch.core.launcher.FolderShape.CIRCLE -> androidx.compose.foundation.shape.CircleShape
+            else -> RoundedCornerShape(16.dp)
+        }
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = colors.tile,
+        shape = folderShape,
+        color = if (shape == com.victorious.launch.core.launcher.FolderShape.NONE) androidx.compose.ui.graphics.Color.Transparent else colors.tile,
         modifier =
             Modifier
                 .padding(6.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(folderShape)
                 .then(if (swipeMode) Modifier.iconSwipeUp(onSwipeUp) else Modifier)
                 .combinedClickable(
                     onClickLabel = if (swipeMode && coverLabel != null) "Open $coverLabel" else "Open folder",
@@ -907,22 +917,26 @@ private fun FolderCell(
     ) {
         Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (preview.isNotEmpty()) {
-                // A 2 by 2 preview of the folder's first apps, like other launchers show.
-                Column(Modifier.padding(bottom = 4.dp)) {
-                    preview.chunked(2).forEach { pair ->
-                        Row {
-                            pair.forEach { app ->
-                                val bmp = iconFor(app)
-                                if (bmp != null) {
-                                    androidx.compose.foundation.Image(
-                                        bitmap = bmp,
-                                        contentDescription = null,
-                                        modifier = Modifier.padding(1.dp).size(18.dp).clip(RoundedCornerShape(5.dp)),
-                                    )
-                                } else {
-                                    Box(Modifier.padding(1.dp).size(18.dp))
-                                }
-                            }
+                // The folder's first apps, laid out by Dock & icons → Folder preview.
+                val box = 40.dp
+                val slots = com.victorious.launch.core.launcher.FolderPreviews.slots(previewStyle, preview.size)
+                val order =
+                    if (previewStyle == com.victorious.launch.core.launcher.FolderStyle.STACK) preview.reversed() else preview
+                Box(Modifier.padding(bottom = 4.dp).size(box)) {
+                    order.zip(slots).forEach { (app, slot) ->
+                        val bmp = iconFor(app)
+                        val side = box * slot.size
+                        val m =
+                            Modifier
+                                .offset(x = box * slot.x, y = box * slot.y)
+                                .size(side)
+                                .padding(1.dp)
+                                .graphicsLayer { rotationZ = slot.rotation }
+                                .clip(RoundedCornerShape(5.dp))
+                        if (bmp != null) {
+                            androidx.compose.foundation.Image(bitmap = bmp, contentDescription = null, modifier = m)
+                        } else {
+                            Box(m)
                         }
                     }
                 }

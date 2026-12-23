@@ -61,7 +61,7 @@ fun GestureSettingsScreen(
             TextButton(onClick = onClose) { Text("Close", color = colors.primary) }
         }
         Text(
-            "Swipe left/right always turns pages. Lock screen needs the optional \"VictorLaunch gesture lock\" accessibility service (" +
+            "Swipe left/right always turns pages. Lock screen and Recent apps need the optional \"VictorLaunch gesture actions\" accessibility service (" +
                 (if (LockScreenAccessibilityService.isEnabled()) "on" else "off") + ").",
             color = colors.muted,
             fontSize = 12.sp,

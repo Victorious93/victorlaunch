@@ -4,7 +4,11 @@ import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
 
-/** Opt-in service whose only job is GLOBAL_ACTION_LOCK_SCREEN for a home gesture. */
+/**
+ * Opt-in service with two jobs, each run only when you pick that action for a gesture:
+ * GLOBAL_ACTION_LOCK_SCREEN and GLOBAL_ACTION_RECENTS. It reads no window content
+ * (canRetrieveWindowContent is false) and subscribes to no events.
+ */
 class LockScreenAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
@@ -37,5 +41,8 @@ class LockScreenAccessibilityService : AccessibilityService() {
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return false
             return svc.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
         }
+
+        /** Opens Recent apps. Returns false when the service is off. */
+        fun recents(): Boolean = instance?.performGlobalAction(GLOBAL_ACTION_RECENTS) ?: false
     }
 }

@@ -571,6 +571,47 @@ fun LawnchairWorkspace(
                 },
             )
         }
+        val startPick: (android.appwidget.AppWidgetProviderInfo) -> Unit = { info ->
+                picker = false
+                val toDock = dockTarget
+                val target = stackTarget
+                dockTarget = false
+                stackTarget = null
+                pendingDockTarget = toDock
+                pendingStackTarget = target
+                val id = widgets.allocateId()
+                val allowed = widgets.manager.bindAppWidgetIdIfAllowed(id, info.provider)
+                if (allowed) {
+                    val configure = info.configure
+                    if (configure != null) {
+                        pendingWidgetId = id
+                        bindWidget.launch(
+                            Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+                                component = configure
+                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                            },
+                        )
+                    } else {
+                        placePicked(id, toDock, target)
+                        pendingDockTarget = false
+                        pendingStackTarget = null
+                    }
+                } else {
+                    pendingWidgetId = id
+                    bindWidget.launch(
+                        Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                        },
+                    )
+                }
+        }
+        // A widget asked for from Settings (for example GitHub's "Add to home") goes through the same steps.
+        LaunchedEffect(com.victorious.launch.widgets.WidgetRequests.pending) {
+            val wanted = com.victorious.launch.widgets.WidgetRequests.pending ?: return@LaunchedEffect
+            com.victorious.launch.widgets.WidgetRequests.pending = null
+            widgets.providers().firstOrNull { it.provider == wanted }?.let(startPick)
+        }
         if (picker) {
             WidgetPicker(
                 widgets = widgets,
@@ -579,41 +620,7 @@ fun LawnchairWorkspace(
                     dockTarget = false
                     stackTarget = null
                 },
-                onPick = { info ->
-                    picker = false
-                    val toDock = dockTarget
-                    val target = stackTarget
-                    dockTarget = false
-                    stackTarget = null
-                    pendingDockTarget = toDock
-                    pendingStackTarget = target
-                    val id = widgets.allocateId()
-                    val allowed = widgets.manager.bindAppWidgetIdIfAllowed(id, info.provider)
-                    if (allowed) {
-                        val configure = info.configure
-                        if (configure != null) {
-                            pendingWidgetId = id
-                            bindWidget.launch(
-                                Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
-                                    component = configure
-                                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                                },
-                            )
-                        } else {
-                            placePicked(id, toDock, target)
-                            pendingDockTarget = false
-                            pendingStackTarget = null
-                        }
-                    } else {
-                        pendingWidgetId = id
-                        bindWidget.launch(
-                            Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
-                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
-                            },
-                        )
-                    }
-                },
+                onPick = { info -> startPick(info) },
             )
         }
         swipeEditFor?.let { target ->
@@ -1112,7 +1119,13 @@ private fun WidgetPicker(
     onPick: (android.appwidget.AppWidgetProviderInfo) -> Unit,
 ) {
     val colors = LocalFleetColors.current
-    val providers = remember { widgets.providers() }
+    // VictorLaunch's own widgets (fleet, device, GitHub) first, then the rest by app.
+    val providers =
+        remember {
+            widgets.providers().sortedWith(
+                compareBy<android.appwidget.AppWidgetProviderInfo>({ if (it.provider.packageName == "com.victorious.launch") 0 else 1 }, { it.provider.packageName }),
+            )
+        }
     Surface(Modifier.fillMaxSize().padding(24.dp), color = colors.tile, shape = RoundedCornerShape(20.dp)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1120,7 +1133,7 @@ private fun WidgetPicker(
                 TextButton(onClick = onClose) { Text("Close", color = colors.secondary) }
             }
             Text(
-                "System AppWidgetHost. Binding may ask Android for permission. [Likely] not all providers configure cleanly.",
+                "VictorLaunch widgets are listed first. Android may ask once to allow a widget.",
                 color = colors.muted,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(bottom = 8.dp),

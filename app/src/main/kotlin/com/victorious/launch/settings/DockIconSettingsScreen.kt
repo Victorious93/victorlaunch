@@ -154,6 +154,24 @@ fun DockIconSettingsScreen(
         Toggle("Hide the status bar on home (swipe down from the top to see it)", cfg.hideStatusBar) { save(cfg.copy(hideStatusBar = it)) }
         Toggle("Dark status bar icons (for light wallpapers)", cfg.darkStatusIcons) { save(cfg.copy(darkStatusIcons = it)) }
         Toggle("Wallpaper moves with the pages", cfg.wallpaperScroll) { save(cfg.copy(wallpaperScroll = it)) }
+        Text("Folder preview", color = colors.onBackground, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            com.victorious.launch.core.launcher.FolderStyle.entries.forEach { st ->
+                val picked = cfg.folderStyle == st
+                TextButton(onClick = { save(cfg.copy(folderStyle = st)) }) {
+                    Text(st.title, color = if (picked) colors.primary else colors.muted, fontSize = if (picked) 15.sp else 14.sp)
+                }
+            }
+        }
+        Text("Folder background", color = colors.onBackground, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            com.victorious.launch.core.launcher.FolderShape.entries.forEach { sh ->
+                val picked = cfg.folderShape == sh
+                TextButton(onClick = { save(cfg.copy(folderShape = sh)) }) {
+                    Text(sh.title, color = if (picked) colors.primary else colors.muted, fontSize = if (picked) 15.sp else 14.sp)
+                }
+            }
+        }
         Text("App open animation", color = colors.onBackground, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
             com.victorious.launch.core.launcher.OpenAnimation.entries.forEach { a ->

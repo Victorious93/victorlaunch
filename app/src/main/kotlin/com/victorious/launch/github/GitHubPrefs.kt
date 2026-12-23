@@ -42,6 +42,20 @@ class GitHubPrefs(context: Context) {
         prefs.edit().putString(KEY_STATE, GitHubStateCodec.encode(state.copy(repos = repos()))).apply()
     }
 
+    /** The signed-in account's login, shown in Settings. Not a secret. */
+    fun login(): String? = prefs.getString(KEY_LOGIN, null)
+
+    fun setLogin(login: String?) {
+        prefs.edit().apply { if (login == null) remove(KEY_LOGIN) else putString(KEY_LOGIN, login) }.apply()
+    }
+
+    /** A client ID typed in Settings, used instead of the one built in. */
+    fun clientIdOverride(): String? = prefs.getString(KEY_CLIENT_ID, null)?.takeIf { it.isNotBlank() }
+
+    fun setClientIdOverride(id: String?) {
+        prefs.edit().apply { if (id.isNullOrBlank()) remove(KEY_CLIENT_ID) else putString(KEY_CLIENT_ID, id.trim()) }.apply()
+    }
+
     fun widgetRepo(widgetId: Int): RepoSlug? {
         val raw = prefs.getString(KEY_WIDGET + widgetId, null) ?: return null
         if (raw == ALL) return null
@@ -58,6 +72,8 @@ class GitHubPrefs(context: Context) {
 
     companion object {
         const val FILE = "github_widgets"
+        private const val KEY_LOGIN = "github_login"
+        private const val KEY_CLIENT_ID = "github_client_id"
         const val ALL = "*"
         private const val KEY_REPOS = "repos"
         private const val KEY_STATE = "state"

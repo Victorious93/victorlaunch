@@ -16,6 +16,10 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         vectorDrawables.useSupportLibrary = true
+        // Public client ID of the owner's GitHub OAuth app (device flow). Not a secret; empty
+        // means "Sign in with GitHub" is hidden and a pasted token still works.
+        val githubClientId = (project.findProperty("victorlaunch.githubClientId") as String?).orEmpty().trim()
+        buildConfigField("String", "GITHUB_OAUTH_CLIENT_ID", "\"" + githubClientId.filter { it.isLetterOrDigit() || it == '.' } + "\"")
     }
 
     signingConfigs {

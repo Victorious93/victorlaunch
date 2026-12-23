@@ -42,6 +42,7 @@ enum class GestureAction(val label: String) {
     TOGGLE_DOCK("Show or hide the dock"),
     /** Goes to one pager page, kept in [GestureBinding.packageName] as its number (0 = Fleet dashboard). */
     JUMP_TO_PAGE("Jump to a page"),
+    PAGE_OVERVIEW("Page overview"),
     NEXT_PAGE("Next page"),
     PREV_PAGE("Previous page"),
 }
@@ -87,6 +88,7 @@ object GestureMap {
             GestureAction.EXPAND_QUICK_SETTINGS,
             GestureAction.TOGGLE_DOCK,
             GestureAction.JUMP_TO_PAGE,
+            GestureAction.PAGE_OVERVIEW,
         )
 
     /** Highest pager page a jump may name: the Fleet dashboard (0) plus up to 20 home pages. */

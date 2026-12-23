@@ -42,6 +42,29 @@ CI and matching local debug builds sign with a **gitignored** debug keystore. CI
 
 Install the APK, then open VictorLaunch.
 
+### Setup guide (first launch)
+
+On a new install VictorLaunch opens a **setup guide** before the home screen. It is one page per Android setting it uses, and each page has a button that opens the right screen. When you come back, the step shows **✓ Done** if the phone now has it.
+
+| Step | What it unlocks | Button opens |
+|---|---|---|
+| Make VictorLaunch your Home app | Home screen, dock, status tray | Android's Home app picker |
+| Notification dots | Dots and previews on icons | Notification access (turns the dots switch on too) |
+| Usage access | Running apps on the Fleet page | Usage access (or **Allow it with Shizuku** when Shizuku is ready) |
+| Install fleet apps | Install / Update from the fleet feed | Install unknown apps → VictorLaunch |
+| Hide and Lock | Lock asks for your fingerprint or PIN | Screen lock setup, and Settings → Lockdown to pick apps |
+| Connect DroidCommand AI | Status tray, remote panels | Install / Update, or **Trust this DroidCommand AI** when it's installed with an unpinned key |
+| Island (work profile) | Second copies of apps you can pause | Work profile setup (or **Create it with Shizuku**) |
+| Shizuku | Freeze, hide, force-stop, Island commands on a profile VictorLaunch doesn't own | The same confirm as Settings, then the Shizuku app |
+| Lock gesture and headset buttons | Double-tap to lock, headset button actions | Accessibility |
+
+- **Skip:** every step has **Skip this step**, and the first page has **Skip setup**. **Later** closes the guide; it opens again the next time VictorLaunch starts until you finish or skip it.
+- **Come back:** **Settings → Setup guide → Open setup guide** brings it back at any time.
+- **Already have a work profile?** If another app made it (Island, Insular, Shelter or a work account), the Island step says VictorLaunch uses it as its Island: its apps list and Pause and Resume work, and Clone, Freeze and Hide need Shizuku. [Likely] VictorLaunch tells its own profile from another app's by whether a copy of VictorLaunch is in it; Android doesn't tell the personal side who owns the profile.
+- **When it opens by itself:** [Certain] on a fresh install, and on an update where VictorLaunch isn't the Home app yet. An update on a phone already using VictorLaunch as Home doesn't open it. Once you finish or skip, it never opens by itself again.
+- **Without a screen lock**, [Certain] **Lock** can't ask for anything, so locked apps open with no check. The Hide and Lock step is there to catch that.
+- Microphone, contacts and calendar aren't in the guide: Android asks for them when you turn on the feature that uses them.
+
 ![Home after first launch](screenshots/01-home.png)
 *Placeholder: empty workspace, status tray with “no data”, dock with the app-drawer button.*
 

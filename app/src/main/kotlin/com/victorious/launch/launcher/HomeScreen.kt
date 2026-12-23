@@ -106,6 +106,7 @@ enum class Overlay {
     GITHUB,
     DEVICE,
     THEME_GALLERY,
+    SETUP,
 }
 
 @Composable
@@ -119,7 +120,12 @@ fun HomeScreen(
     iconPack: IconPackManager,
     widgets: WidgetHostHolder,
 ) {
-    var overlay by remember { mutableStateOf(Overlay.NONE) }
+    // First-run setup guide opens by itself on a new install (core SetupGuide decides when).
+    var overlay by remember {
+        mutableStateOf(
+            if (com.victorious.launch.setup.SetupChecks.takeAutoOpen(activity, settings)) Overlay.SETUP else Overlay.NONE,
+        )
+    }
     var drawerTab by remember { mutableStateOf(0) }
     var searchFocused by remember { mutableStateOf(false) }
     var layoutRev by remember { mutableStateOf(0) }
@@ -423,6 +429,19 @@ fun HomeScreen(
                         onGitHub = { overlay = Overlay.GITHUB },
                         onDevice = { overlay = Overlay.DEVICE },
                         onThemeGallery = { overlay = Overlay.THEME_GALLERY },
+                        onSetup = { overlay = Overlay.SETUP },
+                        onClose = { overlay = Overlay.NONE },
+                    )
+                }
+            Overlay.SETUP ->
+                OverlayScrim {
+                    com.victorious.launch.setup.SetupScreen(
+                        settings = settings,
+                        island = island,
+                        activity = activity,
+                        onOpenSettings = { overlay = Overlay.SETTINGS },
+                        onOpenFleet = { overlay = Overlay.FLEET },
+                        onOpenIsland = { overlay = Overlay.ISLAND },
                         onClose = { overlay = Overlay.NONE },
                     )
                 }

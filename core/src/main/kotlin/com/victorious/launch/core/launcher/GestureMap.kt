@@ -42,6 +42,8 @@ enum class GestureAction(val label: String) {
     TOGGLE_DOCK("Show or hide the dock"),
     /** Goes to one pager page, kept in [GestureBinding.packageName] as its number (0 = Fleet dashboard). */
     JUMP_TO_PAGE("Jump to a page"),
+    /** Opens one shortcut an app publishes; the target is `package/shortcutId` (see [GestureMap.shortcutOf]). */
+    APP_SHORTCUT("Open an app shortcut"),
     NEXT_PAGE("Next page"),
     PREV_PAGE("Previous page"),
 }
@@ -87,13 +89,34 @@ object GestureMap {
             GestureAction.EXPAND_QUICK_SETTINGS,
             GestureAction.TOGGLE_DOCK,
             GestureAction.JUMP_TO_PAGE,
+            GestureAction.APP_SHORTCUT,
         )
 
     /** Highest pager page a jump may name: the Fleet dashboard (0) plus up to 20 home pages. */
     const val MAX_JUMP_PAGE = 20
 
     /** Actions that carry a target after a colon when stored. */
-    val TARGETED: Set<GestureAction> = setOf(GestureAction.LAUNCH_APP, GestureAction.JUMP_TO_PAGE)
+    val TARGETED: Set<GestureAction> = setOf(GestureAction.LAUNCH_APP, GestureAction.JUMP_TO_PAGE, GestureAction.APP_SHORTCUT)
+
+    private val PACKAGE = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
+
+    /** Longest shortcut id kept; real ones are short. */
+    const val MAX_SHORTCUT_ID = 200
+
+    /** Target text for an [GestureAction.APP_SHORTCUT] binding. */
+    fun shortcutTarget(packageName: String, shortcutId: String): String = "$packageName/$shortcutId"
+
+    /** Package and shortcut id of an [GestureAction.APP_SHORTCUT] binding, or null if malformed. */
+    fun shortcutOf(b: GestureBinding): Pair<String, String>? {
+        if (b.action != GestureAction.APP_SHORTCUT) return null
+        val t = b.packageName ?: return null
+        val slash = t.indexOf('/')
+        if (slash <= 0) return null
+        val pkg = t.substring(0, slash)
+        val id = t.substring(slash + 1)
+        if (!PACKAGE.matches(pkg) || id.isBlank() || id.length > MAX_SHORTCUT_ID || id.any { it == '\n' || it == '\r' }) return null
+        return pkg to id
+    }
 
     /** The page a [GestureAction.JUMP_TO_PAGE] binding goes to, or null if it names none. */
     fun pageOf(b: GestureBinding): Int? =
@@ -104,6 +127,7 @@ object GestureMap {
         when (action) {
             GestureAction.LAUNCH_APP -> target?.takeIf { it.isNotBlank() }?.let { GestureBinding(action, it) }
             GestureAction.JUMP_TO_PAGE -> GestureBinding(action, target).takeIf { pageOf(it) != null }?.let { GestureBinding(action, pageOf(it).toString()) }
+            GestureAction.APP_SHORTCUT -> GestureBinding(action, target).takeIf { shortcutOf(it) != null }
             else -> GestureBinding(action)
         }
 
@@ -176,6 +200,7 @@ object GestureMap {
         val b = bindings[gesture] ?: GestureBinding(action(gesture))
         if (b.action == GestureAction.LAUNCH_APP && b.packageName.isNullOrBlank()) return GestureBinding.NONE
         if (b.action == GestureAction.JUMP_TO_PAGE && pageOf(b) == null) return GestureBinding.NONE
+        if (b.action == GestureAction.APP_SHORTCUT && shortcutOf(b) == null) return GestureBinding.NONE
         return b
     }
 

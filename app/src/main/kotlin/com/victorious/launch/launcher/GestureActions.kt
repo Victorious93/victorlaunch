@@ -80,6 +80,18 @@ object GestureActions {
         }
     }
 
+    /** Opens a shortcut that [packageName] publishes, as a gesture's "Open an app shortcut". */
+    fun startShortcut(context: Context, packageName: String, shortcutId: String) {
+        try {
+            com.victorious.launch.perapp.PerAppRunner.beforeLaunch(context, com.victorious.launch.VictorLaunchApp.instance.settings, packageName)
+            context.getSystemService(android.content.pm.LauncherApps::class.java)
+                .startShortcut(packageName, shortcutId, null, null, android.os.Process.myUserHandle())
+        } catch (e: Exception) {
+            // Removed, disabled, or VictorLaunch isn't the default home (needed to start shortcuts).
+            Toast.makeText(context, "That shortcut isn't available any more", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     fun launchPackage(context: Context, catalog: AppCatalog, packageName: String) {
         if (catalog.launchPackage(packageName)) return
         val intent = context.packageManager.getLaunchIntentForPackage(packageName)

@@ -544,6 +544,60 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
+        Section("Guest mode") {
+            var guestPick by remember { mutableStateOf(settings.guestMode().allowed.toSet()) }
+            var guestQuery by remember { mutableStateOf("") }
+            Text(
+                "Hand the phone over with only the apps you pick on the home screen. The drawer, Settings, editing, widgets, gestures and the fleet tray stay closed until you tap Leave and use your fingerprint or PIN. It is not a separate Android user: allowed apps keep their own data, and notifications still show.",
+                color = Muted,
+                fontSize = 13.sp,
+            )
+            androidx.compose.material3.OutlinedTextField(
+                value = guestQuery,
+                onValueChange = { guestQuery = it },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                singleLine = true,
+                label = { Text("Find an app") },
+            )
+            val guestRows =
+                remember(guestQuery) {
+                    val all = catalog.personal().distinctBy { it.packageName }
+                    if (guestQuery.isBlank()) all
+                    else all.filter { it.label.contains(guestQuery, ignoreCase = true) }
+                }
+            guestRows.take(if (guestQuery.isBlank()) 80 else 40).forEach { app ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(
+                        checked = app.packageName in guestPick,
+                        onCheckedChange = { on ->
+                            guestPick =
+                                if (on) (guestPick + app.packageName).take(com.victorious.launch.core.guest.GuestMode.MAX_APPS).toSet()
+                                else guestPick - app.packageName
+                        },
+                    )
+                    Text(app.label, color = Cyan, fontSize = 14.sp)
+                }
+            }
+            Text("${guestPick.size} picked", color = Muted, fontSize = 12.sp)
+            Button(
+                onClick = {
+                    val hasLock =
+                        androidx.biometric.BiometricManager.from(activity).canAuthenticate(
+                            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                                androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                        ) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+                    val ordered = catalog.personal().map { it.packageName }.distinct().filter { it in guestPick }
+                    val problem = com.victorious.launch.core.guest.GuestMode.startProblem(ordered, hasLock)
+                    if (problem != null) {
+                        note = problem
+                    } else {
+                        com.victorious.launch.launcher.GuestModeStore.set(settings, com.victorious.launch.core.guest.GuestMode(true, ordered))
+                        close()
+                    }
+                },
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text("Start guest mode") }
+        }
         Section("Lockdown") {
             Text(
                 "Hide keeps an app out of the drawer and home search; it stays installed and runs as usual. Lock asks for your fingerprint or PIN before it opens. Freeze, disable and Island actions are under ⋮ and need Shizuku or a work profile.",

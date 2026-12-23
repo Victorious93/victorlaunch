@@ -38,6 +38,7 @@ object SettingsCatalog {
             SettingsSection("GitHub widgets", SettingsPage.ACCOUNTS, "GitHub", listOf("account", "sign in", "pull requests", "actions", "releases", "widget")),
             SettingsSection("Device widgets", SettingsPage.ACCOUNTS, "Device widgets", listOf("widget", "cpu", "ram", "battery", "root", "thermal")),
             SettingsSection("Lockdown", SettingsPage.PRIVACY, "Locked and hidden apps", listOf("lock", "hide", "hidden", "biometric", "fingerprint", "privacy")),
+            SettingsSection("Guest mode", SettingsPage.PRIVACY, "Guest mode", listOf("guest", "kids", "child", "borrow", "allowlist", "profile")),
             SettingsSection("Island", SettingsPage.PRIVACY, "Island (work profile)", listOf("work profile", "clone", "freeze")),
             SettingsSection("Shizuku (elevated, optional)", SettingsPage.POWER, "Shizuku", listOf("adb", "root", "elevated", "privileged")),
             SettingsSection("Network Monitor", SettingsPage.POWER, "Network Monitor", listOf("2g", "lte", "signal", "cell", "radio")),

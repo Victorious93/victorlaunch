@@ -810,6 +810,20 @@ These calls no-op if there is no work profile yet. [Certain] wipe and lockdown r
 ![Island actions](screenshots/09-island-actions.png)
 *Placeholder: clone / freeze controls.*
 
+### Guest mode
+
+Settings → **Privacy & security** → **Guest mode**: tick the apps a guest may use, then **Start
+guest mode**. Home then shows only those apps, opened with a tap. There are no long-press menus,
+no drawer, Settings, widgets, gestures or fleet tray, and Back stays put. Tap **Leave** and use your
+fingerprint or PIN to come back to your normal home. A locked app still asks first.
+
+It needs a screen lock (PIN, pattern or fingerprint) so only you can leave; without one it won't
+start. It is a launcher view, not a separate Android user: allowed apps keep their own data,
+notifications still show, the notification shade and Android's own Settings tile stay as they are,
+and DroidCommand can still open apps through the bridge. For a real separate space, use the Island
+work profile. [Certain] what guests see and the start checks are unit-tested. [Guessing] Not tested
+on a phone yet.
+
 ### Lockdown
 
 Settings → **Lockdown** lists your apps with two switches each. Type in **Find an app** to reach

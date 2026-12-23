@@ -127,6 +127,19 @@ fun HomeScreen(
     iconPack: IconPackManager,
     widgets: WidgetHostHolder,
 ) {
+    // Guest mode: only the allowed apps, nothing else, until you leave with fingerprint or PIN.
+    val guest by GuestModeStore.state(settings).collectAsState()
+    guest?.takeIf { it.enabled }?.let { g ->
+        var guestApps by remember { mutableStateOf(catalog.personal()) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                kotlinx.coroutines.delay(5_000)
+                guestApps = catalog.personal()
+            }
+        }
+        GuestHome(g, settings, guestApps, catalog, biometric, activity)
+        return
+    }
     // First-run setup guide opens by itself on a new install (core SetupGuide decides when).
     var overlay by remember {
         mutableStateOf(

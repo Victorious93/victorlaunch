@@ -2,6 +2,7 @@ package com.victorious.launch.launcher
 
 import android.content.Intent
 import com.victorious.launch.security.SafeExtras
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** In-process extras from home-screen widgets / shortcuts. Not a bridge op. */
@@ -11,6 +12,9 @@ object LauncherIntents {
     const val DEVICE = "device"
 
     val open = MutableStateFlow<String?>(null)
+
+    /** Home pressed while VictorLaunch was already showing (see HomeButton). */
+    val homePresses = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     fun consume(intent: Intent?) {
         // HomeActivity is exported, so the extras may come from any app.

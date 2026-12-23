@@ -105,6 +105,8 @@ fun LawnchairWorkspace(
             else -> Unit
         }
     },
+    /** Home presses while home is showing and no panel is open. */
+    homePresses: kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.emptyFlow(),
 ) {
     val gestureBindings = settings.gestureBindings().also { layoutRev }
     val colors = LocalFleetColors.current
@@ -147,6 +149,16 @@ fun LawnchairWorkspace(
     val pages = workspacePages + 1 // page 0 is the Fleet dashboard; home starts at page 1
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { pages })
     val scope = rememberCoroutineScope()
+    LaunchedEffect(homePresses) {
+        homePresses.collect {
+            val binding = GestureMap.resolve(HomeGesture.HOME_BUTTON, settings.gestureBindings())
+            when (com.victorious.launch.core.launcher.HomeButton.decide(false, pagerState.currentPage, MAIN_HOME_PAGE, binding)) {
+                com.victorious.launch.core.launcher.HomeButton.Press.GO_TO_MAIN_PAGE -> pagerState.animateScrollToPage(MAIN_HOME_PAGE)
+                com.victorious.launch.core.launcher.HomeButton.Press.RUN_ACTION -> onGesture(binding)
+                else -> Unit
+            }
+        }
+    }
     var picker by remember { mutableStateOf(false) }
     var swipeRev by remember { mutableIntStateOf(0) }
     val iconSwipes = remember(swipeRev, layoutRev) { settings.iconSwipes() }
@@ -1154,6 +1166,9 @@ private fun rememberMiniIcon(
 
 /** How long Undo stays offered after removing an app or folder from home. */
 const val UNDO_WINDOW_MS = 6_000L
+
+/** Pager index of the main home page; page 0 is the Fleet dashboard. */
+const val MAIN_HOME_PAGE = 1
 
 /** Shown when an edit is refused because the home layout is locked. */
 const val LAYOUT_LOCKED_NOTE = "Home layout is locked. Unlock it in Settings > Dock & icons."

@@ -305,6 +305,17 @@ The first home page opens with a short strip, like the Pixel launcher and Lawnch
 
 It refreshes once a minute while shown. Alarm and battery use public Android APIs and need no permission. Nothing is stored or logged. Turn the whole strip off in Settings → **At a Glance**. Weather is not included. [Certain] the wording and the 12-hour window are unit-tested. [Guessing] Not tested on a phone yet.
 
+### Home button
+
+Pressing **Home** while VictorLaunch is already in front first closes an open panel (drawer, search,
+Settings and the rest), then goes back to the main home page. Pressing it again on the main page
+runs the action set in Settings → **Home gestures** → **Home button, again on home**: open the app
+drawer, open search, open the fleet tray, expand notifications, launch an app or lock the screen.
+It does nothing until you pick one. A Home press from another app just brings you home as before.
+Borrowed from Nova. [Certain] the decision (panel, then main page, then action) is unit-tested.
+[Guessing] Not tested on a phone yet; some phones' gesture navigation may not deliver a second Home
+press to the launcher.
+
 ### Headset triggers
 
 Settings → **Home gestures** → **Headset** lists two triggers, **Headset connected** and

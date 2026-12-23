@@ -241,6 +241,13 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_LOCKED_FOLDERS, JSONArray(keys.distinct()).toString()).apply()
     }
 
+    fun guestMode(): com.victorious.launch.core.guest.GuestMode =
+        com.victorious.launch.core.guest.GuestMode.decode(prefs.getString(KEY_GUEST_MODE, null))
+
+    fun setGuestMode(mode: com.victorious.launch.core.guest.GuestMode) {
+        prefs.edit().putString(KEY_GUEST_MODE, mode.encode()).apply()
+    }
+
     fun setLocked(packages: Set<String>) {
         prefs.edit().putString(KEY_LOCKED, JSONArray(packages.toList()).toString()).apply()
     }
@@ -661,6 +668,7 @@ class AppSettings(context: Context) {
         private const val KEY_SETUP_STATE = "setup_guide_state"
         private const val KEY_SETUP_SKIPPED = "setup_guide_skipped"
         private const val KEY_THEME_SCHEDULE = "fleet_theme_schedule"
+        private const val KEY_GUEST_MODE = "guest_mode"
         val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED, KEY_THEME_SCHEDULE)
     }
 }

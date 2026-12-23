@@ -62,7 +62,8 @@ Section 2b of the helper script shows which app owns it. Read from the code at
   tab lists its apps and **Pause** / **Resume** work. [Likely] **Clone**,
   **Freeze**, **Offline** and **Wipe** don't reach it: VictorLaunch is not its
   owner, so its commands stop with no message. With Shizuku on, Clone, Freeze
-  and Hide go through Shizuku instead; Offline and Wipe still don't. VictorLaunch
+  and Hide go through Shizuku instead, Offline only freezes apps, and Wipe still
+  doesn't. VictorLaunch
   can't wipe a profile another app owns. Record which of these you see.
 - **Made by an older VictorLaunch signed with the revoked `1B:06:A8:…` key:**
   [Likely] Android refuses the new build (a different signer for a package that

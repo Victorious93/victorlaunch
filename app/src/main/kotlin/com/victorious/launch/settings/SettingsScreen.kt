@@ -162,6 +162,9 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var pendingImport by remember { mutableStateOf<ImportReport?>(null) }
+    // True while the pending import is a restore from an automatic backup.
+    var pendingRestore by remember { mutableStateOf(false) }
+    var showAutoBackups by remember { mutableStateOf(false) }
     val pairing = settings.pairedController()
     val createDocument =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -188,6 +191,7 @@ fun SettingsScreen(
                         note = "Could not read file"
                         return@rememberLauncherForActivityResult
                     }
+                pendingRestore = false
                 pendingImport =
                     ConfigBackupCodec.import(
                         live = settings.backupPreferences(),
@@ -841,6 +845,42 @@ fun SettingsScreen(
                 onClick = { openDocument.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 modifier = Modifier.padding(top = 8.dp),
             ) { Text("Import (preview diff, then confirm)") }
+            OutlinedButton(
+                onClick = { showAutoBackups = !showAutoBackups },
+                modifier = Modifier.padding(top = 8.dp),
+            ) { Text(if (showAutoBackups) "Hide automatic backups" else "Restore an automatic backup…") }
+            if (showAutoBackups) {
+                val entries = remember(showAutoBackups, pendingImport) { com.victorious.launch.backup.AutoBackupStore.list(activity) }
+                if (entries.isEmpty()) {
+                    Text("No automatic backups yet. One is made each day and before every import.", color = Muted, fontSize = 12.sp)
+                }
+                entries.forEach { e ->
+                    val whenText =
+                        java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                            .format(java.util.Date(e.atMs))
+                    TextButton(onClick = {
+                        val text = com.victorious.launch.backup.AutoBackupStore.read(activity, e)
+                        if (text == null) {
+                            note = "That backup can't be read"
+                        } else {
+                            try {
+                                pendingRestore = true
+                                pendingImport =
+                                    ConfigBackupCodec.import(
+                                        live = settings.backupPreferences(),
+                                        incomingJson = text,
+                                        dryRun = true,
+                                        policy = BackupConflictPolicy.OVERWRITE,
+                                        confirmed = false,
+                                    )
+                            } catch (ex: Exception) {
+                                pendingRestore = false
+                                note = ex.message ?: "restore failed"
+                            }
+                        }
+                    }) { Text("$whenText · ${e.reason.label}", color = Cyan) }
+                }
+            }
             Text(
                 "Export and import cover launcher preferences only (dock, workspace, hidden/locked apps, grid, Island-tab lock). The GitHub token, any VirusTotal API key, and other secrets are never included. Import always dry-runs and shows a preview diff; confirming still forces external control off. VictorLaunch never stores the fleet wrapping key — ask DroidCommand AI to export or import the encrypted fleet bundle.",
                 color = Muted,
@@ -997,7 +1037,7 @@ fun SettingsScreen(
         if (report != null) {
             AlertDialog(
                 onDismissRequest = { pendingImport = null },
-                title = { Text("Apply launcher backup?") },
+                title = { Text(if (pendingRestore) "Restore this automatic backup?" else "Apply launcher backup?") },
                 text = {
                     Text(run {
                         val live = settings.backupPreferences()
@@ -1011,8 +1051,16 @@ fun SettingsScreen(
                         onClick = {
                             val prefs = report.preferences?.copy(externalControlEnabled = false)
                             if (prefs != null) {
+                                // Keep what's on the phone now, so this can be undone from the list.
+                                com.victorious.launch.backup.AutoBackupStore.save(
+                                    activity,
+                                    settings,
+                                    if (pendingRestore) com.victorious.launch.core.backup.AutoBackups.Reason.BEFORE_RESTORE
+                                    else com.victorious.launch.core.backup.AutoBackups.Reason.BEFORE_IMPORT,
+                                )
                                 settings.applyPreferences(prefs)
                             }
+                            pendingRestore = false
                             settings.setExternalControlEnabled(false)
                             external = false
                             pendingImport = null

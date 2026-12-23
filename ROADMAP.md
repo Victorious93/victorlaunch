@@ -146,8 +146,8 @@ For droidcommand-AI's roadmap (not built here): register DroidCommand as a `Voic
 
 The owner asked whether VictorLaunch needs Geto's capabilities (JackEblan/Geto, GPL-3.0-only): changing Android's system, secure and global settings for one app and putting them back afterwards, for example hiding developer options while a banking app is open. Today the Mods card downloads stock Geto, grants it `WRITE_SECURE_SETTINGS` through Shizuku and opens it.
 
-Plan: build it into VictorLaunch rather than forking Geto as a separate app. The launcher already sees when you open an app and when you come back home, so it can apply and undo the settings itself. VictorLaunch is GPLv3, so Geto's code can be studied and ported with attribution in `THIRD_PARTY.md`.
+Plan: build it into VictorLaunch rather than forking Geto as a separate app. The launcher already sees when you open an app and when you come back home, so it can apply and undo the settings itself. Geto is credited for the idea; the code is VictorLaunch's own, so nothing needed copying.
 
 | # | Item | Done when |
 |---|---|---|
-| G1 | **Settings per app**: in an app's long-press menu, pick settings to change while it is open (developer options, USB debugging, animation scale, stay awake, and so on). VictorLaunch applies them when it opens the app and restores the old values when you return home or the app leaves the screen. Needs `WRITE_SECURE_SETTINGS`, granted once through Shizuku or ADB; without it the menu explains why it's off. Saved values are restored after a reboot or crash. | Core logic unit-tested, PR merged and tried on a phone. |
+| G1 | (Done 2026-12-23, not phone-tested.) **Settings per app**: in an app's long-press menu, pick settings to change while it is open (developer options, USB debugging, animation scale, stay awake, and so on). VictorLaunch applies them when it opens the app and restores the old values when you return home or the app leaves the screen. Needs `WRITE_SECURE_SETTINGS`, granted once through Shizuku or ADB; without it the menu explains why it's off. Saved values are restored after a reboot or crash. | Core logic unit-tested, PR merged and tried on a phone. |

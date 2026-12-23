@@ -65,6 +65,7 @@ object AppActions {
     /** Split screen via FLAG_ACTIVITY_LAUNCH_ADJACENT; Android decides whether it can actually split. */
     fun openSplit(ctx: Context, app: LaunchableApp) {
         val cn = ComponentName.unflattenFromString(app.component) ?: return
+        com.victorious.launch.perapp.PerAppRunner.beforeLaunch(ctx, com.victorious.launch.VictorLaunchApp.instance.settings, app.packageName)
         val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cn)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
         try { ctx.startActivity(i) } catch (e: Exception) { toast(ctx, "Split screen not available") }
@@ -123,11 +124,15 @@ object AppActions {
 
     fun startShortcut(ctx: Context, s: AppShortcut) {
         if (Build.VERSION.SDK_INT < 25) return
+        com.victorious.launch.perapp.PerAppRunner.beforeLaunch(ctx, com.victorious.launch.VictorLaunchApp.instance.settings, s.info.`package`)
         try { la(ctx).startShortcut(s.info, null, null) } catch (e: Exception) { toast(ctx, "Couldn't open shortcut") }
     }
 
     fun startPublic(ctx: Context, action: FleetPublicAction, user: android.os.UserHandle? = null) {
         try {
+            if (action.kind != FleetActionKind.INFO) {
+                com.victorious.launch.perapp.PerAppRunner.beforeLaunch(ctx, com.victorious.launch.VictorLaunchApp.instance.settings, action.packageName)
+            }
             when (action.kind) {
                 FleetActionKind.SHORTCUT -> {
                     val id = action.shortcutId ?: run {

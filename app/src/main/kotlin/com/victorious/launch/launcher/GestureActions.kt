@@ -18,11 +18,21 @@ object GestureActions {
             false
         }
 
+    fun openRecents(context: Context) {
+        if (LockScreenAccessibilityService.recents()) return
+        Toast.makeText(
+            context,
+            "Turn on \"VictorLaunch gesture actions\" in Accessibility to open Recent apps with a gesture",
+            Toast.LENGTH_LONG,
+        ).show()
+        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     fun lockScreen(context: Context) {
         if (LockScreenAccessibilityService.lock()) return
         Toast.makeText(
             context,
-            "Turn on \"VictorLaunch gesture lock\" in Accessibility to lock with a gesture",
+            "Turn on \"VictorLaunch gesture actions\" in Accessibility to lock with a gesture",
             Toast.LENGTH_LONG,
         ).show()
         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -85,7 +85,7 @@ object GestureActions {
         try {
             com.victorious.launch.perapp.PerAppRunner.beforeLaunch(context, com.victorious.launch.VictorLaunchApp.instance.settings, packageName)
             context.getSystemService(android.content.pm.LauncherApps::class.java)
-                .startShortcut(packageName, shortcutId, null, null, android.os.Process.myUserHandle())
+                .startShortcut(packageName, shortcutId, null, AppCatalog.openOptions(context), android.os.Process.myUserHandle())
         } catch (e: Exception) {
             // Removed, disabled, or VictorLaunch isn't the default home (needed to start shortcuts).
             Toast.makeText(context, "That shortcut isn't available any more", Toast.LENGTH_SHORT).show()
@@ -97,7 +97,7 @@ object GestureActions {
         val intent = context.packageManager.getLaunchIntentForPackage(packageName)
         if (intent != null) {
             com.victorious.launch.perapp.PerAppRunner.beforeLaunch(context, com.victorious.launch.VictorLaunchApp.instance.settings, packageName)
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), AppCatalog.openOptions(context))
         } else {
             Toast.makeText(context, "$packageName is not installed", Toast.LENGTH_SHORT).show()
         }

@@ -138,6 +138,20 @@ fun HomeScreen(
     val launchOpen by LauncherIntents.open.collectAsState()
     val remoteLayoutRev by com.victorious.launch.bridge.BridgeEvents.layoutRev.collectAsState()
 
+    // Home pressed while home is showing: close an open panel, or let home go to its main page or run
+    // the Home button action (Settings, Home gestures).
+    val workspaceHomePresses = remember { kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
+    LaunchedEffect(Unit) {
+        LauncherIntents.homePresses.collect {
+            if (overlay != Overlay.NONE) {
+                searchFocused = false
+                overlay = Overlay.NONE
+            } else {
+                workspaceHomePresses.tryEmit(Unit)
+            }
+        }
+    }
+
     val runBinding: (GestureBinding) -> Unit = { binding ->
         when (binding.action) {
             GestureAction.OPEN_DRAWER -> {
@@ -321,6 +335,7 @@ fun HomeScreen(
                 trayNote = trayNote,
                 onOpenFleet = { overlay = Overlay.FLEET },
                 onGesture = runBinding,
+                homePresses = workspaceHomePresses,
             )
         }
         when (overlay) {

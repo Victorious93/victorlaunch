@@ -314,6 +314,18 @@ back the other way. It's part of a backup's home look. [Certain] when a swipe wr
 unit-tested. [Guessing] Not tested on a phone yet; the pager's edge glow may show briefly before
 the jump.
 
+### Drawer scrolling
+
+On the full app list (Personal → All, or Island), an **A to Z bar** runs down the right edge. Tap or
+drag on it to jump to the first app under that letter; a large bubble shows the letter while your
+finger is down. Accented names file under the plain letter (Éclair under E), and names that don't
+start with A to Z sit under **#**. The bar hides while you search or look at another tab.
+
+Settings → **Dock & icons** → **App drawer grid** also has **Remember drawer position** (open
+where you left it, kept in memory until VictorLaunch restarts) and **Close drawer after opening
+an app**. Both are off by default. All three are part of a backup's home look. [Certain] the
+letter index and the switches' storage are unit-tested. [Guessing] Not tested on a phone yet.
+
 ### Home button
 
 Pressing **Home** while VictorLaunch is already in front first closes an open panel (drawer, search,

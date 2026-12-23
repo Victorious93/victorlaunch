@@ -64,6 +64,7 @@ Found while reading the exported surfaces and file inputs after L1 to L4. All me
 | S12 | Taking a lock off in Settings asks for biometrics | #97 |
 | S13 | Icon pack's icon list is read off the main thread at start | #98 |
 | S14 | A full dock makes room from hidden or uninstalled entries first and says which app left | this PR |
+| S15 | Backup export and import no longer fail on apps or titles with words like "password" (1Password, a folder called "Secret"); field names and token-shaped values are still refused | this PR |
 
 ## Next round (2026-12-22)
 

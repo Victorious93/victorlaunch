@@ -50,4 +50,17 @@ class DockEditTest {
     fun pinningAnAppAlreadyThereChangesNothing() {
         assertEquals(DockEdit.Pinned(dock, null), DockEdit.pin(dock, "a.mail", 4, shown))
     }
+
+    @Test
+    fun undoPutsTheAppBackWhereItWas() {
+        val removed = DockEdit.remove(dock, "a.mail")
+        assertEquals(dock, DockEdit.restore(removed, "a.mail", 2, 4))
+    }
+
+    @Test
+    fun undoDoesNothingWhenBackAlreadyOrTheDockIsFull() {
+        assertEquals(dock, DockEdit.restore(dock, "a.mail", 0, 4))
+        val full = listOf("a.phone", "a.web", "a.maps")
+        assertEquals(full, DockEdit.restore(full, "a.mail", 1, 3))
+    }
 }

@@ -342,7 +342,8 @@ content, but Android's consent screen still lists key filtering.
   apps it no longer shows (hidden or uninstalled) first; otherwise the oldest dock app leaves and a
   short note names it.
 - Long-press an app in the dock for **Move left**, **Move right** and **Remove from here** (it
-  stays in the drawer). Refused while **Lock home layout** is on.
+  stays in the drawer). After Remove, **Undo** shows for a few seconds and puts it back in the same
+  place, unless the dock has filled up since. Refused while **Lock home layout** is on.
 - **Dock widget.** Long-press an empty part of the dock → **Add a widget to the dock** and pick one;
   it sits above the dock icons, Lawnchair 15 style. The same menu replaces or removes it. Settings →
   **Dock & icons** → **Dock widget height** sets its height.

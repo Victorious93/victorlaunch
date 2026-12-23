@@ -935,7 +935,7 @@ Wallpaper is shown with `windowShowWallpaper`. VictorLaunch does not need `SET_W
 
 - **Inbound action:** `com.victorious.launch.action.BRIDGE` (Messenger, `what=1` request / `2` response).
 - **Envelope:** v1.1 flat fields. See `docs/external-node.md`.
-- **Always-on reads (when the caller is paired):** `capabilities.get`, `node.status.get`, `network.status`, `fleet.list`, `layout.get`, `installed.list`, `running.list`.
+- **Always-on reads (when the caller is paired):** `capabilities.get`, `node.status.get`, `network.status`, `fleet.list`, `fleet.actions.list`, `layout.get`, `installed.list`, `running.list`.
 - **Own settings:** `config.export` / `config.import` with `remoteAllowed: false`. Import `requiresConfirm: true` and supports `dryRun`.
 - **Actions (pinned debug controller):** `app.launch`, `layout.set`, `panel.open` run with **no confirmation** while Settings → **Allow controller full control** is on (default ON). Victorious chose this; it **deviates** from the fleet rule that destructive ops stay gated. Turn the kill switch **off** to revoke it. Package+cert, replay/nonce/ttl, and an audit log still apply.
 - **Actions (every other peer):** those ops run only if **Allow other peers** is on (default **off**). `layout.set` still needs on-device confirmation. Backup import cannot turn this on.

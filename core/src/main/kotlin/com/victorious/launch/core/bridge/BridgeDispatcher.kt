@@ -56,6 +56,12 @@ interface LauncherHost {
     fun openPanel(panel: String): Boolean
 
     fun networkStatus(): JsonObject
+
+    /**
+     * The public actions fleet apps offer in their long-press menus (open, compose, VPN on/off…),
+     * for installed fleet apps that aren't locked. Read only: nothing here runs an action.
+     */
+    fun fleetActions(): List<com.victorious.launch.core.fleet.FleetPublicAction> = emptyList()
 }
 
 data class InstalledApp(val packageName: String, val label: String, val userSerial: Long)
@@ -388,6 +394,7 @@ class BridgeDispatcher(
                 Ops.NODE_STATUS_GET -> NodeStatusSnapshotCodec.encode(host.ownHealth())
                 Ops.NETWORK_STATUS -> host.networkStatus()
                 Ops.FLEET_LIST -> fleet()
+                Ops.FLEET_ACTIONS_LIST -> fleetActions()
                 Ops.LAYOUT_GET -> host.layout()
                 Ops.INSTALLED_LIST -> installed()
                 Ops.RUNNING_LIST -> return runningResponse(env.requestId)
@@ -457,6 +464,24 @@ class BridgeDispatcher(
                 }
             }
         }
+
+    private fun fleetActions(): JsonObject {
+        val locked = host.preferences().lockedPackages.toSet()
+        return buildJsonObject {
+            putJsonArray("actions") {
+                host.fleetActions().filterNot { it.packageName in locked }.forEach { a ->
+                    add(
+                        buildJsonObject {
+                            put("packageName", a.packageName)
+                            put("id", a.id)
+                            put("label", a.label)
+                            put("kind", a.kind.name.lowercase())
+                        },
+                    )
+                }
+            }
+        }
+    }
 
     private fun installed(): JsonObject =
         buildJsonObject {

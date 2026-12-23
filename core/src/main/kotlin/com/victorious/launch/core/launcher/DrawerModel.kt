@@ -92,16 +92,35 @@ object DrawerModel {
 
     fun toggleHidden(hidden: Set<String>, pkg: String): Set<String> = if (pkg in hidden) hidden - pkg else hidden + pkg
 
+    const val MAX_TAB_TITLE = 30
+
+    /** Trimmed, line breaks and runs of spaces made one space, cut to [MAX_TAB_TITLE]. */
+    fun cleanTabTitle(title: String): String = title.replace(Regex("\\s+"), " ").trim().take(MAX_TAB_TITLE).trim()
+
     fun addTab(tabs: List<DrawerTab>, id: String, title: String): List<DrawerTab> {
-        val name = title.trim().ifEmpty { "Tab" }
+        val name = cleanTabTitle(title).ifEmpty { "Tab" }
         if (tabs.any { it.id == id }) return tabs
         return tabs + DrawerTab(id, name)
     }
 
     fun removeTab(tabs: List<DrawerTab>, id: String): List<DrawerTab> = tabs.filterNot { it.id == id }
 
-    fun renameTab(tabs: List<DrawerTab>, id: String, title: String): List<DrawerTab> =
-        tabs.map { if (it.id == id && title.isNotBlank()) it.copy(title = title.trim()) else it }
+    fun renameTab(tabs: List<DrawerTab>, id: String, title: String): List<DrawerTab> {
+        val name = cleanTabTitle(title)
+        if (name.isEmpty()) return tabs
+        return tabs.map { if (it.id == id) it.copy(title = name) else it }
+    }
+
+    /** Moves the tab one place left ([delta] < 0) or right in the chip row; ends stay put. */
+    fun moveTab(tabs: List<DrawerTab>, id: String, delta: Int): List<DrawerTab> {
+        val from = tabs.indexOfFirst { it.id == id }
+        val to = from + delta.coerceIn(-1, 1)
+        if (from < 0 || delta == 0 || to !in tabs.indices) return tabs
+        val out = tabs.toMutableList()
+        out[from] = tabs[to]
+        out[to] = tabs[from]
+        return out
+    }
 
     fun toggleMembership(tabs: List<DrawerTab>, id: String, pkg: String): List<DrawerTab> =
         tabs.map { tab ->

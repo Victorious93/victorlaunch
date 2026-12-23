@@ -83,4 +83,18 @@ class DrawerModelTest {
         assertEquals(listOf("today"), DrawerModel.recentlyInstalled(installs, now, windowDays = 1))
         assertTrue(DrawerModel.recentlyInstalled(emptyList(), now).isEmpty())
     }
+
+    @Test
+    fun tabsRenameCleanlyAndMoveWithinTheRow() {
+        var tabs = DrawerModel.addTab(emptyList(), "a", "Work")
+        tabs = DrawerModel.addTab(tabs, "b", "Games")
+        tabs = DrawerModel.addTab(tabs, "c", "Daily")
+        assertEquals(listOf("b", "a", "c"), DrawerModel.moveTab(tabs, "b", -1).map { it.id })
+        assertEquals(tabs, DrawerModel.moveTab(tabs, "a", -1))
+        assertEquals(tabs, DrawerModel.moveTab(tabs, "c", 1))
+        val renamed = DrawerModel.renameTab(tabs, "a", "  Office\n  stuff  ")
+        assertEquals("Office stuff", renamed.first().title)
+        assertEquals(tabs, DrawerModel.renameTab(tabs, "a", "   "))
+        assertEquals(DrawerModel.MAX_TAB_TITLE, DrawerModel.renameTab(tabs, "a", "x".repeat(99)).first().title.length)
+    }
 }

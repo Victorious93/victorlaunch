@@ -326,6 +326,21 @@ events. With the service off, the gesture shows a note and opens Accessibility s
 builds called the service "VictorLaunch gesture lock". [Certain] which gestures offer it is
 unit-tested. [Guessing] Not tested on a phone yet.
 
+### Terminal and toolbox shortcuts
+
+VictorLaunch has no shell of its own. Instead, two shortcuts open the fleet apps that do:
+
+- **Open VictorSuite terminal** opens VictorSuite's terminal screen (package `com.termux`, so a
+  stock Termux in its place opens too).
+- **Open DroidCommand toolbox** opens DroidCommand's Toolbox screen through its public
+  `OPEN_TOOLBOX` action. Commands run there, with DroidCommand's own Allow step.
+
+Set either on any home gesture, the Home button or an icon swipe in Settings → **Home gestures**,
+or type "terminal", "shell", "adb" or "toolbox" in drawer search. If the app isn't installed, or
+is too old to have the screen, a short note says so. VictorLaunch passes nothing to either app and
+needs no new permission. [Certain] the mapping and search words are unit-tested. [Guessing] Not
+tested on a phone yet.
+
 ### Headset triggers
 
 Settings → **Home gestures** → **Headset** lists two triggers, **Headset connected** and

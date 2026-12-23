@@ -38,6 +38,36 @@ object GestureActions {
         context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** Opens a fleet app's own screen through its public launch intent; VictorLaunch runs nothing itself. */
+    fun openFleetShortcut(context: Context, shortcut: com.victorious.launch.core.launcher.FleetShortcut) {
+        val pm = context.packageManager
+        val intent =
+            if (shortcut.intentAction == null) {
+                pm.getLaunchIntentForPackage(shortcut.packageName)
+            } else {
+                Intent(shortcut.intentAction).setPackage(shortcut.packageName).addCategory(Intent.CATEGORY_DEFAULT)
+                    .takeIf { it.resolveActivity(pm) != null }
+            }
+        if (intent == null) {
+            val installed = runCatching { pm.getPackageInfo(shortcut.packageName, 0) }.isSuccess
+            val note =
+                if (installed) {
+                    "This version of ${shortcut.appName} has no ${shortcut.title} shortcut. Update ${shortcut.appName} to use it."
+                } else {
+                    "${shortcut.appName} isn't installed on this phone."
+                }
+            Toast.makeText(context, note, Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: android.content.ActivityNotFoundException) {
+            Toast.makeText(context, "${shortcut.appName} couldn't open ${shortcut.title}", Toast.LENGTH_SHORT).show()
+        } catch (_: SecurityException) {
+            Toast.makeText(context, "${shortcut.appName} couldn't open ${shortcut.title}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     fun launchPackage(context: Context, catalog: AppCatalog, packageName: String) {
         if (catalog.launchPackage(packageName)) return
         val intent = context.packageManager.getLaunchIntentForPackage(packageName)

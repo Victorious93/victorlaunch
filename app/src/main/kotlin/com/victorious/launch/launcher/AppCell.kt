@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -131,6 +132,10 @@ fun AppCell(
         shortcuts.filter { it.info.id !in claimed }
     }
     val uninstall = remember(menu, app.component) { if (menu) AppActions.uninstallKind(context, app) else UninstallKind.NONE }
+    var pickCategory by remember { mutableStateOf(false) }
+    if (pickCategory) {
+        CategoryPickerDialog(app = app, onDismiss = { pickCategory = false })
+    }
     var inspect by remember { mutableStateOf(false) }
     if (inspect) {
         com.victorious.launch.inspect.AppInspectorDialog(app.packageName, app.label) { inspect = false }
@@ -241,6 +246,7 @@ fun AppCell(
             extraMenu.forEach { (label, action) -> MenuItem(label, Icons.Filled.MoreHoriz, close) { action() } }
             HorizontalDivider()
             MenuItem("Edit icon and label", Icons.Filled.Edit, close) { editIcon = true }
+            MenuItem("Move to category", Icons.Filled.Category, close) { pickCategory = true }
             MenuItem("App info", Icons.Filled.Info, close) { AppActions.appInfo(context, app) }
             MenuItem("Inspect / extract APK", Icons.Filled.Search, close) { inspect = true }
             MenuItem("Open in store", Icons.Filled.Shop, close) { AppActions.openInPlayStore(context, app) }

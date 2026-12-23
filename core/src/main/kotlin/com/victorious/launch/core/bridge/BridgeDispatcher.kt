@@ -62,6 +62,9 @@ interface LauncherHost {
      * for installed fleet apps that aren't locked. Read only: nothing here runs an action.
      */
     fun fleetActions(): List<com.victorious.launch.core.fleet.FleetPublicAction> = emptyList()
+
+    /** Open one fleet action after the user allowed it on the phone. False if it couldn't start. */
+    fun openFleetAction(action: com.victorious.launch.core.fleet.FleetPublicAction): Boolean = false
 }
 
 data class InstalledApp(val packageName: String, val label: String, val userSerial: Long)
@@ -118,6 +121,8 @@ class BridgeDispatcher(
         internal val externalControlEnabled: Boolean,
         internal val callerIsPinnedController: Boolean,
         internal val controllerFullControlEnabled: Boolean,
+        /** Plain words for the prompt, when the dispatcher knows more than the raw params. */
+        val summary: String? = null,
     ) {
         /** Wall-clock ms after which the request may no longer be approved. */
         val expiresAtMs: Long
@@ -291,6 +296,36 @@ class BridgeDispatcher(
             !env.dryRun &&
             !confirmed
         ) {
+            if (env.op == Ops.FLEET_ACTION_OPEN && !isLocalUi) {
+                // DroidCommand's full-control switch off counts as off here too, unless the
+                // generic external-control switch is on.
+                if (
+                    !RemoteActionPolicy.controllerHasFullControl(callerIsPinnedController, controllerFullControlEnabled) &&
+                    !externalControlEnabled
+                ) {
+                    return finish(
+                        env,
+                        sourceNodeRef,
+                        BridgeResponse.fail(env.requestId, ErrorCategory.EXTERNAL_CONTROL_DISABLED, "external control is off"),
+                    )
+                }
+                // Check it's a real, openable action before bothering the user with a prompt.
+                val action =
+                    try {
+                        resolveFleetAction(env)
+                    } catch (e: GateException) {
+                        return finish(env, sourceNodeRef, BridgeResponse.fail(env.requestId, e.category, e.message ?: e.category))
+                    }
+                audit.record(
+                    ActionAuditEvent(host.nowMs(), sourceNodeRef, env.op, env.requestId, env.nonce, false, "awaiting_confirm"),
+                )
+                return Outcome.NeedsConfirm(
+                    PendingConfirm(
+                        env, sourceNodeRef, externalControlEnabled, callerIsPinnedController, controllerFullControlEnabled,
+                        summary = "Open \u201c${action.label}\u201d in ${action.packageName}",
+                    ),
+                )
+            }
             if (env.op == Ops.LAYOUT_SET && !isLocalUi) {
                 // Validate before bothering the user with a prompt.
                 try {
@@ -406,6 +441,7 @@ class BridgeDispatcher(
                     layoutSet(env, callerIsPinnedController, controllerFullControlEnabled, externalControlEnabled, isLocalUi)
                 Ops.PANEL_OPEN ->
                     panelOpen(env, callerIsPinnedController, controllerFullControlEnabled, externalControlEnabled, isLocalUi)
+                Ops.FLEET_ACTION_OPEN -> fleetActionOpen(env)
                 else -> return BridgeResponse.fail(env.requestId, ErrorCategory.UNSUPPORTED_OP, env.op)
             }
         return BridgeResponse.ok(env.requestId, result)
@@ -480,6 +516,45 @@ class BridgeDispatcher(
                     )
                 }
             }
+        }
+    }
+
+    /**
+     * The listed action named by `packageName` + `id`, looked up again on every call so a lock or
+     * uninstall since the list was read still counts. VPN switches are never opened this way.
+     */
+    private fun resolveFleetAction(env: Envelope): com.victorious.launch.core.fleet.FleetPublicAction {
+        fun param(k: String) =
+            (env.params[k] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.takeIf { it.isNotBlank() }
+                ?: throw GateException(ErrorCategory.INVALID_PARAMETERS, "$k is required")
+        val pkg = param("packageName")
+        val id = param("id")
+        if (pkg in host.preferences().lockedPackages) {
+            throw GateException(ErrorCategory.PERMISSION, "app is locked on this phone")
+        }
+        val action =
+            host.fleetActions().firstOrNull { it.packageName == pkg && it.id == id }
+                ?: throw GateException(ErrorCategory.NOT_FOUND, "no such fleet action")
+        if (com.victorious.launch.core.fleet.FleetVpnToggles.isToggle(action)) {
+            throw GateException(ErrorCategory.PERMISSION, "VPN switches can't be opened over the bridge")
+        }
+        return action
+    }
+
+    private fun fleetActionOpen(env: Envelope): JsonObject {
+        val action = resolveFleetAction(env)
+        if (env.dryRun) {
+            return buildJsonObject {
+                put("dryRun", true)
+                put("packageName", action.packageName)
+                put("id", action.id)
+                put("label", action.label)
+            }
+        }
+        if (!host.openFleetAction(action)) throw GateException(ErrorCategory.NOT_FOUND, "action couldn't start")
+        return buildJsonObject {
+            put("opened", action.id)
+            put("packageName", action.packageName)
         }
     }
 

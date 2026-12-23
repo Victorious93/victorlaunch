@@ -67,6 +67,14 @@ class AndroidHost(
             }
     }
 
+    override fun openFleetAction(action: com.victorious.launch.core.fleet.FleetPublicAction): Boolean {
+        // Runs only after the user tapped Allow; AppActions shows its own toast if the app refuses.
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            com.victorious.launch.launcher.AppActions.startPublic(context, action)
+        }
+        return true
+    }
+
     override fun applyPreferences(prefs: LauncherPreferences) {
         settings.applyPreferences(prefs)
         settings.setExternalControlEnabled(false)

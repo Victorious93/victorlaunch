@@ -53,6 +53,28 @@ That refusal is the safety check working, not a fail.
 Skip if you don't use Island. Creating one makes a real work profile; Island
 screen → **Remove work profile** takes it away again.
 
+**Already have a work profile?** Most phones allow only one, so VictorLaunch
+won't offer **Create work profile** and treats the one you have as its Island.
+Section 2b of the helper script shows which app owns it. Read from the code at
+`9de8e42`:
+
+- **Made by another app** (Island, Insular, Shelter, a work account): the Island
+  tab lists its apps and **Pause** / **Resume** work. [Likely] **Clone**,
+  **Freeze**, **Offline** and **Wipe** don't reach it: VictorLaunch is not its
+  owner, so its commands stop with no message. With Shizuku on, Clone, Freeze
+  and Hide go through Shizuku instead; Offline and Wipe still don't. VictorLaunch
+  can't wipe a profile another app owns. Record which of these you see.
+- **Made by an older VictorLaunch signed with the revoked `1B:06:A8:…` key:**
+  [Likely] Android refuses the new build (a different signer for a package that
+  is also installed in the work profile) until you remove that profile.
+- **Made by a VictorLaunch with the current key:** installing the new build
+  updates both copies.
+
+[Likely] Even on VictorLaunch's own Island, the personal-side commands are
+sent with the package name set, which Android doesn't forward across profiles.
+If step 1 does nothing without Shizuku, that's this, not your phone: note it in
+the table.
+
 1. Island screen → **Clone** one personal app into Island, then **Freeze** it,
    then **Unfreeze** it.
 2. **Pass:** each step works: the cloned app shows in the Island tab, it won't
@@ -60,7 +82,8 @@ screen → **Remove work profile** takes it away again.
    can still send its own commands.
 3. Run the helper script (or its section 3 by hand).
 4. **Pass:** for the work-profile user it prints *Permission Denial* or
-   *SecurityException*. That is the fix: an app without the VictorLaunch key
+   *SecurityException* (or that the activity can't be resolved, when
+   VictorLaunch isn't in that profile). That is the fix: an app without the VictorLaunch key
    can't start Island commands. The script sends no command, so nothing in Island
    changes even if this failed.
 5. **Pass:** section 2 of the script prints `prot=signature`.

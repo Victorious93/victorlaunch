@@ -50,6 +50,10 @@ data class LauncherPreferences(
      * import then leaves the phone's tabs alone, and an export leaves them out.
      */
     val drawerTabs: List<com.victorious.launch.core.launcher.DrawerTab>? = null,
+    /** Per-app icon and name edits (package to edit). Null means not loaded, like [drawerTabs]. */
+    val iconOverrides: Map<String, com.victorious.launch.core.launcher.IconOverride>? = null,
+    /** Per-app swipe-up actions (package to action). Null means not loaded, like [drawerTabs]. */
+    val iconSwipes: Map<String, com.victorious.launch.core.launcher.GestureBinding>? = null,
 ) {
     companion object {
         const val SCHEMA_VERSION = 1
@@ -193,6 +197,37 @@ object ConfigBackupCodec {
             if (prefs.pairedControllerPackage != null) {
                 put("pairedControllerPackage", prefs.pairedControllerPackage)
             }
+            // Package names go in values, not keys: field names are what scan() checks for secrets.
+            prefs.iconOverrides?.let { all ->
+                put(
+                    "iconOverrides",
+                    JsonArray(
+                        all.toSortedMap().mapNotNull { (pkg, o) ->
+                            val c = com.victorious.launch.core.launcher.IconOverrides.clean(o) ?: return@mapNotNull null
+                            buildJsonObject {
+                                put("package", pkg)
+                                if (c.packPackage != null) put("packPackage", c.packPackage)
+                                if (c.drawable != null) put("drawable", c.drawable)
+                                if (c.label != null) put("label", c.label)
+                            }
+                        },
+                    ),
+                )
+            }
+            prefs.iconSwipes?.let { all ->
+                put(
+                    "iconSwipes",
+                    JsonArray(
+                        all.toSortedMap().filterValues { com.victorious.launch.core.launcher.IconSwipes.isUsable(it) }.map { (pkg, b) ->
+                            buildJsonObject {
+                                put("package", pkg)
+                                put("action", b.action.name)
+                                if (b.packageName != null) put("target", b.packageName)
+                            }
+                        },
+                    ),
+                )
+            }
             prefs.drawerTabs?.let { tabs ->
                 put(
                     "drawerTabs",
@@ -229,6 +264,8 @@ object ConfigBackupCodec {
             externalControlEnabled = false,
             pairedControllerPackage = primitive(obj["pairedControllerPackage"]),
             drawerTabs = if (obj.containsKey("drawerTabs")) drawerTabList(obj["drawerTabs"], notes) else null,
+            iconOverrides = if (obj.containsKey("iconOverrides")) iconOverrideMap(obj["iconOverrides"], notes) else null,
+            iconSwipes = if (obj.containsKey("iconSwipes")) iconSwipeMap(obj["iconSwipes"], notes) else null,
         )
     }
 
@@ -256,11 +293,15 @@ object ConfigBackupCodec {
                         lockedPackages = unionSkip(live.lockedPackages, incoming.lockedPackages),
                         lockedFolders = unionSkip(live.lockedFolders, incoming.lockedFolders),
                         drawerTabs = live.drawerTabs?.let { mine -> mine.ifEmpty { incoming.drawerTabs ?: mine } },
+                        iconOverrides = live.iconOverrides?.let { mine -> mine.ifEmpty { incoming.iconOverrides ?: mine } },
+                        iconSwipes = live.iconSwipes?.let { mine -> mine.ifEmpty { incoming.iconSwipes ?: mine } },
                     )
                 BackupConflictPolicy.OVERWRITE ->
                     incoming.copy(
                         externalControlEnabled = false,
                         drawerTabs = live.drawerTabs?.let { mine -> incoming.drawerTabs ?: mine },
+                        iconOverrides = live.iconOverrides?.let { mine -> incoming.iconOverrides ?: mine },
+                        iconSwipes = live.iconSwipes?.let { mine -> incoming.iconSwipes ?: mine },
                     )
                 BackupConflictPolicy.MERGE_BY_ID ->
                     live.copy(
@@ -277,6 +318,9 @@ object ConfigBackupCodec {
                                 val ids = mine.map { it.id }.toSet()
                                 (mine + incoming.drawerTabs.orEmpty().filterNot { it.id in ids }).take(MAX_DRAWER_TABS)
                             },
+                        // Yours win; the file only fills apps you haven't edited.
+                        iconOverrides = live.iconOverrides?.let { mine -> incoming.iconOverrides.orEmpty() + mine },
+                        iconSwipes = live.iconSwipes?.let { mine -> incoming.iconSwipes.orEmpty() + mine },
                     )
             }.copy(externalControlEnabled = false)
 
@@ -373,6 +417,58 @@ object ConfigBackupCodec {
         if (skipped > 0) notes.add("$field: skipped $skipped entries that were not names")
         return kept
     }
+
+    /** Icon and name edits from a backup, cleaned the way the editor cleans them; up to [MAX_PACKAGE_LIST]. */
+    private fun iconOverrideMap(el: JsonElement?, notes: MutableList<String>): Map<String, com.victorious.launch.core.launcher.IconOverride> {
+        if (el !is JsonArray) return emptyMap()
+        var dropped = 0
+        val out = LinkedHashMap<String, com.victorious.launch.core.launcher.IconOverride>()
+        el.forEach { item ->
+            val obj = item as? JsonObject
+            val pkg = primitive(obj?.get("package"))?.trim()
+            val cleaned =
+                obj?.let {
+                    com.victorious.launch.core.launcher.IconOverrides.clean(
+                        com.victorious.launch.core.launcher.IconOverride(primitive(it["packPackage"]), primitive(it["drawable"]), primitive(it["label"])),
+                    )
+                }
+            if (pkg.isNullOrEmpty() || !PACKAGE_NAME.matches(pkg) || cleaned == null || out.containsKey(pkg) || out.size >= MAX_PACKAGE_LIST) {
+                dropped++
+            } else {
+                out[pkg] = cleaned
+            }
+        }
+        if (dropped > 0) notes.add("iconOverrides: skipped $dropped entries that were empty, repeated or not app names")
+        return out
+    }
+
+    /** Swipe-up actions from a backup: only the actions the icon editor offers; up to [MAX_PACKAGE_LIST]. */
+    private fun iconSwipeMap(el: JsonElement?, notes: MutableList<String>): Map<String, com.victorious.launch.core.launcher.GestureBinding> {
+        if (el !is JsonArray) return emptyMap()
+        var dropped = 0
+        val out = LinkedHashMap<String, com.victorious.launch.core.launcher.GestureBinding>()
+        el.forEach { item ->
+            val obj = item as? JsonObject
+            val pkg = primitive(obj?.get("package"))?.trim()
+            val action = com.victorious.launch.core.launcher.IconSwipes.ACTIONS.firstOrNull { it.name == primitive(obj?.get("action")) }
+            val target = primitive(obj?.get("target"))?.trim()?.takeIf { PACKAGE_NAME.matches(it) }
+            val binding =
+                action?.let {
+                    com.victorious.launch.core.launcher.GestureBinding(it, if (it == com.victorious.launch.core.launcher.GestureAction.LAUNCH_APP) target else null)
+                }
+            if (pkg.isNullOrEmpty() || !PACKAGE_NAME.matches(pkg) || binding == null ||
+                !com.victorious.launch.core.launcher.IconSwipes.isUsable(binding) || out.containsKey(pkg) || out.size >= MAX_PACKAGE_LIST
+            ) {
+                dropped++
+            } else {
+                out[pkg] = binding
+            }
+        }
+        if (dropped > 0) notes.add("iconSwipes: skipped $dropped entries with an unknown action, a missing app or a repeat")
+        return out
+    }
+
+    private val PACKAGE_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
 
     /** Drawer tabs from a backup: up to [MAX_DRAWER_TABS], ids unique, titles cleaned, app lists capped. */
     private fun drawerTabList(el: JsonElement?, notes: MutableList<String>): List<com.victorious.launch.core.launcher.DrawerTab> {

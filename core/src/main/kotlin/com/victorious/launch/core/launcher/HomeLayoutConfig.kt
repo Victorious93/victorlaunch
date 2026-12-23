@@ -41,6 +41,12 @@ data class HomeLayoutConfig(
     val layoutLocked: Boolean = false,
     /** One row of your most opened apps at the top of the drawer. */
     val drawerMostUsed: Boolean = true,
+    /** A to Z bar beside the drawer list, with a letter bubble while you drag. */
+    val drawerFastScroll: Boolean = true,
+    /** Open the drawer where you left it, instead of at the top. */
+    val drawerRememberPosition: Boolean = false,
+    /** Close the drawer once an app opens from it. */
+    val drawerCloseAfterLaunch: Boolean = false,
 ) {
     /** Whether dock icons show labels: the global switch and the dock's own. */
     val dockLabelsShown: Boolean get() = showLabels && dockLabels
@@ -85,6 +91,8 @@ data class HomeLayoutConfig(
             "dockBackground=$dockBackground", "dockRadiusDp=$dockRadiusDp", "dockOpacityPct=$dockOpacityPct",
             "dockLabels=$dockLabels", "dockWidgetDp=$dockWidgetDp", "iconShape=${iconShape.name}",
             "scrollEffect=${scrollEffect.name}", "infiniteScroll=$infiniteScroll", "layoutLocked=$layoutLocked", "drawerMostUsed=$drawerMostUsed",
+            "drawerFastScroll=$drawerFastScroll", "drawerRememberPosition=$drawerRememberPosition",
+            "drawerCloseAfterLaunch=$drawerCloseAfterLaunch",
         ).joinToString(";")
 
     companion object {
@@ -129,6 +137,9 @@ data class HomeLayoutConfig(
                 infiniteScroll = b("infiniteScroll", d.infiniteScroll),
                 layoutLocked = b("layoutLocked", d.layoutLocked),
                 drawerMostUsed = b("drawerMostUsed", d.drawerMostUsed),
+                drawerFastScroll = b("drawerFastScroll", d.drawerFastScroll),
+                drawerRememberPosition = b("drawerRememberPosition", d.drawerRememberPosition),
+                drawerCloseAfterLaunch = b("drawerCloseAfterLaunch", d.drawerCloseAfterLaunch),
             ).clamped()
         }
     }

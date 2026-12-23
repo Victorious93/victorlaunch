@@ -36,6 +36,9 @@ enum class GestureAction(val label: String) {
     OPEN_RECENTS("Recent apps (accessibility, opt-in)"),
     OPEN_TERMINAL("Open VictorSuite terminal"),
     OPEN_TOOLBOX("Open DroidCommand toolbox"),
+    GO_TO_MAIN_PAGE("Go to the main page"),
+    EXPAND_QUICK_SETTINGS("Expand quick settings"),
+    TOGGLE_DOCK("Show or hide the dock"),
     NEXT_PAGE("Next page"),
     PREV_PAGE("Previous page"),
 }
@@ -73,6 +76,9 @@ object GestureMap {
             GestureAction.OPEN_RECENTS,
             GestureAction.OPEN_TERMINAL,
             GestureAction.OPEN_TOOLBOX,
+            GestureAction.GO_TO_MAIN_PAGE,
+            GestureAction.EXPAND_QUICK_SETTINGS,
+            GestureAction.TOGGLE_DOCK,
         )
 
     /** Headset events, shown in their own section of the gesture settings. */
@@ -94,6 +100,7 @@ object GestureMap {
             GestureAction.NOOP,
             GestureAction.LAUNCH_APP,
             GestureAction.EXPAND_NOTIFICATIONS,
+            GestureAction.EXPAND_QUICK_SETTINGS,
             GestureAction.LOCK_SCREEN,
             GestureAction.OPEN_RECENTS,
             GestureAction.OPEN_DRAWER,
@@ -110,7 +117,9 @@ object GestureMap {
      */
     fun needsHomeInFront(action: GestureAction): Boolean =
         when (action) {
-            GestureAction.NOOP, GestureAction.EXPAND_NOTIFICATIONS, GestureAction.LOCK_SCREEN, GestureAction.OPEN_RECENTS -> false
+            GestureAction.NOOP, GestureAction.EXPAND_NOTIFICATIONS, GestureAction.LOCK_SCREEN, GestureAction.OPEN_RECENTS,
+            GestureAction.EXPAND_QUICK_SETTINGS,
+            -> false
             else -> true
         }
 

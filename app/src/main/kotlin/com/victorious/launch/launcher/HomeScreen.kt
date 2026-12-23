@@ -163,6 +163,7 @@ fun HomeScreen(
                 overlay = Overlay.DRAWER
             }
             GestureAction.EXPAND_NOTIFICATIONS -> GestureActions.expandNotifications(activity)
+            GestureAction.EXPAND_QUICK_SETTINGS -> GestureActions.expandQuickSettings(activity)
             GestureAction.OPEN_FLEET_TRAY -> overlay = Overlay.FLEET
             GestureAction.LAUNCH_APP ->
                 binding.packageName?.let { pkg ->

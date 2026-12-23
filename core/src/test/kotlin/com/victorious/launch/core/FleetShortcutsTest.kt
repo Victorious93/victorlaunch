@@ -17,6 +17,8 @@ class FleetShortcutsTest {
     fun actionsMapToTheirShortcutsAndAreOfferedButOff() {
         assertEquals(FleetShortcut.TERMINAL, FleetShortcuts.forAction(GestureAction.OPEN_TERMINAL))
         assertEquals(FleetShortcut.TOOLBOX, FleetShortcuts.forAction(GestureAction.OPEN_TOOLBOX))
+        assertEquals(FleetShortcut.ASSISTANT, FleetShortcuts.forAction(GestureAction.ASK_DROIDCOMMAND))
+        assertTrue(GestureAction.ASK_DROIDCOMMAND in GestureMap.USER_ACTIONS)
         assertNull(FleetShortcuts.forAction(GestureAction.OPEN_DRAWER))
         assertTrue(GestureAction.OPEN_TERMINAL in GestureMap.USER_ACTIONS)
         assertTrue(GestureAction.OPEN_TOOLBOX in GestureMap.USER_ACTIONS)
@@ -29,7 +31,8 @@ class FleetShortcutsTest {
         assertEquals(listOf(FleetShortcut.TERMINAL), FleetShortcuts.search("term"))
         assertEquals(listOf(FleetShortcut.TERMINAL), FleetShortcuts.search("command line"))
         assertEquals(listOf(FleetShortcut.TOOLBOX), FleetShortcuts.search("Tool"))
-        assertEquals(FleetShortcut.entries.toList(), FleetShortcuts.search("adb"))
+        assertEquals(listOf(FleetShortcut.TERMINAL, FleetShortcut.TOOLBOX), FleetShortcuts.search("adb"))
+        assertEquals(listOf(FleetShortcut.ASSISTANT), FleetShortcuts.search("assistant"))
         assertTrue(FleetShortcuts.search("t").isEmpty())
         assertTrue(FleetShortcuts.search("maps").isEmpty())
         assertTrue(FleetShortcuts.search("> shell").isEmpty())
@@ -39,6 +42,7 @@ class FleetShortcutsTest {
     fun onlyPublicIntentsArePointedAt() {
         assertNull(FleetShortcut.TERMINAL.intentAction)
         assertEquals("ai.droidcommand.app.action.OPEN_TOOLBOX", FleetShortcut.TOOLBOX.intentAction)
+        assertEquals("ai.droidcommand.app.action.OPEN_CHAT", FleetShortcut.ASSISTANT.intentAction)
     }
 
     @Test

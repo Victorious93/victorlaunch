@@ -24,6 +24,7 @@ import android.app.Activity
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -227,7 +228,21 @@ fun AllAppsDrawer(
             placeholder = { Text("Search apps, math, web (> for commands)", color = colors.muted) },
             singleLine = true,
             trailingIcon = {
-                IconButton(onClick = { onMicTap() }) {
+                // Tap: voice search here. Long-press: open DroidCommand's chat (nothing is passed to it).
+                androidx.compose.foundation.layout.Box(
+                    Modifier
+                        .size(48.dp)
+                        .combinedClickable(
+                            onClickLabel = if (voiceState is VoiceState.Listening) "Stop voice search" else "Voice search",
+                            onLongClickLabel = "Ask DroidCommand",
+                            onClick = { onMicTap() },
+                            onLongClick = {
+                                if (voiceState is VoiceState.Listening) voice.cancel()
+                                GestureActions.openFleetShortcut(activity, com.victorious.launch.core.launcher.FleetShortcut.ASSISTANT)
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
                         Icons.Outlined.Mic,
                         contentDescription = if (voiceState is VoiceState.Listening) "Stop voice search" else "Voice search",

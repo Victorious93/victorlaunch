@@ -354,7 +354,7 @@ private fun ToolCard(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(toolIcon(spec.tool), if (installed) colors.primary else colors.muted)
             Column(Modifier.weight(1f)) {
-                Text(spec.tool.title, color = colors.onBackground, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(cardTitle(spec.tool), color = colors.onBackground, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text(toolTagline(spec.tool), color = colors.muted, fontSize = 13.sp)
             }
             Switch(checked = enabled, enabled = master, onCheckedChange = onToggle)
@@ -654,6 +654,9 @@ private fun toolIcon(tool: ModsTool): ImageVector =
         ModsTool.GETO -> Icons.Outlined.Tune
         ModsTool.MMRL -> Icons.Outlined.Inventory2
     }
+
+/** The card's name. LSPosed shows as the user's fork name, Vector-V. */
+private fun cardTitle(tool: ModsTool): String = if (tool == ModsTool.LSPOSED) "Vector-V (LSPosed)" else tool.title
 
 private fun toolTagline(tool: ModsTool): String =
     when (tool) {

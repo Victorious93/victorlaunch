@@ -11,7 +11,7 @@ import com.victorious.launch.prefs.AppSettings
 
 object FleetThemeResolver {
     fun current(context: Context, settings: AppSettings): FleetThemeSnapshot {
-        val mode = settings.themeMode()
+        val mode = settings.themeSchedule().effective(settings.themeMode(), minutesNow(), systemNight(context))
         val you = if (mode == FleetThemeMode.MATERIAL_YOU) materialYouPalette(context) else null
         return FleetThemeSnapshot(
             mode = mode,
@@ -21,6 +21,15 @@ object FleetThemeResolver {
             updatedAtMs = settings.themeUpdatedAtMs(),
         )
     }
+
+    /** Local time as minutes after midnight, for the dark theme schedule. */
+    fun minutesNow(): Int {
+        val c = java.util.Calendar.getInstance()
+        return c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)
+    }
+
+    fun systemNight(context: Context): Boolean =
+        context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     fun materialYouPalette(context: Context): FleetPalette? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null

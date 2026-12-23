@@ -430,8 +430,16 @@ Settings → **Fleet theme**.
    packages only) and can query
    `content://com.victorious.launch.theme/current`. Unpinned callers are
    refused.
+5. **Dark theme on a schedule**: Off (default), **Follow the phone** (uses
+   Android's own dark theme setting), or **Between two times** (start and
+   end in 30-minute steps; the window can run past midnight). During the
+   window the **Night theme** (Dark, Neon fleet or Neon ring) replaces the
+   theme picked in step 1, and other fleet apps get the same change.
+   Outside it, your picked theme stays. Home checks twice a minute, so a
+   switch can take up to 30 seconds. Times only: no location is used.
 
-[Certain] the JSON schema and caller pin checks are unit-tested.
+[Certain] the JSON schema, caller pin checks and the schedule window (including past midnight) are unit-tested.
+[Guessing] the scheduled switch on a phone is not tested yet.
 [Guessing] live apply in another APK — not device-tested.
 
 ![Fleet theme](screenshots/15-fleet-theme.png)

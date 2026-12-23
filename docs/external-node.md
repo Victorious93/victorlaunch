@@ -143,6 +143,7 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
 | `node.status.get` | read | true | false |
 | `network.status` | read | true | false |
 | `fleet.list` | read | true | false |
+| `fleet.actions.list` | read | true | false |
 | `layout.get` | read | true | false |
 | `installed.list` | read | true | false |
 | `running.list` | read | true | false |
@@ -158,6 +159,10 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
 
 - `capabilities.get` — table above.
 - `fleet.list` — pairing rows this launcher knows (may be empty).
+- `fleet.actions.list` — the public actions installed fleet apps offer in their long-press menus
+  (`packageName`, `id`, `label`, `kind`: open, info, sendto, view, shortcut, explicit). Locked apps
+  are left out. No intent data, shortcut ids or activity names are sent, and nothing runs; running
+  an action from the controller is not in this version.
 - `layout.get` — dock / workspace / grid. Real prefs, not samples.
 - `installed.list` — `LauncherApps` across profiles.
 - `running.list` — usage stats. Without `PACKAGE_USAGE_STATS` granted:

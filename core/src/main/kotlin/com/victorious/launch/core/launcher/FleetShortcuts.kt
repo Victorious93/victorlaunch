@@ -28,6 +28,13 @@ enum class FleetShortcut(
         intentAction = "ai.droidcommand.app.action.OPEN_TOOLBOX",
         keywords = listOf("toolbox", "commands", "droidcommand", "shizuku", "adb", "shell"),
     ),
+    ASSISTANT(
+        title = "Chat",
+        appName = "DroidCommand",
+        packageName = "ai.droidcommand.app",
+        intentAction = "ai.droidcommand.app.action.OPEN_CHAT",
+        keywords = listOf("assistant", "ask", "chat", "droidcommand", "ai"),
+    ),
     ;
 
     val label: String get() = "$appName $title"
@@ -40,6 +47,7 @@ object FleetShortcuts {
         when (action) {
             GestureAction.OPEN_TERMINAL -> FleetShortcut.TERMINAL
             GestureAction.OPEN_TOOLBOX -> FleetShortcut.TOOLBOX
+            GestureAction.ASK_DROIDCOMMAND -> FleetShortcut.ASSISTANT
             else -> null
         }
 

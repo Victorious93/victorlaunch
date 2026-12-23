@@ -73,6 +73,7 @@ import com.victorious.launch.core.launcher.HomeGesture
 import com.victorious.launch.core.launcher.GestureMap
 import com.victorious.launch.core.launcher.WorkspacePages
 import com.victorious.launch.core.launcher.DockEdit
+import com.victorious.launch.core.launcher.HomeMoves
 import com.victorious.launch.core.theme.FleetIconStyle
 import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.theme.LocalFleetColors
@@ -381,6 +382,16 @@ fun LawnchairWorkspace(
                         settings.setWorkspace(WorkspacePages.addToFolder(items, folderId, item.packageName))
                         editRev++
                     },
+                    movesFor = { item ->
+                        HomeMoves.available(items, item.itemId(), columns, look.homeRows).map { m ->
+                            moveLabel(m) to {
+                                if (!refuseIfLayoutLocked(settings, activity)) {
+                                    settings.setWorkspace(HomeMoves.move(items, item.itemId(), m, columns, look.homeRows))
+                                    editRev++
+                                }
+                            }
+                        }
+                    },
                 )
                 }
                 }
@@ -574,6 +585,7 @@ private fun WorkspacePage(
     onRemoveWidget: (WorkspaceItem, Int) -> Unit = { _, _ -> },
     folderTargets: List<WorkspaceItem> = emptyList(),
     onAddToFolder: (WorkspaceItem, String) -> Unit = { _, _ -> },
+    movesFor: (WorkspaceItem) -> List<Pair<String, () -> Unit>> = { emptyList() },
 ) {
     if (items.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -651,6 +663,7 @@ private fun WorkspacePage(
                             onToggleSwipe = { onToggleSwipeFolder(item) },
                             onRename = { name -> onRenameFolder(item, name) },
                             onRemove = { onRemove(item) },
+                            moves = movesFor(item),
                         )
                     }
                 }
@@ -688,6 +701,7 @@ private fun WorkspacePage(
                                                     },
                                                 )
                                             }
+                                        addAll(movesFor(item))
                                     },
                                 onSwipeUp = iconSwipes[app.packageName]?.let { b -> { onIconSwipe(b) } },
                             )
@@ -715,6 +729,7 @@ private fun FolderCell(
     onToggleSwipe: () -> Unit,
     onRename: (String) -> Unit,
     onRemove: () -> Unit,
+    moves: List<Pair<String, () -> Unit>> = emptyList(),
 ) {
     val colors = LocalFleetColors.current
     var menu by remember { mutableStateOf(false) }
@@ -813,6 +828,15 @@ private fun FolderCell(
                     renaming = item.title ?: "Folder"
                 },
             )
+            moves.forEach { (label, action) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        menu = false
+                        action()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text("Remove folder from home", color = colors.secondary) },
                 onClick = {
@@ -1172,3 +1196,11 @@ private fun placeWidget(settings: AppSettings, widgetId: Int, stackTarget: Strin
 
 /** At most this many folders are offered as "Move to …" in a home icon's menu. */
 private const val MAX_HOME_FOLDER_TARGETS = 6
+
+private fun moveLabel(m: HomeMoves.Move): String =
+    when (m) {
+        HomeMoves.Move.LEFT -> "Move left"
+        HomeMoves.Move.RIGHT -> "Move right"
+        HomeMoves.Move.PREV_PAGE -> "Move to previous page"
+        HomeMoves.Move.NEXT_PAGE -> "Move to next page"
+    }

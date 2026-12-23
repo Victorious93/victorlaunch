@@ -85,5 +85,6 @@ No new permissions in any of these. One PR each.
 | N12 | Rearrange home from an icon's menu: move left or right, or to the previous or next page (home had no way to reorder) | Nova, Pixel Launcher | PR merged and tried on a phone. |
 | N13 | Reorder apps inside a folder (the first four are its preview) | Nova, Pixel Launcher | PR merged and tried on a phone. |
 | N14 | Rename and reorder your own drawer tabs; Delete tab asks first | Lawnchair, Smart Launcher | PR merged and tried on a phone. |
+| N15 | Swipe-up actions on dock icons too (the manual said they weren't there yet) | Nova | PR merged and tried on a phone. |
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

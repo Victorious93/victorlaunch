@@ -1,6 +1,6 @@
 # VictorLaunch phone test list
 
-Victorious Framework · written 2026-12-23 from the code at `3f3bfe7` (PR #116).
+Victorious Framework · written 2026-12-23 from the code at `3f3bfe7` (PR #116); sections 6 to 8 added the same day at `d68d2bd` (PR #155).
 
 Four things are merged and built but have not run on a phone yet: the fleet
 installer, the Island command fix, the Hide and Lock switches, and the bridge
@@ -145,10 +145,51 @@ want your layout), then install `debug-latest`.
 6. If a work profile from another app is on the phone: **Pass:** the Island
    step says another app made it, instead of offering **Create work profile**.
 
+## 6. Privacy: Lock app, Clone to Island, Guest mode (PRs #135, #145)
+
+1. In the drawer, long-press an app → **Lock app (fingerprint or PIN)**. **Pass:** Android asks
+   for your fingerprint or PIN first, and afterwards opening that app asks again.
+2. Long-press it again → **Unlock app**. **Pass:** it asks first, then opens freely.
+3. With Island set up: long-press an app → **Clone to Island**. **Pass:** the app shows up in the
+   Island tab (Android may ask to confirm the install).
+4. Settings → **Guest mode**: pick two apps, turn it on. **Pass:** home shows only those two apps,
+   with no drawer, dock, search or settings. Without a screen lock it refuses to start and says so.
+5. Tap **Leave**. **Pass:** it asks for your fingerprint or PIN, then the normal home comes back.
+
+## 7. Backups and DroidCommand actions (PRs #138, #150)
+
+1. Settings → **Restore an automatic backup…** the day after installing. **Pass:** at least one
+   **Daily** copy is listed, and choosing it shows the same preview as a file import, changing
+   nothing until you confirm.
+2. Import any backup file. **Pass:** the list then also has a **Before an import** copy.
+3. With both apps installed (section 4), send `fleet.actions.list` from DroidCommand, then
+   `fleet.action.open` for one of the listed actions ([Guessing] if its menu offers custom ops).
+   **Pass:** VictorLaunch shows an **Allow remote fleet.action.open?** prompt naming the action and
+   app. **Deny** opens nothing; **Allow** opens it. A Mesh or router VPN switch is refused without
+   any prompt.
+
+## 8. Home look and gestures (PRs #124 to #155)
+
+One pass through Settings → **Dock & icons** and **Home gestures**; note anything that looks wrong.
+1. **Hide the status bar on home** and **Dark status bar icons**. **Pass:** the bar hides (a swipe
+   from the top shows it for a moment) and the icons turn dark.
+2. **Wallpaper moves with the pages**. **Pass:** with a wide wallpaper, it slides as you swipe pages.
+3. **App open animation**: try Zoom and None. **Pass:** apps open with that animation.
+4. **Folder preview** Stack and Fan, **Folder background** Circle. **Pass:** home folders change,
+   and the icons stay inside the folder.
+5. Set Double-tap to **Page overview**. **Pass:** the page list opens; Add page, Move down, Make
+   main and Delete (on the new empty page) all work, and Home then returns to the main page.
+6. Set gestures to **Jump to a page** and **Open an app shortcut**. **Pass:** each goes to the page or
+   opens the shortcut you picked; a locked app asks for your fingerprint or PIN first.
+7. Set the Home button to **Recent apps**. **Pass:** pressing Home on the main page opens Recents
+   (needs the "VictorLaunch gesture actions" accessibility service).
+
 ## Also new since Dec 22 (no separate check needed)
 
 PRs #74 to #116 add folder and dock editing, Undo after removing items, a
-Most used row, the New chip, Lock home layout and backup import checks. If
+Most used row, the New chip, Lock home layout and backup import checks. PRs #124
+to #155 also add infinite scroll, the drawer A to Z bar, a dark-theme schedule,
+the DroidCommand gesture and drawer mic long-press, and the terminal shortcut. If
 anything there looks wrong while you test, add a line to the table.
 
 ## Results
@@ -160,6 +201,9 @@ anything there looks wrong while you test, add a line to the table.
 | 3 | Hide and Lock | | | not run | |
 | 4 | DroidCommand bridge | | | not run | |
 | 5 | First-run setup guide | | | not run | |
+| 6 | Lock app, Clone to Island, Guest mode | | | not run | |
+| 7 | Automatic backups, fleet.action.open | | | not run | |
+| 8 | Home look and gestures | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

@@ -86,7 +86,8 @@ Island is a **managed work profile**. VictorLaunch is the **profile owner** of t
 1. Home → the briefcase **Island** button, Settings → **Open Island screen**, or the app drawer → **Island** → **Create Island**.
 2. Accept Android’s provisioning screens. This is a real managed profile, not a fake folder. VictorLaunch is the **profile owner**.
 3. After provisioning, the Island tab lists apps in that profile via `LauncherApps`.
-4. From the **Island screen** you can **clone** a personal app into the profile, **freeze / unfreeze** work-profile apps, turn **offline / private** on, or **lockdown** (freeze all + pause). **Remove work profile** asks for an explicit confirm and never wipes without it.
+4. Long-press a personal app in the drawer and pick **Clone to Island** to add a copy to the work profile; the copy has its own data and accounts, and pausing Island pauses its notifications. The two copies don't share anything, and Island apps are still on the same phone, so this is separation, not a sandbox against a hostile app.
+5. From the **Island screen** you can also **clone** a personal app into the profile, **freeze / unfreeze** work-profile apps, turn **offline / private** on, or **lockdown** (freeze all + pause). **Remove work profile** asks for an explicit confirm and never wipes without it.
 
 To pause or resume the profile: **Pause Island** / **Resume Island** (Quiet mode).
 
@@ -757,6 +758,8 @@ any app; apps you hid or locked are listed first.
 - **Hide** keeps the app out of the drawer, home and search. It stays installed and works as
   usual; switch it off to bring it back.
 - **Lock** asks for BiometricPrompt (fingerprint, face or the device PIN) before the app opens.
+  You can also lock or unlock any app from its long-press menu in the drawer: **Lock app** or
+  **Unlock app** (unlocking asks for your fingerprint or PIN first).
   A locked app asks for biometrics however it is opened from VictorLaunch: a tap, a home gesture, an icon swipe or a headset button. A headset button while another app is in front doesn't open a locked app (the prompt can't show there); a note says so. A controller's `app.launch` of a locked app gets a `permission` error. A locked app's long-press menu shows no app shortcuts, fleet actions or notification previews, and its shortcuts are left out of drawer search, since each would open the app without the prompt.
 - **⋮** holds the Shizuku actions (freeze, unfreeze, disable or enable system-wide, force stop)
   and, with a work profile, Island clone, freeze and thaw. Each runs only when you tap it.

@@ -100,6 +100,8 @@ fun AllAppsDrawer(
     onOpenIsland: () -> Unit,
     onOpenUrlTools: () -> Unit = {},
     settings: com.victorious.launch.prefs.AppSettings? = null,
+    /** Asks for fingerprint or PIN (title, then what to do once it passes). */
+    unlock: (String, () -> Unit) -> Unit = { _, onOk -> onOk() },
 ) {
     val colors = LocalFleetColors.current
     var query by remember { mutableStateOf("") }
@@ -414,6 +416,32 @@ fun AllAppsDrawer(
                                     rev++
                                 },
                             )
+                            // Lock or unlock this app; taking a lock off asks for fingerprint or PIN first.
+                            val lockedNow = app.packageName in settings.launcherPreferences().lockedPackages
+                            add(
+                                (if (lockedNow) "Unlock app" else "Lock app (fingerprint or PIN)") to {
+                                    val apply: () -> Unit = {
+                                        val current = settings.launcherPreferences().lockedPackages.toSet()
+                                        settings.setLocked(com.victorious.launch.core.launcher.LockdownList.toggle(current, app.packageName))
+                                        Toast.makeText(
+                                            activity,
+                                            if (lockedNow) "${app.label} opens without a check" else "${app.label} now asks for your fingerprint or PIN",
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                        rev++
+                                    }
+                                    if (lockedNow) unlock("Unlock ${app.label}", apply) else apply()
+                                },
+                            )
+                            // A copy of a personal app in the Island work profile: its own data and accounts.
+                            if (tab == 0 && island.hasWorkProfile()) {
+                                add(
+                                    "Clone to Island" to {
+                                        island.sendCommand(com.victorious.launch.island.IslandCommandReceiver.CMD_CLONE, app.packageName)
+                                        Toast.makeText(activity, "Asked Island to add ${app.label}", Toast.LENGTH_SHORT).show()
+                                    },
+                                )
+                            }
                             // Existing home folders this app isn't in yet (locked folders stay out of the list).
                             val prefs = settings.launcherPreferences()
                             com.victorious.launch.core.launcher.WorkspacePages.foldersWithout(prefs.workspace, app.packageName)

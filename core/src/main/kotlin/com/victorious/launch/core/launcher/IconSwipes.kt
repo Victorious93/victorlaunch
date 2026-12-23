@@ -9,8 +9,12 @@ import kotlin.math.abs
  */
 object IconSwipes {
     /** Actions offered for an icon swipe; NOOP means "no swipe action". */
-    /** Home gesture actions, minus Jump to a page and app shortcuts, which need pickers the icon dialog doesn't have. */
-    val ACTIONS: List<GestureAction> = GestureMap.USER_ACTIONS - GestureAction.JUMP_TO_PAGE - GestureAction.APP_SHORTCUT
+    /**
+     * Home gesture actions, minus Jump to a page and app shortcuts (they need pickers the icon
+     * dialog doesn't have) and Page overview (a gesture on home, not on one icon).
+     */
+    val ACTIONS: List<GestureAction> =
+        GestureMap.USER_ACTIONS - GestureAction.JUMP_TO_PAGE - GestureAction.APP_SHORTCUT - GestureAction.PAGE_OVERVIEW
 
     fun encode(bindings: Map<String, GestureBinding>): String =
         bindings.entries

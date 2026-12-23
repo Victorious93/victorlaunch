@@ -59,6 +59,10 @@ data class HomeLayoutConfig(
     val folderStyle: FolderStyle = FolderStyle.DEFAULT,
     /** The shape behind a folder on home. */
     val folderShape: FolderShape = FolderShape.DEFAULT,
+    /** Home page you start on and Home goes back to, counted from 0 (pager page 1). */
+    val mainPage: Int = 0,
+    /** Empty home pages kept after the last page that holds anything (Page overview → Add page). */
+    val extraPages: Int = 0,
 ) {
     /** Whether dock icons show labels: the global switch and the dock's own. */
     val dockLabelsShown: Boolean get() = showLabels && dockLabels
@@ -77,6 +81,8 @@ data class HomeLayoutConfig(
             dockRadiusDp = dockRadiusDp.coerceIn(DOCK_RADIUS),
             dockOpacityPct = dockOpacityPct.coerceIn(DOCK_OPACITY),
             dockWidgetDp = dockWidgetDp.coerceIn(DOCK_WIDGET_DP),
+            mainPage = mainPage.coerceIn(0, PageOverview.MAX_PAGES - 1),
+            extraPages = extraPages.coerceIn(0, PageOverview.MAX_PAGES - 1),
         )
 
     /** Scaled icon size in dp, rounded, from a base (e.g. 52 home, 44 dock). */
@@ -107,6 +113,7 @@ data class HomeLayoutConfig(
             "drawerCloseAfterLaunch=$drawerCloseAfterLaunch", "hideStatusBar=$hideStatusBar",
             "darkStatusIcons=$darkStatusIcons", "openAnimation=${openAnimation.name}", "wallpaperScroll=$wallpaperScroll",
             "folderStyle=${folderStyle.name}", "folderShape=${folderShape.name}",
+            "mainPage=$mainPage", "extraPages=$extraPages",
         ).joinToString(";")
 
     companion object {
@@ -160,6 +167,8 @@ data class HomeLayoutConfig(
                 openAnimation = OpenAnimation.fromName(m["openAnimation"]),
                 folderStyle = FolderStyle.fromName(m["folderStyle"]),
                 folderShape = FolderShape.fromName(m["folderShape"]),
+                mainPage = i("mainPage", d.mainPage),
+                extraPages = i("extraPages", d.extraPages),
             ).clamped()
         }
     }

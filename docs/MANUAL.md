@@ -472,6 +472,22 @@ app, so VictorLaunch has to be yours. Personal apps only; not for icon swipes or
 [Certain] the stored target and its checks are unit-tested. [Guessing] Not tested on a phone yet.
 [Certain] which gestures offer each action is unit-tested. [Guessing] Not tested on a phone yet.
 
+### Page overview
+
+Set any home gesture (Settings → **Home gestures**), or the Home button, to **Page overview**.
+It lists every home page with how many items it holds, and lets you:
+- **Go** to a page.
+- **Move up** / **Move down** to swap a page with its neighbour. The main page follows its apps.
+- **Make main** to pick the page that home opens on and that Home and "Go to the main page" return
+  to.
+- **Delete** an empty page. Later pages move down one, and **Undo delete** puts it back while the
+  list is open.
+- **Add page** to add an empty page at the end, up to 32 pages.
+
+Nothing changes while the home layout is locked. The main page and added empty pages are part of
+a backup's home look. Pinch in still opens the drawer unless you change it. [Certain] the page
+moves are unit-tested. [Guessing] Not tested on a phone yet.
+
 ### Recent apps and Lock screen
 
 Any home gesture, headset trigger, the Home button or an icon swipe can be set to **Recent apps**

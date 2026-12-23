@@ -46,6 +46,8 @@ fun GestureSettingsScreen(
     var editing by remember { mutableStateOf<HomeGesture?>(null) }
     var pickingApp by remember { mutableStateOf(false) }
     var pickingPage by remember { mutableStateOf(false) }
+    var pickingShortcut by remember { mutableStateOf(false) }
+    var shortcutApp by remember { mutableStateOf<com.victorious.launch.launcher.LaunchableApp?>(null) }
 
     fun save(g: HomeGesture, b: GestureBinding) {
         settings.setGestureBinding(g, b)
@@ -53,6 +55,8 @@ fun GestureSettingsScreen(
         editing = null
         pickingApp = false
         pickingPage = false
+        pickingShortcut = false
+        shortcutApp = null
     }
 
     Column(
@@ -82,6 +86,10 @@ fun GestureSettingsScreen(
                     when (b.action) {
                         GestureAction.LAUNCH_APP -> "Launch " + (apps.firstOrNull { it.packageName == b.packageName }?.label ?: b.packageName)
                         GestureAction.JUMP_TO_PAGE -> "Jump to " + pageName(GestureMap.pageOf(b) ?: 1)
+                        GestureAction.APP_SHORTCUT -> {
+                            val pkg = GestureMap.shortcutOf(b)?.first
+                            "Shortcut in " + (apps.firstOrNull { it.packageName == pkg }?.label ?: pkg)
+                        }
                         else -> b.action.label
                     }
                 TextButton(onClick = { editing = g }) {
@@ -118,6 +126,31 @@ fun GestureSettingsScreen(
             TextButton(
                 onClick = { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
             ) { Text("Open Accessibility settings", color = colors.secondary) }
+        } else if (pickingShortcut) {
+            val app = shortcutApp
+            if (app == null) {
+                Text("Which app's shortcut for ${gesture.label}?", color = colors.secondary, modifier = Modifier.padding(top = 12.dp))
+                TextButton(onClick = { pickingShortcut = false }) { Text("Back", color = colors.muted) }
+                apps.filterNot { it.isWorkProfile }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }.forEach { a ->
+                    TextButton(onClick = { shortcutApp = a }) { Text(a.label, color = colors.primary) }
+                }
+            } else {
+                Text("Shortcuts of ${app.label}", color = colors.secondary, modifier = Modifier.padding(top = 12.dp))
+                TextButton(onClick = { shortcutApp = null }) { Text("Back", color = colors.muted) }
+                val shortcuts = remember(app) { com.victorious.launch.launcher.AppActions.shortcuts(activity, app) }
+                if (shortcuts.isEmpty()) {
+                    Text(
+                        "${app.label} offers no shortcuts, or VictorLaunch isn't your default home app (Android only shows shortcuts to it then).",
+                        color = colors.muted,
+                        fontSize = 12.sp,
+                    )
+                }
+                shortcuts.forEach { sc ->
+                    TextButton(onClick = {
+                        save(gesture, GestureBinding(GestureAction.APP_SHORTCUT, GestureMap.shortcutTarget(app.packageName, sc.info.id)))
+                    }) { Text(sc.label, color = colors.primary) }
+                }
+            }
         } else if (pickingPage) {
             Text("Which page for ${gesture.label}?", color = colors.secondary, modifier = Modifier.padding(top = 12.dp))
             TextButton(onClick = { pickingPage = false }) { Text("Back", color = colors.muted) }
@@ -140,6 +173,7 @@ fun GestureSettingsScreen(
                         when (a) {
                             GestureAction.LAUNCH_APP -> pickingApp = true
                             GestureAction.JUMP_TO_PAGE -> pickingPage = true
+                            GestureAction.APP_SHORTCUT -> pickingShortcut = true
                             else -> save(gesture, GestureBinding(a))
                         }
                     },

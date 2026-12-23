@@ -1,0 +1,121 @@
+# VictorLaunch phone test list
+
+Victorious Framework · written 2026-12-23 from the code at `3f3bfe7` (PR #116).
+
+Four things are merged and built but have not run on a phone yet: the fleet
+installer, the Island command fix, the Hide and Lock switches, and the bridge
+to DroidCommand AI (ROADMAP L2). This page is the order to try them in and what
+a pass looks like. Results go in the table at the bottom.
+
+[Certain] Every item below is in the `debug-latest` build: it is rebuilt from
+`main` on every merge (PRs #67, #70, #73 and #94 to #97 are all older than
+`3f3bfe7`). [Guessing] None of it has been seen working on a phone.
+
+## Before you start
+
+- **Phone:** one you control, with USB debugging on if you want the helper script.
+- **VictorLaunch:** the `app-debug.apk` from the `debug-latest` pre-release
+  (sign in to GitHub; the repo is private). If an older VictorLaunch signed with
+  the revoked `1B:06:A8:…` key is on the phone, Android will refuse the update:
+  uninstall that one first (this drops its home layout; export a backup first if
+  you want it).
+- **DroidCommand AI:** a debug build signed with `88:00:51:A6:…:C8:4D` (the
+  fleet feed's v0.1.11 is). Needed for section 4 only.
+- **Optional helper:** `scripts/phone-check/phone-check.sh` runs the adb parts of
+  sections 2 and 4 in one go and saves a text report. It only reads; it installs
+  and changes nothing.
+
+## 1. Fleet installer (PRs #67, #75, #77)
+
+1. Settings → **Install / Update fleet apps** (or swipe to the Fleet page →
+   **Install / Update fleet apps**).
+2. **Pass:** the top line reads *Fleet feed from 2026-12-…: 16 apps, N to install
+   or update*, and each row shows **Not installed**, **Update available** or
+   **Installed — current**.
+3. Tap **Install** on a small app you don't have yet.
+4. **Pass:** the first time, Android asks you to **Allow installs from
+   VictorLaunch**; after that a download counter runs, Android's own install
+   sheet appears, and once you accept, the row turns **Installed — current**.
+5. If any app shows **Update available**, tap **Update**. **Pass:** same as
+   step 4, and your data in that app is still there.
+6. **Pass:** no row marked **Untrusted — no pin match** offers an Install button.
+
+**Fail:** a crash, a row that installs without Android's sheet, or a refusal on
+an app whose feed row was refreshed after its latest release.
+
+[Likely] VictorLaunch's **own** row can say *Refused … the download's checksum
+or signer doesn't match* for up to an hour after any VictorLaunch merge, because
+`debug-latest` is rebuilt and the feed refreshes hourly (fleet-manifest PR #22).
+That refusal is the safety check working, not a fail.
+
+## 2. Island command fix (PRs #70, #71)
+
+Skip if you don't use Island. Creating one makes a real work profile; Island
+screen → **Remove work profile** takes it away again.
+
+1. Island screen → **Clone** one personal app into Island, then **Freeze** it,
+   then **Unfreeze** it.
+2. **Pass:** each step works: the cloned app shows in the Island tab, it won't
+   open while frozen, and it opens again after Unfreeze. This proves VictorLaunch
+   can still send its own commands.
+3. Run the helper script (or its section 3 by hand).
+4. **Pass:** for the work-profile user it prints *Permission Denial* or
+   *SecurityException*. That is the fix: an app without the VictorLaunch key
+   can't start Island commands. The script sends no command, so nothing in Island
+   changes even if this failed.
+5. **Pass:** section 2 of the script prints `prot=signature`.
+
+## 3. Hide and Lock (PRs #73, #94 to #97)
+
+1. Settings → **Lockdown**. Pick one test app; turn **Hide** on.
+2. **Pass:** it's gone from the drawer and from search, and still opens from
+   Android's own app settings.
+3. Turn **Hide** off and **Lock** on for the same app.
+4. **Pass:** tapping it in the drawer, from search, or from a home icon asks
+   for your fingerprint or PIN first; cancel and it doesn't open.
+5. **Pass:** while locked, its long-press menu and search show no app
+   shortcuts or previews (#95).
+6. Turn **Lock** off. **Pass:** Android asks for your fingerprint or PIN
+   before the switch moves (#97).
+7. Optional: long-press a home folder → **Lock folder**. **Pass:** opening it
+   asks for your fingerprint or PIN (#96).
+
+## 4. DroidCommand bridge (ROADMAP L2)
+
+Both apps installed on the same phone.
+
+1. Open VictorLaunch, wait 30 seconds.
+2. **Pass:** Settings → **Pair controller** lists the pinned debug controller
+   and doesn't say *DroidCommand AI is not installed*, and the status tray rows
+   show values (or **stale**), not *no data* everywhere. Empty Mesh / VPN / SMS rows are fine if those apps aren't
+   installed; the tray never fills in fake rows.
+3. In DroidCommand AI: **Tools** → **Approved commands** → VictorLaunch row →
+   **Check status**.
+4. **Pass:** the row says it's reachable and shows a check time. [Guessing] If
+   it asks you to pair first, pair it from DroidCommand's Fleet screen and try
+   again; note that in the table.
+5. Run the helper script. **Pass:** section 4 shows `VictorLaunchAudit` lines
+   with `ok=true` from DroidCommand's checks. [Guessing] Plain status reads may
+   not be logged; if section 4 is empty but steps 2 and 4 passed, count it as a
+   pass and note it.
+6. Optional (#94): lock an app in Lockdown, then from DroidCommand **Send
+   command** → `app.launch` for that app ([Guessing] if its menu offers it). **Pass:** VictorLaunch answers with a
+   `permission` error and the app doesn't open without your fingerprint.
+
+## Also new since Dec 22 (no separate check needed)
+
+PRs #74 to #116 add folder and dock editing, Undo after removing items, a
+Most used row, the New chip, Lock home layout and backup import checks. If
+anything there looks wrong while you test, add a line to the table.
+
+## Results
+
+| # | Check | Phone / Android | Date | Result | Notes |
+|---|---|---|---|---|---|
+| 1 | Fleet installer | | | not run | |
+| 2 | Island fix | | | not run | |
+| 3 | Hide and Lock | | | not run | |
+| 4 | DroidCommand bridge | | | not run | |
+
+---
+Victorious Framework · VictorLaunch

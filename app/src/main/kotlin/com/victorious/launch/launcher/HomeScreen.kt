@@ -199,7 +199,7 @@ fun HomeScreen(
                 }
             GestureAction.LOCK_SCREEN -> GestureActions.lockScreen(activity)
             GestureAction.OPEN_RECENTS -> GestureActions.openRecents(activity)
-            GestureAction.OPEN_TERMINAL, GestureAction.OPEN_TOOLBOX ->
+            GestureAction.OPEN_TERMINAL, GestureAction.OPEN_TOOLBOX, GestureAction.ASK_DROIDCOMMAND ->
                 com.victorious.launch.core.launcher.FleetShortcuts.forAction(binding.action)?.let { GestureActions.openFleetShortcut(activity, it) }
             else -> Unit
         }

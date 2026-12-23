@@ -449,8 +449,11 @@ VictorLaunch has no shell of its own. Instead, two shortcuts open the fleet apps
 - **Open DroidCommand toolbox** opens DroidCommand's Toolbox screen through its public
   `OPEN_TOOLBOX` action. Commands run there, with DroidCommand's own Allow step.
 
-Set either on any home gesture, the Home button or an icon swipe in Settings → **Home gestures**,
-or type "terminal", "shell", "adb" or "toolbox" in drawer search. If the app isn't installed, or
+- **Ask DroidCommand** opens DroidCommand's chat through its public `OPEN_CHAT` action. Long-press
+  the drawer's mic for it too (a tap is still voice search). VictorLaunch passes no audio or text.
+
+Set any of these on a home gesture, the Home button or an icon swipe in Settings → **Home gestures**,
+or type "terminal", "shell", "adb", "toolbox" or "assistant" in drawer search. If the app isn't installed, or
 is too old to have the screen, a short note says so. VictorLaunch passes nothing to either app and
 needs no new permission. [Certain] the mapping and search words are unit-tested. [Guessing] Not
 tested on a phone yet.

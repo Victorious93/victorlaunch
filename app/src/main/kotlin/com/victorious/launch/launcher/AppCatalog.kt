@@ -53,24 +53,32 @@ class AppCatalog(private val context: Context) {
                 ?: return
         // Settings per app: change this app's settings first; home puts them back.
         com.victorious.launch.perapp.PerAppRunner.beforeLaunch(context, com.victorious.launch.VictorLaunchApp.instance.settings, app.packageName)
-        launcherApps.startMainActivity(cn, app.user, null, openOptions())
+        launcherApps.startMainActivity(cn, app.user, null, openOptions(context))
     }
 
-    /** Settings → Dock & icons → App open animation; null keeps the phone's own. */
-    private fun openOptions(): android.os.Bundle? {
-        val anim =
-            runCatching { com.victorious.launch.VictorLaunchApp.instance.settings.homeLayout().openAnimation }
-                .getOrDefault(com.victorious.launch.core.launcher.OpenAnimation.SYSTEM)
-        val enter =
-            when (anim) {
-                com.victorious.launch.core.launcher.OpenAnimation.SYSTEM -> return null
-                com.victorious.launch.core.launcher.OpenAnimation.ZOOM -> com.victorious.launch.R.anim.vl_open_zoom
-                com.victorious.launch.core.launcher.OpenAnimation.FADE -> com.victorious.launch.R.anim.vl_open_fade
-                com.victorious.launch.core.launcher.OpenAnimation.SLIDE_UP -> com.victorious.launch.R.anim.vl_open_slide_up
-                com.victorious.launch.core.launcher.OpenAnimation.NONE -> 0
-            }
-        val exit = if (enter == 0) 0 else com.victorious.launch.R.anim.vl_hold
-        return android.app.ActivityOptions.makeCustomAnimation(context, enter, exit).toBundle()
+    companion object {
+        fun homeIntent(): Intent =
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+
+        /**
+         * Settings → Dock & icons → App open animation, for app launches and app shortcuts alike;
+         * null keeps the phone's own.
+         */
+        fun openOptions(context: Context): android.os.Bundle? {
+            val anim =
+                runCatching { com.victorious.launch.VictorLaunchApp.instance.settings.homeLayout().openAnimation }
+                    .getOrDefault(com.victorious.launch.core.launcher.OpenAnimation.SYSTEM)
+            val enter =
+                when (anim) {
+                    com.victorious.launch.core.launcher.OpenAnimation.SYSTEM -> return null
+                    com.victorious.launch.core.launcher.OpenAnimation.ZOOM -> com.victorious.launch.R.anim.vl_open_zoom
+                    com.victorious.launch.core.launcher.OpenAnimation.FADE -> com.victorious.launch.R.anim.vl_open_fade
+                    com.victorious.launch.core.launcher.OpenAnimation.SLIDE_UP -> com.victorious.launch.R.anim.vl_open_slide_up
+                    com.victorious.launch.core.launcher.OpenAnimation.NONE -> 0
+                }
+            val exit = if (enter == 0) 0 else com.victorious.launch.R.anim.vl_hold
+            return android.app.ActivityOptions.makeCustomAnimation(context, enter, exit).toBundle()
+        }
     }
 
     fun launchPackage(packageName: String): Boolean {
@@ -98,11 +106,6 @@ class AppCatalog(private val context: Context) {
                         fleetPackages = sorting.fleet,
                     ),
         )
-
-    companion object {
-        fun homeIntent(): Intent =
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-    }
 }
 
 /** What sorting needs once per app list: the user's picks and the fleet's packages. */

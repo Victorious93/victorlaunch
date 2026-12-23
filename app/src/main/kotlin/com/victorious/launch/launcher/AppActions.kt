@@ -125,7 +125,7 @@ object AppActions {
     fun startShortcut(ctx: Context, s: AppShortcut) {
         if (Build.VERSION.SDK_INT < 25) return
         com.victorious.launch.perapp.PerAppRunner.beforeLaunch(ctx, com.victorious.launch.VictorLaunchApp.instance.settings, s.info.`package`)
-        try { la(ctx).startShortcut(s.info, null, null) } catch (e: Exception) { toast(ctx, "Couldn't open shortcut") }
+        try { la(ctx).startShortcut(s.info, null, AppCatalog.openOptions(ctx)) } catch (e: Exception) { toast(ctx, "Couldn't open shortcut") }
     }
 
     fun startPublic(ctx: Context, action: FleetPublicAction, user: android.os.UserHandle? = null) {
@@ -147,7 +147,7 @@ object AppActions {
                         action.packageName,
                         id,
                         null,
-                        null,
+                        AppCatalog.openOptions(ctx),
                         user ?: android.os.Process.myUserHandle(),
                     )
                     return
@@ -171,7 +171,8 @@ object AppActions {
                             return
                         }
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    ctx.startActivity(intent)
+                    // App info is a system screen, so it keeps the phone's own animation.
+                    ctx.startActivity(intent, if (action.kind == FleetActionKind.INFO) null else AppCatalog.openOptions(ctx))
                 }
             }
         } catch (e: Exception) {

@@ -118,3 +118,26 @@ No new permissions unless the row says so.
 | V15 | **Terminal shortcut** (done 2026-12-23 as gesture actions and drawer search rows, not phone-tested; a home icon for VictorSuite already works as an app). A gesture action and a home or drawer shortcut that open VictorSuite's terminal or DroidCommand's command screen through their public launch intents, with a short note when the app isn't installed. No shell, command running or new permission inside VictorLaunch. | PR merged and tried on a phone. |
 
 Left out on purpose: Nova's Device Admin screen lock (VictorLaunch already locks through its opt-in accessibility service), hiding the clock (needs `WRITE_SECURE_SETTINGS` granted over ADB), Close app and Relaunch (`KILL_BACKGROUND_PROCESSES` can't stop foreground apps; Shizuku force-stop already exists), usage-access ranking (VictorLaunch counts its own launches instead), crash and usage reporting, cloud shortcut search and music suggestions (third-party accounts and network), the Discover feed page, and licence checks.
+
+## Privacy, containers and DroidCommand (2026-12-23)
+
+The owner asked for per-app hide and lock, a guest profile kept apart from the personal one, apps in a separate container, DroidCommand as the assistant, and more fleet features in the launcher.
+
+Already there (checked in code on 2026-12-23, not phone-tested):
+
+- **Hide** any app from the drawer (long-press → **Hide from drawer**, or Settings → per-app **Hide**).
+- **Lock** any app behind fingerprint or PIN (Settings → per-app **Lock**). Every way VictorLaunch opens it asks first: tap, gesture, icon swipe, headset button, search (#94 to #97).
+- **Island work profile**: a separate Android profile with its own app copies and data. Settings' per-app menu has **Clone to Island**, **Freeze in Island** and **Thaw in Island**.
+- **Fleet bridge**: DroidCommand can already read status, list and launch apps, open panels and export or import settings, through the pinned, tested op list.
+
+Limits, plainly: a launcher can't create an Android secondary user or guest user; that needs the system or a device owner, which VictorLaunch isn't and won't ask to become without the owner's say-so. Becoming the phone's default assistant (the long-press-power or corner-swipe assistant) is DroidCommand's job, through its own voice interaction service; that goes on droidcommand-AI's roadmap, not this one.
+
+| # | Item | Done when |
+|---|---|---|
+| W1 | **Lock app** and **Unlock app** in every app's long-press menu (today only in Settings); unlocking asks for fingerprint or PIN first. | PR merged and tried on a phone. |
+| W2 | **Guest mode**: home and drawer show only apps you allow; Settings, the drawer's other apps, editing and the fleet tray stay behind fingerprint or PIN until you leave guest mode. It is a launcher view, not a separate Android user: apps keep their own data and notifications still show. | PR merged and tried on a phone. |
+| W3 | **Clone to Island** in the app's long-press menu when a work profile exists, plus a short note on what Island separates (app data, accounts, notifications can be paused) and what it doesn't. | PR merged and tried on a phone. |
+| W4 | **Ask DroidCommand**: a gesture action and a long-press on the drawer's mic that open DroidCommand's chat through its public `OPEN_CHAT` action. VictorLaunch passes no audio or text. | PR merged and tried on a phone. |
+| W5 | Fleet actions through the bridge: let DroidCommand read the fleet apps' public actions (the ones already in long-press menus) and open one, only via the pinned, tested op list and the existing on-phone confirm for anything that changes the home screen. | PR merged, bridge tests cover the new op, tried with DroidCommand on a phone. |
+
+For droidcommand-AI's roadmap (not built here): register DroidCommand as a `VoiceInteractionService` / `ACTION_ASSIST` handler so it can be picked as the default assistant.

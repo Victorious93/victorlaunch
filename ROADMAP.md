@@ -105,7 +105,7 @@ No new permissions unless the row says so.
 | V2 | More gesture actions (main page, quick settings and show or hide the dock done 2026-12-23, not phone-tested; jump to a page and app shortcut still to do): jump to a page, go to the main page, expand quick settings (`EXPAND_STATUS_BAR` is already held), show or hide the dock, open an app shortcut. | PR merged and tried on a phone. |
 | V3 | **Page overview.** Pinch in (or a gesture action) shows every home page small; add a page, delete an empty page (with Undo), reorder pages, pick the main page. | PR merged and tried on a phone. |
 | V4 | Infinite scroll from the last home page to the first (off by default; the Fleet dashboard stays left of page 1, so wrap goes last → first only). | PR merged and tried on a phone. |
-| V5 | Drawer fast scrollbar with a letter bubble (A to Z), plus **Remember drawer position** and **Close drawer after launch** switches. | PR merged and tried on a phone. |
+| V5 | (Done 2026-12-23, not phone-tested.) Drawer fast scrollbar with a letter bubble (A to Z), plus **Remember drawer position** and **Close drawer after launch** switches. | PR merged and tried on a phone. |
 | V6 | Folder preview styles: grid (today's four icons), stack, fan, line; and a folder background shape (circle, rounded square, none). | PR merged and tried on a phone. |
 | V7 | Dark theme on a schedule (done 2026-12-23, not phone-tested): pick start and end times, or follow the system. Times only; no location. | PR merged and tried on a phone. |
 | V8 | **Auto backup.** Keep the last 5 launcher backups in app storage, made daily and before every import, with the same redaction rules as Export; restore one from a list with the existing preview diff. | PR merged and tried on a phone. |

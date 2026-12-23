@@ -151,3 +151,12 @@ Plan: build it into VictorLaunch rather than forking Geto as a separate app. The
 | # | Item | Done when |
 |---|---|---|
 | G1 | (Done 2026-12-23, not phone-tested.) **Settings per app**: in an app's long-press menu, pick settings to change while it is open (developer options, USB debugging, animation scale, stay awake, and so on). VictorLaunch applies them when it opens the app and restores the old values when you return home or the app leaves the screen. Needs `WRITE_SECURE_SETTINGS`, granted once through Shizuku or ADB; without it the menu explains why it's off. Saved values are restored after a reboot or crash. | Core logic unit-tested, PR merged and tried on a phone. |
+
+## Modification Center integration
+
+Coordinate with [VictorRoot’s implementation plan](https://github.com/Victorious93/VictorRoot/pull/23). These milestones describe planned work. Keep the existing standalone behavior available.
+
+1. Preserve the Mods screen and existing manager actions. Add an optional VictorRoot entry after a package and signing certificate check.
+2. Show last verified framework status with its timestamp. Missing, stale or denied evidence must display unknown. Do not request root during launcher startup.
+3. Route system changes to Vector-V management and single-app rootless work to LSPatch-V through explicit user actions. Leave approval, signing and recovery to the appropriate manager.
+4. Test absent, mismatched, outdated and verified VictorRoot installations. Verify Home, dock and app drawer remain usable in every case. Keep Geto and MMRL controls independent.

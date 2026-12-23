@@ -83,5 +83,6 @@ No new permissions in any of these. One PR each.
 | N10 | Move a home icon into a folder from its menu | Nova, Pixel Launcher | PR merged and tried on a phone. |
 | N11 | Search ignores accents and treats capitals inside a name as word starts ("yt" finds YouTube) | Kvaesitso, Niagara | PR merged and tried on a phone. |
 | N12 | Rearrange home from an icon's menu: move left or right, or to the previous or next page (home had no way to reorder) | Nova, Pixel Launcher | PR merged and tried on a phone. |
+| N13 | Reorder apps inside a folder (the first four are its preview) | Nova, Pixel Launcher | PR merged and tried on a phone. |
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

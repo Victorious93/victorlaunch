@@ -161,6 +161,26 @@ object WorkspacePages {
             }
         }
 
+    /**
+     * Moves [packageName] one place left ([delta] < 0) or right inside the folder with
+     * [folderItemId], among the apps in [shown] (the folder sheet hides hidden and uninstalled
+     * apps, so moves step over those). The first four apps are the folder's preview.
+     */
+    fun moveInFolder(
+        items: List<WorkspaceItem>,
+        folderItemId: String,
+        packageName: String,
+        delta: Int,
+        shown: Set<String>,
+    ): List<WorkspaceItem> =
+        items.map { item ->
+            if (item.kind == WorkspaceItem.KIND_FOLDER && item.itemId() == folderItemId) {
+                item.copy(children = DockEdit.move(item.children, packageName, delta, shown))
+            } else {
+                item
+            }
+        }
+
     const val MAX_FOLDER_TITLE = 40
 
     /**

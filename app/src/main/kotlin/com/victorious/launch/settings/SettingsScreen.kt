@@ -864,6 +864,9 @@ fun SettingsScreen(
             )
             Button(onClick = onMods, modifier = Modifier.padding(top = 8.dp)) { Text("Open Mods") }
         }
+        Section("Settings per app") {
+            com.victorious.launch.perapp.PerAppSettingsSummary()
+        }
         Section("Share targets") {
             Text(
                 "Fleet apps (VictorSMS, Victorious Browser, File Manager, DroidCommand AI) show up in Android's share sheet once they are installed and their signing key is trusted.",

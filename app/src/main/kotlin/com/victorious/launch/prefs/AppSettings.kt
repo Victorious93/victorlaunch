@@ -165,6 +165,28 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_CATEGORY_OVERRIDES, DrawerModel.encodeOverrides(next)).apply()
     }
 
+    /** Settings per app: package -> (setting id -> value). Kept out of backups on purpose. */
+    fun perAppProfiles(): Map<String, Map<String, String>> =
+        com.victorious.launch.core.perapp.PerAppSettings.decodeProfiles(prefs.getString(KEY_PER_APP_PROFILES, null))
+
+    fun setPerAppChoice(pkg: String, settingId: String, value: String?) {
+        val next = com.victorious.launch.core.perapp.PerAppSettings.withChoice(perAppProfiles(), pkg, settingId, value)
+        prefs.edit().putString(KEY_PER_APP_PROFILES, com.victorious.launch.core.perapp.PerAppSettings.encodeProfiles(next)).apply()
+    }
+
+    fun clearPerApp(pkg: String) {
+        val next = perAppProfiles().filterKeys { it != pkg }
+        prefs.edit().putString(KEY_PER_APP_PROFILES, com.victorious.launch.core.perapp.PerAppSettings.encodeProfiles(next)).apply()
+    }
+
+    /** What VictorLaunch changed for the app now open, so coming home (or a restart) can put it back. */
+    fun perAppPending(): String? = prefs.getString(KEY_PER_APP_PENDING, null)
+
+    /** Written with commit(): it has to survive VictorLaunch being killed right after the app opens. */
+    fun setPerAppPending(raw: String?) {
+        prefs.edit().apply { if (raw == null) remove(KEY_PER_APP_PENDING) else putString(KEY_PER_APP_PENDING, raw) }.commit()
+    }
+
     fun setDrawerTabs(tabs: List<DrawerTab>) {
         prefs.edit().putString(KEY_DRAWER_TABS, DrawerModel.encodeTabs(tabs)).apply()
     }
@@ -598,6 +620,8 @@ class AppSettings(context: Context) {
         private const val KEY_GESTURES = "home_gestures"
         private const val KEY_DRAWER_TABS = "drawer_tabs"
         private const val KEY_CATEGORY_OVERRIDES = "drawer_category_overrides"
+        private const val KEY_PER_APP_PROFILES = "per_app_settings"
+        private const val KEY_PER_APP_PENDING = "per_app_settings_pending"
         private const val KEY_SHOW_HIDDEN = "drawer_show_hidden"
         private const val KEY_DOCK = "dock"
         private const val KEY_WORKSPACE = "workspace"

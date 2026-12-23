@@ -37,6 +37,12 @@ object Ops {
     const val NETWORK_STATUS = "network.status"
     const val FLEET_ACTIONS_LIST = "fleet.actions.list"
 
+    /**
+     * Open one action from [FLEET_ACTIONS_LIST]. Every caller, the pinned controller included,
+     * waits for Allow on the phone; VPN switches are refused.
+     */
+    const val FLEET_ACTION_OPEN = "fleet.action.open"
+
     val ALL: List<OpDescriptor> =
         listOf(
             OpDescriptor(CAPABILITIES_GET, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
@@ -52,6 +58,7 @@ object Ops {
             OpDescriptor(APP_LAUNCH, OpKind.ACTION, remoteAllowed = false, requiresConfirm = false),
             OpDescriptor(LAYOUT_SET, OpKind.ACTION, remoteAllowed = false, requiresConfirm = true),
             OpDescriptor(PANEL_OPEN, OpKind.ACTION, remoteAllowed = false, requiresConfirm = false),
+            OpDescriptor(FLEET_ACTION_OPEN, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
         )
 
     fun descriptor(name: String): OpDescriptor? = ALL.firstOrNull { it.name == name }

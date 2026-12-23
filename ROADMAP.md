@@ -63,8 +63,8 @@ Found while reading the exported surfaces and file inputs after L1 to L4. All me
 | S11 | Folder locks actually work (the manual described them, nothing set or checked them) | #96 |
 | S12 | Taking a lock off in Settings asks for biometrics | #97 |
 | S13 | Icon pack's icon list is read off the main thread at start | #98 |
-| S14 | A full dock makes room from hidden or uninstalled entries first and says which app left | this PR |
-| S15 | Backup export and import no longer fail on apps or titles with words like "password" (1Password, a folder called "Secret"); field names and token-shaped values are still refused | this PR |
+| S14 | A full dock makes room from hidden or uninstalled entries first and says which app left | #105 |
+| S15 | Backup export and import no longer fail on apps or titles with words like "password" (1Password, a folder called "Secret"); field names and token-shaped values are still refused | #116 |
 
 ## Next round (2026-12-22)
 
@@ -87,5 +87,6 @@ No new permissions in any of these. One PR each.
 | N13 | Reorder apps inside a folder (the first four are its preview) | Nova, Pixel Launcher | PR merged and tried on a phone. |
 | N14 | Rename and reorder your own drawer tabs; Delete tab asks first | Lawnchair, Smart Launcher | PR merged and tried on a phone. |
 | N15 | Swipe-up actions on dock icons too (the manual said they weren't there yet) | Nova | PR merged and tried on a phone. |
+| N16 | Drawer tabs are part of backup export and import, with the same skip, merge and overwrite rules | Nova, Lawnchair | PR merged and tried on a phone. |
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

@@ -111,12 +111,19 @@ class AppSettings(context: Context) {
         )
 
     /** Launcher prefs plus the parts only a backup needs (drawer tabs), for export and import. */
-    fun backupPreferences(): LauncherPreferences = launcherPreferences().copy(drawerTabs = drawerTabs())
+    fun backupPreferences(): LauncherPreferences =
+        launcherPreferences().copy(drawerTabs = drawerTabs(), iconOverrides = iconOverrides(), iconSwipes = iconSwipes())
 
     fun applyPreferences(incoming: LauncherPreferences) {
         val forced = incoming.copy(externalControlEnabled = false)
         // Null tabs mean the caller didn't load them; leave the phone's tabs as they are.
         forced.drawerTabs?.let { setDrawerTabs(it) }
+        forced.iconOverrides?.let {
+            prefs.edit().putString(KEY_ICON_OVERRIDES, com.victorious.launch.core.launcher.IconOverrides.encode(it)).apply()
+        }
+        forced.iconSwipes?.let {
+            prefs.edit().putString(KEY_ICON_SWIPES, com.victorious.launch.core.launcher.IconSwipes.encode(it)).apply()
+        }
         prefs.edit()
             .putString(KEY_DOCK, JSONArray(forced.dock).toString())
             .putString(KEY_WORKSPACE, encodeWorkspace(forced.workspace))

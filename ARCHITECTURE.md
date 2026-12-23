@@ -1,21 +1,21 @@
 # Architecture — VictorLaunch
 
-Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2026-12-22 at 22811a7. Labels: [Certain] read in the code, [Likely] strong inference, [Guessing] assumption.
+Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2026-12-22 at 22811a7 and 2026-12-23 at 2e350f7. Labels: [Certain] read in the code, [Likely] strong inference, [Guessing] assumption.
 
 ## 1. Modules
 
 | Module | Sources | Tests | Role |
 |---|---|---|---|
-| `:app` | 94 | 5 | Activities, services, widgets, receivers, providers, Compose UI |
-| `:core` | 73 | 53 | Pure Kotlin: protocol, bridge, launcher model, URL tools, GitHub, backup, fleet manifest, network, Shizuku and mods commands |
+| `:app` | 108 | 6 | Activities, services, widgets, receivers, providers, Compose UI |
+| `:core` | 94 | 84 | Pure Kotlin: protocol, bridge, launcher model, URL tools, GitHub, backup, fleet manifest, network, Shizuku and mods commands |
 | `:shizuku-embed` | 3 | 0 | Embedded Shizuku client pieces |
 | `:mods-embed` | 1 | 0 | Mods catalog glue |
 
-[Certain] counts from `find` on `src/main` and `src/test`, refreshed 2026-12-22 at 22811a7. The `:app` test classes: Robolectric `ExportedSurfacesTest` (bridge and theme provider refuse strangers), `IslandCommandGuardTest`, `WidgetRefreshGuardTest` (refresh receivers stay private), `SafeExtrasTest` (unreadable Bundles), and plain JUnit `AppCellSpeechTest` (TalkBack strings).
+[Certain] counts from `find` on `src/main` and `src/test`, refreshed 2026-12-23 at 2e350f7. The `:app` test classes: Robolectric `ExportedSurfacesTest` (bridge and theme provider refuse strangers), `HomeEditStorageTest`, `IslandCommandGuardTest`, `WidgetRefreshGuardTest` (refresh receivers stay private), `SafeExtrasTest` (unreadable Bundles), and plain JUnit `AppCellSpeechTest` (TalkBack strings).
 
 ## 2. `:app` packages
 
-`launcher/` (18: `HomeActivity`, workspace pages, dock, drawer, folders, widgets host, gestures, scroll effects) · `island/` (6: work profile, admin receiver, commands) · `github/` (6) · `fleet/` (6: dashboard, install and update from the live feed or a local manifest) · `search/` (5: shortcuts, settings pages, contacts, ranking) · `url/` (5) · `bridge/` (4) · `dev/` (4: wireless debugging, toggles, logcat) · `network/` (4) · `settings/` (4) · `theme/` (4: gallery, `FleetThemeProvider`) · `audio/` (3: headset) · `share/` (3) · `widgets/` (3) · `command/`, `device/`, `mods/`, `notify/`, `shizuku/` (2 each) · `glance/`, `help/`, `inspect/`, `lockdown/`, `prefs/`, `security/`, `status/` (1 each).
+`launcher/` (18: `HomeActivity`, workspace pages, dock, drawer, folders, widgets host, gestures, scroll effects) · `island/` (6: work profile, admin receiver, commands) · `github/` (6) · `fleet/` (6: dashboard, install and update from the live feed or a local manifest) · `search/` (5: shortcuts, settings pages, contacts, ranking) · `url/` (5) · `bridge/` (4) · `dev/` (4: wireless debugging, toggles, logcat) · `network/` (4) · `settings/` (4) · `theme/` (4: gallery, `FleetThemeProvider`) · `audio/` (3: headset) · `share/` (3) · `widgets/` (3) · `command/`, `device/`, `mods/`, `notify/`, `shizuku/` (2 each) · `glance/`, `help/`, `inspect/`, `lockdown/`, `prefs/`, `security/`, `status/` (1 each). Added since: `backup/` (`AutoBackupStore`), `perapp/` (per-app settings applied before a launch), `setup/`, `ui/`. [Certain] folder names from `ls` at 2e350f7; the per-package counts above are from 2026-12-22.
 
 ## 3. Surfaces that reach outside the app
 
@@ -39,7 +39,7 @@ Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2
 
 1. **[Certain] Most of `:app` has no JVM tests.** Robolectric covers the exported bridge, theme provider, Island guard, widget refresh receivers and Bundle reading; screens, services and widgets run only on devices.
 2. **[Certain] No Quickstep recents or Lawnchair preference overlay**; the full Lawnchair tree is not imported (`docs/LAWNCHAIR_REBASE.md`).
-3. **[Certain] Bridge traffic against a live controller is unverified** (`docs/external-node.md`).
+3. **[Certain] Bridge traffic against a live controller is unverified** (`docs/external-node.md`), including the new `fleet.actions.list` and `fleet.action.open`.
 4. **[Likely]** Merging to `main` doubles as a public pre-release, so a broken merge ships at once.
 
 ## Headset (2026-12-17)
@@ -59,4 +59,20 @@ Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2
 [Certain] Rearranging and search (PRs #107–#111): `core/launcher/HomeMoves` gives home apps and folders Move left / right (swap with the neighbour on the same page in list order) and Move to previous / next page (first free cell there, last in that page's list order); a folder keyed by its cell keeps that key as its `folderId`, so `FolderLock` and `SwipeFolders` keys survive the move. Widgets don't move. A home icon's menu also offers Move to *folder* (`WorkspacePages.addToFolder`). Dock removal gets the same 6 s Undo as home, via `DockEdit.restore`, which never pushes another app out of a full dock. `AppSearch.score` folds accents (`AppSearch.fold`, NFD minus combining marks) and splits words at inner capitals; contact, shortcut and settings search reuse it.
 
 [Certain] Later edits (#113–#115): `WorkspacePages.moveInFolder` reorders a folder's apps (the first four are its preview), `DrawerModel.moveTab` / `renameTab` edit your own drawer tabs (Delete asks first), and dock icons take the same per-app swipe-up action as home icons.
+
+## Home look, gestures and privacy (2026-12-23, #123–#152)
+
+[Certain] `core/launcher/HomeLayoutConfig` holds the home look as one `key=value;…` pref (`home_layout`), decoded leniently and clamped. Fields added this round, all off or unchanged by default: `infiniteScroll` (`InfiniteScroll.nextPage`), `drawerFastScroll` / `drawerRememberPosition` / `drawerCloseAfterLaunch` (`DrawerIndex`, A–Z bar), `hideStatusBar` / `darkStatusIcons` (applied by `HomeActivity.applyStatusBar` through `WindowInsetsControllerCompat`, re-run by a preference listener on `AppSettings.LOOK_KEYS`), `wallpaperScroll` (`WallpaperScroll` offsets fed to `WallpaperManager.setWallpaperOffsets` from the pager), `openAnimation` (`AppCatalog.launch` passes `ActivityOptions.makeCustomAnimation` with `res/anim` resources; System passes null), and `folderStyle` / `folderShape` (`FolderPreviews.slots` lays out a folder's first four icons in a square box). Backups carry the whole string as `homeLook`; a file never changes `layoutLocked` (#123). The dark-theme schedule is `core/theme/ThemeSchedule`, applied by `FleetThemeResolver`, with `HomeActivity` checking every 30 s.
+
+[Certain] Gestures: `GestureMap` now offers Home button (`HomeGesture.HOME_BUTTON`, decided by `HomeButton` from `HomeActivity.onNewIntent`), Recent apps (`GLOBAL_ACTION_RECENTS` through the opt-in "VictorLaunch gesture actions" accessibility service), fleet shortcuts (`FleetShortcuts`: VictorSuite terminal, DroidCommand toolbox and chat, opened through their public intents), Go to the main page, Expand quick settings, Show or hide the dock, and Jump to a page. Actions that act on home run in `LawnchairHome.runLocal`; the rest go to `HomeScreen.runBinding`. `GestureMap.TARGETED` lists the actions that keep a target after a colon: the package for Launch app and the pager page (0–20) for Jump to a page, which `pageOf` validates and the backup check reuses. `IconSwipes.ACTIONS` leaves Jump to a page out.
+
+[Certain] Backups: gestures and your search shortcuts travel in backups (#123); shortcuts whose link holds a key or token are left out. `core/backup/AutoBackups` names, keeps (5) and dates automatic copies, and `backup/AutoBackupStore` writes them to `filesDir/auto-backups`: a daily one on resume, and one before every import or restore. Settings can restore one through the same dry-run preview as a file.
+
+[Certain] Privacy: the drawer menu locks or unlocks an app (biometrics or PIN first) and clones it to Island with the existing signature-guarded `IslandActionActivity` command (#135). Guest mode (`core/guest/GuestMode`, `launcher/GuestHome`) is a launcher-level screen of chosen apps that needs a screen lock to start and biometrics to leave; it is not an Android guest user, which a launcher can't create (#145).
+
+[Certain] Bridge: `fleet.actions.list` (read, #146) lists the public actions installed fleet apps offer in their long-press menus, minus locked apps, without intent data or shortcut ids. `fleet.action.open` (action, #150) opens one of them only after Allow on the phone for every caller, the pinned controller included: it is not in `RemoteActionPolicy.FULL_CONTROL_OPS`, and the dispatcher parks it through the existing `NeedsConfirm` → `ConfirmActivity` path with a `PendingConfirm.summary` naming the action. It looks the action up again before the prompt and again after Allow. Mesh and router VPN switches are refused (`FleetVpnToggles.isToggle`), so the earlier rule that the bridge never toggles a VPN still holds. The op avoids `run` in its name because `CommandPaletteTest` bans exec-like op names.
+
+[Likely] Other sessions' work in the same days, not reviewed here in depth: the Settings hub and its search catalog (`core/settings/SettingsCatalog`), automatic drawer categories from Android's per-app category (#137), and per-app settings applied before a launch (`perapp/PerAppRunner`, restored on return home).
+
+[Certain] Everything in this section is unit-tested in `:core` where it is pure; the Compose and Android wiring is compiled by CI only, and none of it has been tried on a phone by this session.
 

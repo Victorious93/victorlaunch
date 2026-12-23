@@ -54,6 +54,20 @@ class HomeActivity : FragmentActivity() {
                 settings.register(listener)
                 onDispose { settings.unregister(listener) }
             }
+            // Dark theme on a schedule: look twice a minute and redraw (and tell the fleet) when the window starts or ends.
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                var shown = FleetThemeResolver.current(this@HomeActivity, settings).mode
+                while (true) {
+                    kotlinx.coroutines.delay(30_000)
+                    if (settings.themeSchedule().kind == com.victorious.launch.core.theme.ThemeSchedule.Kind.OFF) continue
+                    val now = FleetThemeResolver.current(this@HomeActivity, settings).mode
+                    if (now != shown) {
+                        shown = now
+                        themeTick++
+                        com.victorious.launch.theme.FleetThemePublisher.publish(this@HomeActivity, settings)
+                    }
+                }
+            }
             val snapshot = remember(themeTick) { FleetThemeResolver.current(this, settings) }
             VictorLaunchTheme(snapshot) {
                 HomeScreen(

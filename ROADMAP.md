@@ -81,5 +81,6 @@ No new permissions in any of these. One PR each.
 | N8 | Add an app to an existing folder from the drawer; New folder no longer pulls in an unrelated home app | Nova, Lawnchair | PR merged and tried on a phone. |
 | N9 | Move and remove dock apps from the dock (only the oldest fell off when full) | Nova, Pixel Launcher, Lawnchair | PR merged and tried on a phone. |
 | N10 | Move a home icon into a folder from its menu | Nova, Pixel Launcher | PR merged and tried on a phone. |
+| N11 | Search ignores accents and treats capitals inside a name as word starts ("yt" finds YouTube) | Kvaesitso, Niagara | PR merged and tried on a phone. |
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.

@@ -21,6 +21,8 @@ enum class HomeGesture(val label: String) {
     HEADSET_DOUBLE_PRESS("Headset button: double press"),
     HEADSET_TRIPLE_PRESS("Headset button: triple press"),
     HEADSET_LONG_PRESS("Headset button: long press"),
+    /** Home pressed while already on the main home page (see [HomeButton]). */
+    HOME_BUTTON("Home button, again on home"),
 }
 
 enum class GestureAction(val label: String) {
@@ -52,6 +54,7 @@ object GestureMap {
             HomeGesture.PINCH_OUT,
             HomeGesture.TWO_FINGER_SWIPE_UP,
             HomeGesture.TWO_FINGER_SWIPE_DOWN,
+            HomeGesture.HOME_BUTTON,
         )
 
     /** Actions offered in the settings picker. */
@@ -120,6 +123,7 @@ object GestureMap {
             HomeGesture.HEADSET_DOUBLE_PRESS to GestureAction.NOOP,
             HomeGesture.HEADSET_TRIPLE_PRESS to GestureAction.NOOP,
             HomeGesture.HEADSET_LONG_PRESS to GestureAction.NOOP,
+            HomeGesture.HOME_BUTTON to GestureAction.NOOP,
         )
 
     fun action(gesture: HomeGesture, overrides: Map<HomeGesture, GestureAction> = emptyMap()): GestureAction =

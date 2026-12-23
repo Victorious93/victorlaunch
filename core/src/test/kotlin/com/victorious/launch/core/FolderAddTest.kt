@@ -40,4 +40,14 @@ class FolderAddTest {
         val out = WorkspacePages.addToFolder(home, "f1", "a.docs")
         assertEquals(listOf("a.mail", "a.docs"), out.single().children)
     }
+
+    @Test
+    fun appsMoveInsideAFolderSkippingOnesTheSheetHides() {
+        val home = listOf(folder("f1", "Work", "a.mail", "a.hidden", "a.docs", "a.chat"))
+        val shown = setOf("a.mail", "a.docs", "a.chat")
+        val out = WorkspacePages.moveInFolder(home, "f1", "a.mail", 1, shown)
+        assertEquals(listOf("a.docs", "a.hidden", "a.mail", "a.chat"), out.single().children)
+        // Already first: nothing changes.
+        assertEquals(home, WorkspacePages.moveInFolder(home, "f1", "a.mail", -1, shown))
+    }
 }

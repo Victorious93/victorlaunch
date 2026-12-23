@@ -382,6 +382,7 @@ fun HomeScreen(
                             }
                         },
                         onLaunch = { app -> gatedLaunch(settings, biometric, app, catalog) },
+                        unlock = { title, onOk -> biometric.prompt(title = title, onOk = onOk) },
                         onPinWorkspace = { app ->
                             if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
                             pinToWorkspace(settings, app)

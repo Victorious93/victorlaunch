@@ -33,6 +33,7 @@ enum class GestureAction(val label: String) {
     OPEN_FLEET_TRAY("Open fleet tray"),
     LAUNCH_APP("Launch app"),
     LOCK_SCREEN("Lock screen (accessibility, opt-in)"),
+    OPEN_RECENTS("Recent apps (accessibility, opt-in)"),
     NEXT_PAGE("Next page"),
     PREV_PAGE("Previous page"),
 }
@@ -67,6 +68,7 @@ object GestureMap {
             GestureAction.OPEN_FLEET_TRAY,
             GestureAction.LAUNCH_APP,
             GestureAction.LOCK_SCREEN,
+            GestureAction.OPEN_RECENTS,
         )
 
     /** Headset events, shown in their own section of the gesture settings. */
@@ -89,6 +91,7 @@ object GestureMap {
             GestureAction.LAUNCH_APP,
             GestureAction.EXPAND_NOTIFICATIONS,
             GestureAction.LOCK_SCREEN,
+            GestureAction.OPEN_RECENTS,
             GestureAction.OPEN_DRAWER,
             GestureAction.OPEN_SEARCH,
         )
@@ -103,7 +106,7 @@ object GestureMap {
      */
     fun needsHomeInFront(action: GestureAction): Boolean =
         when (action) {
-            GestureAction.NOOP, GestureAction.EXPAND_NOTIFICATIONS, GestureAction.LOCK_SCREEN -> false
+            GestureAction.NOOP, GestureAction.EXPAND_NOTIFICATIONS, GestureAction.LOCK_SCREEN, GestureAction.OPEN_RECENTS -> false
             else -> true
         }
 

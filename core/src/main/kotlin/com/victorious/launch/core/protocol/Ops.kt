@@ -35,6 +35,7 @@ object Ops {
     const val APP_LAUNCH = "app.launch"
     const val PANEL_OPEN = "panel.open"
     const val NETWORK_STATUS = "network.status"
+    const val FLEET_ACTIONS_LIST = "fleet.actions.list"
 
     val ALL: List<OpDescriptor> =
         listOf(
@@ -42,6 +43,7 @@ object Ops {
             OpDescriptor(NODE_STATUS_GET, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
             OpDescriptor(NETWORK_STATUS, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
             OpDescriptor(FLEET_LIST, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
+            OpDescriptor(FLEET_ACTIONS_LIST, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
             OpDescriptor(LAYOUT_GET, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
             OpDescriptor(INSTALLED_LIST, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
             OpDescriptor(RUNNING_LIST, OpKind.READ, remoteAllowed = true, requiresConfirm = false),

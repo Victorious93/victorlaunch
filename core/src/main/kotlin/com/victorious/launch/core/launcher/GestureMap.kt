@@ -44,6 +44,7 @@ enum class GestureAction(val label: String) {
     JUMP_TO_PAGE("Jump to a page"),
     /** Opens one shortcut an app publishes; the target is `package/shortcutId` (see [GestureMap.shortcutOf]). */
     APP_SHORTCUT("Open an app shortcut"),
+    PAGE_OVERVIEW("Page overview"),
     NEXT_PAGE("Next page"),
     PREV_PAGE("Previous page"),
 }
@@ -90,6 +91,7 @@ object GestureMap {
             GestureAction.TOGGLE_DOCK,
             GestureAction.JUMP_TO_PAGE,
             GestureAction.APP_SHORTCUT,
+            GestureAction.PAGE_OVERVIEW,
         )
 
     /** Highest pager page a jump may name: the Fleet dashboard (0) plus up to 20 home pages. */

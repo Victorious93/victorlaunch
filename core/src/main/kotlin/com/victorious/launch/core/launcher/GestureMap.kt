@@ -34,6 +34,8 @@ enum class GestureAction(val label: String) {
     LAUNCH_APP("Launch app"),
     LOCK_SCREEN("Lock screen (accessibility, opt-in)"),
     OPEN_RECENTS("Recent apps (accessibility, opt-in)"),
+    OPEN_TERMINAL("Open VictorSuite terminal"),
+    OPEN_TOOLBOX("Open DroidCommand toolbox"),
     NEXT_PAGE("Next page"),
     PREV_PAGE("Previous page"),
 }
@@ -69,6 +71,8 @@ object GestureMap {
             GestureAction.LAUNCH_APP,
             GestureAction.LOCK_SCREEN,
             GestureAction.OPEN_RECENTS,
+            GestureAction.OPEN_TERMINAL,
+            GestureAction.OPEN_TOOLBOX,
         )
 
     /** Headset events, shown in their own section of the gesture settings. */

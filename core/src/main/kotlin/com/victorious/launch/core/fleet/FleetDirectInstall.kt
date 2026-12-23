@@ -30,7 +30,6 @@ object FleetInstallPins {
             "com.victorious.taskbar" to setOf("4F:58:A5:C5:75:93:5E:10:3B:1F:73:C0:7A:D2:E0:0A:FF:64:57:76:27:71:1B:77:96:79:37:D5:FC:3B:C2:92"),
             "com.victorious.pyraclaw" to setOf("63:3A:96:07:E2:C6:5E:C7:58:DE:34:CC:B3:81:E4:21:C4:23:A5:18:65:07:F5:B8:8A:DD:97:61:50:15:9A:8C"),
             "com.victorious.gps" to setOf("38:AE:B4:F2:B9:A6:40:C5:46:FB:5D:DC:45:EA:79:BE:8E:89:BC:2C:76:9D:3C:87:B6:4B:F9:7A:27:B0:38:49"),
-            "com.victorious.match" to setOf("65:61:ED:E9:D3:15:42:CD:05:7E:D2:1C:9B:FB:93:60:58:4E:3D:9A:B4:27:6B:9F:F7:29:D3:30:D3:82:D7:CF"),
         )
 
     fun isTrusted(applicationId: String, certSha256: String?, extraPins: List<String> = emptyList()): Boolean {

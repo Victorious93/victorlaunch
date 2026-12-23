@@ -21,6 +21,18 @@ object ConfigBackupDiff {
                     ),
                 )
             }
+        val icons =
+            if (live.iconOverrides == null && wouldApply.iconOverrides == null) {
+                emptyList()
+            } else {
+                listOf(mapChange("App icon and name edits", live.iconOverrides.orEmpty(), wouldApply.iconOverrides.orEmpty()))
+            }
+        val swipes =
+            if (live.iconSwipes == null && wouldApply.iconSwipes == null) {
+                emptyList()
+            } else {
+                listOf(mapChange("Icon swipe actions", live.iconSwipes.orEmpty(), wouldApply.iconSwipes.orEmpty()))
+            }
         return listOf(
             listChange("Dock", live.dock, wouldApply.dock),
             itemsChange("Workspace", live.workspace.map { it.itemId() }, wouldApply.workspace.map { it.itemId() }),
@@ -34,7 +46,20 @@ object ConfigBackupDiff {
                 "off (never enabled by backup)",
                 "off (never enabled by backup)",
             ).copy(changed = false, summary = "stays off (backup cannot enable remote.command)"),
-        ) + tabs
+        ) + tabs + icons + swipes
+    }
+
+    /** Apps added, removed or changed between two per-app maps. */
+    private fun <V> mapChange(field: String, before: Map<String, V>, after: Map<String, V>): BackupDiffLine {
+        if (before == after) return BackupDiffLine(field, "unchanged (${before.size})", false)
+        val added = after.keys.filterNot { it in before }
+        val removed = before.keys.filterNot { it in after }
+        val changed = after.keys.filter { it in before && before[it] != after[it] }
+        val bits = mutableListOf("${before.size} → ${after.size}")
+        if (added.isNotEmpty()) bits += "added ${added.joinToString(", ")}"
+        if (changed.isNotEmpty()) bits += "changed ${changed.joinToString(", ")}"
+        if (removed.isNotEmpty()) bits += "removed ${removed.joinToString(", ")}"
+        return BackupDiffLine(field, bits.joinToString("; "), true)
     }
 
     fun render(lines: List<BackupDiffLine>, notes: List<String> = emptyList()): String {

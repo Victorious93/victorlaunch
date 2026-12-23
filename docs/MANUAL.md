@@ -261,8 +261,7 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   **Pick from …** under an installed ADW / GO / Nova icon pack, search the pack's icons (the box
   starts with the app's name) and tap one. The change shows everywhere the app appears: home, dock,
   drawer and folders. A picked icon is shown as drawn, without the theme's tint. **Reset** puts the
-  app's own icon and name back. Edits are kept in launcher prefs and are not in `config.export`
-  yet. [Certain] storage, validation and icon search are unit-tested. [Guessing] Not tested on a
+  app's own icon and name back. Edits are kept in launcher prefs and are part of a backup export. [Certain] storage, validation and icon search are unit-tested. [Guessing] Not tested on a
   phone yet.
 - **Swipe-up actions on icons** (Nova style). Long-press an app on the home workspace or in the
   dock → **Swipe-up action…** and pick what a swipe up on that icon does: open the drawer, expand notifications, open
@@ -676,8 +675,8 @@ building is unit-tested. [Guessing] Not tried on a phone yet.
 
 ### Backup
 
-1. **Export to file…** writes launcher preferences (dock, workspace, hidden/locked apps, grid, Island-tab lock, your own drawer tabs) through the system file picker (SAF). **Share export…** still offers the share sheet. `externalControlEnabled` is always written `false`. The GitHub token, any VirusTotal API key, and other secrets are never included.
-2. **Import** opens a file, **dry-runs**, and shows a **preview diff** of what would change. You must confirm. Applying still forces external control **off** and cannot turn on remote.command, the controller kill switch, Mods, or Network Monitor. A damaged or hand-edited file does not reach the home screen as-is: home items outside pages 0 to 31, cells 0 to 11 or sizes 1 to 6 are left out, entries that are not app names are skipped, the dock keeps its first 10 apps, grid columns are held to 3 to 6, and drawer tabs are kept to 20 with titles up to 30 characters. A file without drawer tabs leaves yours as they are. The preview lists everything that was left out.
+1. **Export to file…** writes launcher preferences (dock, workspace, hidden/locked apps, grid, Island-tab lock, your own drawer tabs, per-app icon and name edits, icon swipe actions) through the system file picker (SAF). **Share export…** still offers the share sheet. `externalControlEnabled` is always written `false`. The GitHub token, any VirusTotal API key, and other secrets are never included.
+2. **Import** opens a file, **dry-runs**, and shows a **preview diff** of what would change. You must confirm. Applying still forces external control **off** and cannot turn on remote.command, the controller kill switch, Mods, or Network Monitor. A damaged or hand-edited file does not reach the home screen as-is: home items outside pages 0 to 31, cells 0 to 11 or sizes 1 to 6 are left out, entries that are not app names are skipped, the dock keeps its first 10 apps, grid columns are held to 3 to 6, and drawer tabs are kept to 20 with titles up to 30 characters. A file without drawer tabs, icon edits or swipe actions leaves yours as they are; with **merge**, your own icon edits and swipe actions win over the file's. The preview lists everything that was left out.
 3. **Fleet bundle** (macros, other apps, wrapping key) is the controller’s job. VictorLaunch may *ask* DroidCommand AI to export or import that bundle. It never stores the wrapping key.
 
 Fields with forbidden names (`password`, `token`, `secret`, Twilio fields, …) and values shaped like a GitHub token or a private key refuse the file instead of stripping them. App names and titles you typed don't count, so 1Password in your dock or a folder called "Secret" back up fine.

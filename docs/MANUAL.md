@@ -969,6 +969,7 @@ Wallpaper is shown with `windowShowWallpaper`. VictorLaunch does not need `SET_W
 - **Own settings:** `config.export` / `config.import` with `remoteAllowed: false`. Import `requiresConfirm: true` and supports `dryRun`.
 - **Actions (pinned debug controller):** `app.launch`, `layout.set`, `panel.open` run with **no confirmation** while Settings → **Allow controller full control** is on (default ON). Victorious chose this; it **deviates** from the fleet rule that destructive ops stay gated. Turn the kill switch **off** to revoke it. Package+cert, replay/nonce/ttl, and an audit log still apply.
 - **Actions (every other peer):** those ops run only if **Allow other peers** is on (default **off**). `layout.set` still needs on-device confirmation. Backup import cannot turn this on.
+- **Opening a fleet action:** `fleet.action.open` opens one action from `fleet.actions.list` (the same items as the fleet apps' long-press menus) only after you tap **Allow** on the phone, whoever asks, DroidCommand included. Mesh and router VPN switches are never opened this way. [Certain] bridge tests cover allow, deny, locked apps, VPN switches and dry runs. [Guessing] Not tried with DroidCommand on a phone yet.
 - **Status consumer:** `node.status.get` to **controller** every 15s.
 - **Status producer:** this process’s `node_health` plus `network` when the monitor is enabled. No scraping of other packages. `network.status` is the richer on-device radio JSON.
 

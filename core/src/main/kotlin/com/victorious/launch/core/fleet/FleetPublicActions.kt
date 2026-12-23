@@ -70,6 +70,12 @@ object FleetVpnToggles {
     val MANGO_ACTIONS: List<String> = listOf(MANGO_ON_ACTION, MANGO_OFF_ACTION, MANGO_TOGGLE_ACTION)
     val ALL_ACTIONS: List<String> = MESH_ACTIONS + MANGO_ACTIONS
 
+    /** Mesh and router VPN switches. Listed over the bridge, but never opened by it. */
+    fun isToggle(a: FleetPublicAction): Boolean =
+        a.action in ALL_ACTIONS ||
+            a.shortcutId in setOf(MESH_CONNECT_SHORTCUT, MESH_DISCONNECT_SHORTCUT, MANGO_ON_SHORTCUT, MANGO_OFF_SHORTCUT) ||
+            a.packageName in setOf(MESH_PACKAGE, MANGO_PACKAGE) && a.kind != FleetActionKind.OPEN && a.kind != FleetActionKind.INFO
+
     fun packageForTrayDomain(domain: String): String? =
         when (domain) {
             "mesh" -> MESH_PACKAGE

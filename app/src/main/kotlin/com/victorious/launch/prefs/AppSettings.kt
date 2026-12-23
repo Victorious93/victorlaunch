@@ -388,6 +388,19 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_NOTIF_BADGES, enabled).apply()
     }
 
+    /** First-run setup guide state (see core `SetupGuide`). Null until the guide has been decided once. */
+    fun setupStateRaw(): String? = prefs.getString(KEY_SETUP_STATE, null)
+
+    fun setSetupState(state: String) {
+        prefs.edit().putString(KEY_SETUP_STATE, state).apply()
+    }
+
+    fun setupSkippedRaw(): String? = prefs.getString(KEY_SETUP_SKIPPED, null)
+
+    fun setSetupSkippedRaw(raw: String) {
+        prefs.edit().putString(KEY_SETUP_SKIPPED, raw).apply()
+    }
+
     /** Calculator and unit converter rows in drawer search. On by default; fully offline. */
     fun isSearchCalculatorEnabled(): Boolean = prefs.getBoolean(KEY_SEARCH_CALC, true)
 
@@ -610,6 +623,8 @@ class AppSettings(context: Context) {
         private const val KEY_SEARCH_CONTACTS = "search_contacts_enabled"
         private const val KEY_AUTO_ADD_NEW_APPS = "auto_add_new_apps"
         private const val KEY_AUTO_ADD_WATERMARK = "auto_add_new_apps_watermark_ms"
+        private const val KEY_SETUP_STATE = "setup_guide_state"
+        private const val KEY_SETUP_SKIPPED = "setup_guide_skipped"
         private const val KEY_THEME_SCHEDULE = "fleet_theme_schedule"
         val THEME_KEYS: Set<String> = setOf(KEY_THEME_MODE, KEY_ICON_STYLE, KEY_ICON_PACK, KEY_THEME_UPDATED, KEY_THEME_SCHEDULE)
     }

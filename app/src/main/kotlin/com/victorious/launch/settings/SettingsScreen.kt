@@ -212,6 +212,7 @@ fun SettingsScreen(
                 settings.setThemeMode(FleetThemeMode.MATERIAL_YOU)
                 note = "Theme: Material You (falls back to neon below Android 12)"
             }
+            ThemeScheduleRows(settings) { note = it }
             Text("App icons: ${settings.iconStyle().name}", color = Cyan, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             ThemeChoice("System icons", settings.iconStyle() == FleetIconStyle.SYSTEM) {
                 settings.setIconStyle(FleetIconStyle.SYSTEM)
@@ -977,6 +978,48 @@ fun SettingsScreen(
 private fun Section(title: String, content: @Composable () -> Unit) {
     Text(title, color = Magenta, fontSize = 16.sp, modifier = Modifier.padding(top = 20.dp, bottom = 6.dp))
     content()
+}
+
+@Composable
+private fun ThemeScheduleRows(settings: AppSettings, onNote: (String) -> Unit) {
+    var sched by remember { mutableStateOf(settings.themeSchedule()) }
+    fun save(next: com.victorious.launch.core.theme.ThemeSchedule) {
+        sched = next.clamped()
+        settings.setThemeSchedule(sched)
+    }
+    Text("Dark theme on a schedule: ${sched.kind.label}", color = Cyan, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+    com.victorious.launch.core.theme.ThemeSchedule.Kind.entries.forEach { k ->
+        ThemeChoice(k.label, sched.kind == k) {
+            save(sched.copy(kind = k))
+            onNote("Dark theme schedule: ${k.label.lowercase()}")
+        }
+    }
+    if (sched.kind == com.victorious.launch.core.theme.ThemeSchedule.Kind.TIMES) {
+        fun hh(min: Int) = com.victorious.launch.core.theme.ThemeSchedule.hhmm(min)
+        Row {
+            Text("Starts ${hh(sched.startMin)}", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+            TextButton(onClick = { save(sched.copy(startMin = sched.startMin - 30)) }) { Text("−30 min", color = Cyan) }
+            TextButton(onClick = { save(sched.copy(startMin = sched.startMin + 30)) }) { Text("+30 min", color = Cyan) }
+        }
+        Row {
+            Text("Ends ${hh(sched.endMin)}", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+            TextButton(onClick = { save(sched.copy(endMin = sched.endMin - 30)) }) { Text("−30 min", color = Cyan) }
+            TextButton(onClick = { save(sched.copy(endMin = sched.endMin + 30)) }) { Text("+30 min", color = Cyan) }
+        }
+    }
+    if (sched.kind != com.victorious.launch.core.theme.ThemeSchedule.Kind.OFF) {
+        Text("Night theme", color = Muted, fontSize = 13.sp)
+        com.victorious.launch.core.theme.ThemeSchedule.NIGHT_MODES.forEach { m ->
+            ThemeChoice(m.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }, sched.nightMode == m) {
+                save(sched.copy(nightMode = m))
+            }
+        }
+        Text(
+            "Outside the night window, the theme picked above stays. Times only; your location is never used.",
+            color = Muted,
+            fontSize = 12.sp,
+        )
+    }
 }
 
 @Composable

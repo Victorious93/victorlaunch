@@ -167,9 +167,34 @@ Mods is a **gated** screen for four GPLv3 tools. VictorLaunch does **not** vendo
 1. Home → **Mods** (puzzle icon) or Settings → **Mods**.
 2. Enable **Mods**, read the warning, confirm.
 3. Enable the tool you want, confirm its risks.
-4. Install the stock app if it is missing, then use **Open stock …**.
+4. Install the stock app if it is missing (**Download**, below), then use **Open**.
 
-Nothing on this screen was tested on a device.
+Each tool is one card: its switch, an **Installed** pill, **Download**, **Open**, and three folding
+parts: **Compatibility** (LSPosed and LSPatch), **More actions** (the tool's own steps) and **How
+it works and risks**.
+
+**Download.** Reads the latest GitHub release of the source shown under the button and fetches
+it only when you tap. Tap **From: … · tap to switch** to change source. LSPosed and LSPatch offer
+the maintained fork (JingMatrix) and the original repos, which are archived. The file must come
+from that repo's own release, and when GitHub publishes a SHA-256 digest the file must match it
+or it is deleted.
+- LSPatch, Geto and MMRL are apps: Android's installer asks you to confirm.
+- LSPosed is a root module zip, not an app. It is saved to **Download/VictorLaunch**; open your
+  root manager (Magisk, KernelSU or APatch), go to Modules → **Install from storage**, then
+  reboot. **Install with root** runs the same install through Shizuku or root after a confirm
+  (needs the MMRL switch on).
+
+**Compatibility.** VictorLaunch reads installed apps' manifests on the phone (nothing is sent):
+- LSPosed lists every Xposed module, the apps it hooks, and a pill: **Both** (works with LSPosed
+  and LSPatch), **Root** (hooks system apps or the framework, so LSPosed only) or **Too new**
+  (needs an Xposed API newer than 93).
+- LSPatch lists the modules that work without root, and your apps sorted into **Can be patched**,
+  **Already patched**, **May refuse to run when patched** (banking, payment and wallet apps that
+  check Play Integrity) and **System app: use LSPosed**.
+
+[Certain] release picking, digest checks and the compatibility rules are unit-tested
+(`ModsDownloadsTest`). [Guessing] Nothing on this screen was tested on a device; the forks' asset
+names are matched by pattern (manager APK, Zygisk release zip).
 
 #### LSPosed (GPLv3, github.com/LSPosed/LSPosed)
 

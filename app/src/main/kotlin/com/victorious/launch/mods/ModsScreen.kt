@@ -1,6 +1,36 @@
 package com.victorious.launch.mods
 
 import android.app.Activity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import com.victorious.launch.theme.LocalFleetColors
+import com.victorious.launch.ui.GlassCard
+import com.victorious.launch.ui.IconBadge
+import com.victorious.launch.ui.PackageIcon
+import com.victorious.launch.ui.PillTone
+import com.victorious.launch.ui.ScreenHeader
+import com.victorious.launch.ui.StatusPill
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -51,6 +81,7 @@ fun ModsScreen(
     var pendingRootInstall by remember { mutableStateOf<RootModuleKind?>(null) }
     var pendingZipPath by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
+    val installedRootManagers = remember { ModsIntents.installedPackages(activity.packageManager, RootManagers.PACKAGES.keys) }
     val installed =
         remember {
             ModsIntents.installedPackages(
@@ -90,41 +121,87 @@ fun ModsScreen(
             pendingRootInstall = kind
         }
 
+    val colors = LocalFleetColors.current
+    val scope = rememberCoroutineScope()
+    var scan by remember { mutableStateOf<XposedScan?>(null) }
+    LaunchedEffect(Unit) {
+        scan = withContext(Dispatchers.IO) { runCatching { XposedScanner.scan(activity.packageManager, activity.packageName) }.getOrNull() }
+    }
+    var progress by remember { mutableStateOf<Map<ModsTool, String>>(emptyMap()) }
+    var savedZip by remember { mutableStateOf<java.io.File?>(null) }
+    fun startDownload(source: ModsSource) {
+        val tool = source.tool
+        scope.launch {
+            progress = progress + (tool to "Checking ${source.label}…")
+            val result =
+                withContext(Dispatchers.IO) {
+                    runCatching<Pair<java.io.File?, String>> {
+                        val release = ModsDownloader.latest(source)
+                        val asset = ModsDownloads.pickAsset(release, source) ?: return@runCatching (null to release.tag)
+                        withContext(Dispatchers.Main) {
+                            progress = progress + (tool to "Downloading ${asset.name} (${mb(asset.sizeBytes)})…")
+                        }
+                        val file =
+                            ModsDownloader.download(activity, source, asset) { done ->
+                                scope.launch { progress = progress + (tool to "Downloading ${asset.name}: ${mb(done)} of ${mb(asset.sizeBytes)}") }
+                            }
+                        file to release.tag
+                    }
+                }
+            result.fold(
+                onSuccess = { (file, tag) ->
+                    when {
+                        file == null -> {
+                            progress = progress + (tool to "Release $tag has no file VictorLaunch can use. Open the releases page instead.")
+                        }
+                        source.kind == ModsAssetKind.APK -> {
+                            note = runCatching { ModsDownloader.installApk(activity, file) }.getOrElse { it.message ?: "install failed" }
+                            progress = progress + (tool to "${tool.title} $tag downloaded and checked. Confirm the install in Android's prompt.")
+                        }
+                        else -> {
+                            val where = runCatching { ModsDownloader.saveModuleZip(activity, file) }.getOrElse { "app storage (${it.message})" }
+                            savedZip = file
+                            progress =
+                                progress +
+                                (tool to "${tool.title} $tag saved to $where. Open your root manager, then Modules → Install from storage, and reboot.")
+                        }
+                    }
+                },
+                onFailure = { e -> progress = progress + (tool to (e.message ?: "Download failed")) },
+            )
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Mods", color = Cyan, fontSize = 22.sp, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose) { Text("Close", color = Cyan) }
-        }
-        Text(
-            "Off by default. LSPosed, LSPatch, Geto and MMRL are GPLv3. This build talks to the stock apps; the full engines are not vendored. Enable the master switch, then each tool. Nothing here was tested on a device.",
-            color = Muted,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Text(
-            "Geto = JackEblan/Geto (com.android.geto), ${GetoIdentification.CONFIDENCE_PERCENT}% confidence. ${GetoIdentification.RATIONALE}",
-            color = Muted,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-            Text("Enable Mods", color = Cyan, modifier = Modifier.weight(1f))
-            Switch(
-                checked = master,
-                onCheckedChange = { on ->
-                    if (on) confirmMaster = true
-                    else {
-                        master = false
-                        settings.setModsMasterEnabled(false)
-                    }
-                },
-            )
+        ScreenHeader(title = "Mods", subtitle = "LSPosed, LSPatch, Geto and MMRL", onBack = onClose)
+        GlassCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Mods tools", color = colors.onBackground, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Off until you turn it on. These tools change other apps, so each one also has its own switch.",
+                        color = colors.muted,
+                        fontSize = 13.sp,
+                    )
+                }
+                Switch(
+                    checked = master,
+                    onCheckedChange = { on ->
+                        if (on) confirmMaster = true
+                        else {
+                            master = false
+                            settings.setModsMasterEnabled(false)
+                        }
+                    },
+                )
+            }
         }
         ModsCatalog.ALL.forEach { spec ->
             ToolCard(
@@ -134,6 +211,21 @@ fun ModsScreen(
                 installed = ModsCatalog.detectInstalled(spec.tool, installed),
                 catalog = catalog,
                 activity = activity,
+                scan = scan,
+                progress = progress[spec.tool],
+                rootZipReady = spec.tool == ModsTool.LSPOSED && savedZip != null,
+                onDownload = { startDownload(it) },
+                onRootInstall = {
+                    val zip = savedZip ?: return@ToolCard
+                    val staged = runCatching { ModsDownloader.stageForRoot(activity, zip) }.getOrNull()
+                    if (staged == null) {
+                        note = "Could not copy the zip into app storage"
+                    } else {
+                        pendingZipPath = staged
+                        pendingRootInstall = RootManagers.installedKind(installedRootManagers) ?: RootModuleKind.MAGISK
+                    }
+                },
+                rootManagerLaunch = RootManagers.launchIntent(activity, installedRootManagers),
                 onToggle = { on ->
                     if (on) pendingTool = spec.tool
                     else {
@@ -153,7 +245,7 @@ fun ModsScreen(
         }
         val current = note
         if (current != null) {
-            Text(current, color = Magenta, modifier = Modifier.padding(top = 12.dp))
+            GlassCard(accent = colors.secondary) { Text(current, color = colors.secondary) }
         }
         if (confirmMaster) {
             AlertDialog(
@@ -239,39 +331,102 @@ private fun ToolCard(
     installed: Boolean,
     catalog: AppCatalog,
     activity: Activity,
+    scan: XposedScan?,
+    progress: String?,
+    rootZipReady: Boolean,
+    onDownload: (ModsSource) -> Unit,
+    onRootInstall: () -> Unit,
+    rootManagerLaunch: Intent?,
     onToggle: (Boolean) -> Unit,
     onNote: (String) -> Unit,
     onPickPatchedApk: () -> Unit,
     onPickRootZip: (RootModuleKind) -> Unit,
 ) {
+    val colors = LocalFleetColors.current
     val gated = ModsGate.canUse(master, enabled)
-    Text(spec.tool.title, color = Magenta, fontSize = 16.sp, modifier = Modifier.padding(top = 20.dp))
-    Text("${spec.tool.license} · ${spec.tool.upstream}", color = Muted, fontSize = 11.sp)
-    Text("Embed: ${spec.embedStatus}", color = Muted, fontSize = 12.sp)
-    Text("Stock app ${if (installed) "installed" else "not installed"}", color = Cyan, fontSize = 12.sp)
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
-        Text("Enable ${spec.tool.title}", color = Cyan, modifier = Modifier.weight(1f))
-        Switch(checked = enabled, enabled = master, onCheckedChange = onToggle)
+    val sources = remember(spec.tool) { ModsDownloads.sources(spec.tool) }
+    var sourceIndex by remember(spec.tool) { mutableStateOf(0) }
+    val source = sources[sourceIndex.coerceIn(0, sources.lastIndex)]
+    var showCompat by remember(spec.tool) { mutableStateOf(false) }
+    var showActions by remember(spec.tool) { mutableStateOf(false) }
+    var showAbout by remember(spec.tool) { mutableStateOf(false) }
+    GlassCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconBadge(toolIcon(spec.tool), if (installed) colors.primary else colors.muted)
+            Column(Modifier.weight(1f)) {
+                Text(spec.tool.title, color = colors.onBackground, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(toolTagline(spec.tool), color = colors.muted, fontSize = 13.sp)
+            }
+            Switch(checked = enabled, enabled = master, onCheckedChange = onToggle)
+        }
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            StatusPill(if (installed) "Installed" else "Not installed", if (installed) PillTone.GOOD else PillTone.NEUTRAL)
+            if (spec.tool == ModsTool.LSPOSED || spec.tool == ModsTool.LSPATCH) {
+                val count = scan?.modules?.size
+                StatusPill(if (count == null) "Checking modules" else "$count module" + (if (count == 1) "" else "s"), PillTone.INFO)
+            }
+        }
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { onDownload(source) }) {
+                Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(if (source.kind == ModsAssetKind.APK) "  Download" else "  Download zip")
+            }
+            if (installed) {
+                OutlinedButton(
+                    onClick = {
+                        val launch = ModsIntents.firstInstalledLauncher(activity, spec.tool)
+                        if (launch != null) activity.startActivity(launch) else onNote("${spec.tool.title} has no screen to open")
+                    },
+                ) { Text("Open") }
+            }
+        }
+        if (sources.size > 1) {
+            TextButton(onClick = { sourceIndex = (sourceIndex + 1) % sources.size }) {
+                Text("From: ${source.label} · tap to switch", color = colors.muted, fontSize = 12.sp)
+            }
+        }
+        if (progress != null) {
+            Text(progress, color = colors.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            if (progress.contains("releases page")) {
+                TextButton(onClick = { openUrl(activity, source.releasesPage) }) { Text("Open the releases page", color = colors.primary) }
+            }
+        }
+        if (spec.tool == ModsTool.LSPOSED && rootZipReady) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                if (rootManagerLaunch != null) {
+                    OutlinedButton(onClick = { activity.startActivity(rootManagerLaunch) }) { Text("Open root manager") }
+                }
+                OutlinedButton(onClick = onRootInstall) { Text("Install with root") }
+            }
+        }
+        if (spec.tool == ModsTool.LSPOSED || spec.tool == ModsTool.LSPATCH) {
+            Expander("Compatibility", showCompat) { showCompat = !showCompat }
+            if (showCompat) CompatibilityList(spec.tool, scan)
+        }
+        Expander("More actions", showActions) { showActions = !showActions }
+        if (showActions) {
+            ToolActions(spec, gated, catalog, activity, onNote, onPickPatchedApk, onPickRootZip)
+        }
+        Expander("How it works and risks", showAbout) { showAbout = !showAbout }
+        if (showAbout) {
+            Text("With root: ${spec.rootPath}", color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("Without root: ${spec.nonRootPath}", color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("Risks: ${spec.risks}", color = colors.stale, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            Text("${spec.tool.license} · ${spec.tool.upstream}", color = colors.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+        }
     }
-    Text("Root: ${spec.rootPath}", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-    Text("Non-root: ${spec.nonRootPath}", color = Muted, fontSize = 12.sp)
-    Text("Risks: ${spec.risks}", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-    OutlinedButton(
-        onClick = {
-            if (!gated) {
-                onNote("Enable Mods and ${spec.tool.title} first")
-                return@OutlinedButton
-            }
-            val launch = ModsIntents.firstInstalledLauncher(activity, spec.tool)
-            if (launch != null) {
-                activity.startActivity(launch)
-                onNote("Opened ${spec.tool.title}")
-            } else {
-                onNote("${spec.tool.title} is not installed. Install the stock GPLv3 app, then return.")
-            }
-        },
-        modifier = Modifier.padding(top = 8.dp),
-    ) { Text("Open stock ${spec.tool.title}") }
+}
+
+@Composable
+private fun ToolActions(
+    spec: ModsToolSpec,
+    gated: Boolean,
+    catalog: AppCatalog,
+    activity: Activity,
+    onNote: (String) -> Unit,
+    onPickPatchedApk: () -> Unit,
+    onPickRootZip: (RootModuleKind) -> Unit,
+) {
     when (spec.tool) {
         ModsTool.LSPOSED -> {
             OutlinedButton(
@@ -363,7 +518,7 @@ private fun ToolCard(
                 Text("· $repo", color = Muted, fontSize = 12.sp)
             }
             Text(
-                "Read-only names only — this screen does not use INTERNET and does not fetch zips.",
+                "Names only: VictorLaunch does not fetch module zips from these repos. Use MMRL for that.",
                 color = Muted,
                 fontSize = 11.sp,
             )
@@ -395,4 +550,141 @@ private fun copyZipForRootInstall(activity: Activity, uri: Uri): String? {
     } catch (_: Exception) {
         null
     }
+}
+
+@Composable
+private fun Expander(label: String, open: Boolean, onToggle: () -> Unit) {
+    val colors = LocalFleetColors.current
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).clickable(onClick = onToggle).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = colors.primary, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Icon(
+            if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+            contentDescription = if (open) "Hide $label" else "Show $label",
+            tint = colors.primary,
+        )
+    }
+}
+
+/** Which modules and apps work with LSPosed or LSPatch on this phone. */
+@Composable
+private fun CompatibilityList(tool: ModsTool, scan: XposedScan?) {
+    val colors = LocalFleetColors.current
+    if (scan == null) {
+        Text("Checking installed apps…", color = colors.muted, fontSize = 13.sp)
+        return
+    }
+    val fits = scan.modules.associateWith { XposedCompat.moduleFit(it, scan.systemPackages) }
+    val shown = if (tool == ModsTool.LSPATCH) fits.filterValues { it == ModuleFit.BOTH }.keys.toList() else scan.modules
+    Text(
+        if (tool == ModsTool.LSPATCH) "Modules that work without root" else "Modules on this phone",
+        color = colors.onBackground,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.Medium,
+    )
+    if (shown.isEmpty()) {
+        Text(
+            if (scan.modules.isEmpty()) "No Xposed modules are installed. Modules are apps: install one, then come back."
+            else "None of your modules work without root; they hook system apps.",
+            color = colors.muted,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
+    shown.forEach { module ->
+        val fit = fits.getValue(module)
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PackageIcon(module.packageName, module.label, size = 32.dp)
+            Column(Modifier.weight(1f)) {
+                Text(module.label, color = colors.onBackground, fontSize = 14.sp)
+                val targets = XposedCompat.installedScope(module, scan.installed)
+                val line =
+                    when {
+                        targets.isEmpty() -> fit.label
+                        targets.size <= 3 -> fit.label + " · " + targets.joinToString(", ")
+                        else -> fit.label + " · " + targets.take(3).joinToString(", ") + " +" + (targets.size - 3)
+                    }
+                Text(line, color = colors.muted, fontSize = 12.sp, maxLines = 2)
+            }
+            StatusPill(
+                when (fit) {
+                    ModuleFit.BOTH -> "Both"
+                    ModuleFit.LSPOSED_ONLY -> "Root"
+                    ModuleFit.NEEDS_NEWER -> "Too new"
+                },
+                when (fit) {
+                    ModuleFit.BOTH -> PillTone.GOOD
+                    ModuleFit.LSPOSED_ONLY -> PillTone.INFO
+                    ModuleFit.NEEDS_NEWER -> PillTone.WARN
+                },
+            )
+        }
+    }
+    if (tool == ModsTool.LSPATCH) {
+        val byFit = scan.apps.groupBy { XposedCompat.patchFit(it) }
+        var filter by remember { mutableStateOf(PatchFit.PATCHABLE) }
+        Text("Apps", color = colors.onBackground, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 10.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PatchFit.entries.forEach { fit ->
+                FilterChip(
+                    selected = filter == fit,
+                    onClick = { filter = fit },
+                    label = { Text("${fit.label} (${byFit[fit].orEmpty().size})", fontSize = 12.sp) },
+                )
+            }
+        }
+        val list = byFit[filter].orEmpty()
+        if (list.isEmpty()) Text("None.", color = colors.muted, fontSize = 13.sp)
+        list.take(40).forEach { app ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PackageIcon(app.packageName, app.label, size = 28.dp)
+                Text(app.label, color = colors.onBackground, fontSize = 14.sp, modifier = Modifier.weight(1f))
+            }
+        }
+        if (list.size > 40) Text("and ${list.size - 40} more", color = colors.muted, fontSize = 12.sp)
+    }
+}
+
+private fun toolIcon(tool: ModsTool): ImageVector =
+    when (tool) {
+        ModsTool.LSPOSED -> Icons.Outlined.Layers
+        ModsTool.LSPATCH -> Icons.Outlined.Build
+        ModsTool.GETO -> Icons.Outlined.Tune
+        ModsTool.MMRL -> Icons.Outlined.Inventory2
+    }
+
+private fun toolTagline(tool: ModsTool): String =
+    when (tool) {
+        ModsTool.LSPOSED -> "Xposed modules for the whole phone. Needs root with Zygisk."
+        ModsTool.LSPATCH -> "Xposed modules inside one app, no root. Re-signs that app."
+        ModsTool.GETO -> "Per-app system settings, such as hiding developer options."
+        ModsTool.MMRL -> "Browse and install Magisk, KernelSU and APatch modules."
+    }
+
+private fun mb(bytes: Long): String = if (bytes <= 0) "? MB" else "%.1f MB".format(bytes / 1_048_576.0)
+
+private fun openUrl(activity: Activity, url: String) {
+    try {
+        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: android.content.ActivityNotFoundException) {
+        // No browser; nothing to open.
+    }
+}
+
+/** Root managers that can install a module zip from storage. */
+private object RootManagers {
+    val PACKAGES: Map<String, RootModuleKind> =
+        linkedMapOf(
+            "com.topjohnwu.magisk" to RootModuleKind.MAGISK,
+            "me.weishu.kernelsu" to RootModuleKind.KERNELSU,
+            "me.bmax.apatch" to RootModuleKind.APATCH,
+            "com.dergoogler.mmrl" to RootModuleKind.MAGISK,
+        )
+
+    fun installedKind(installed: Set<String>): RootModuleKind? = PACKAGES.entries.firstOrNull { it.key in installed && it.key != "com.dergoogler.mmrl" }?.value
+
+    fun launchIntent(activity: Activity, installed: Set<String>): Intent? =
+        PACKAGES.keys.firstOrNull { it in installed }?.let { ModsIntents.launch(activity, it) }
 }

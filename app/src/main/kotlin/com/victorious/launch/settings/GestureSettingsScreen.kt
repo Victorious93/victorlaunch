@@ -45,12 +45,14 @@ fun GestureSettingsScreen(
     var bindings by remember { mutableStateOf(settings.gestureBindings()) }
     var editing by remember { mutableStateOf<HomeGesture?>(null) }
     var pickingApp by remember { mutableStateOf(false) }
+    var pickingPage by remember { mutableStateOf(false) }
 
     fun save(g: HomeGesture, b: GestureBinding) {
         settings.setGestureBinding(g, b)
         bindings = settings.gestureBindings()
         editing = null
         pickingApp = false
+        pickingPage = false
     }
 
     Column(
@@ -77,10 +79,10 @@ fun GestureSettingsScreen(
             val rowFor: @Composable (HomeGesture) -> Unit = { g ->
                 val b = GestureMap.resolve(g, bindings)
                 val label =
-                    if (b.action == GestureAction.LAUNCH_APP) {
-                        "Launch " + (apps.firstOrNull { it.packageName == b.packageName }?.label ?: b.packageName)
-                    } else {
-                        b.action.label
+                    when (b.action) {
+                        GestureAction.LAUNCH_APP -> "Launch " + (apps.firstOrNull { it.packageName == b.packageName }?.label ?: b.packageName)
+                        GestureAction.JUMP_TO_PAGE -> "Jump to " + pageName(GestureMap.pageOf(b) ?: 1)
+                        else -> b.action.label
                     }
                 TextButton(onClick = { editing = g }) {
                     Text("${g.label}: $label", color = colors.primary)
@@ -116,13 +118,30 @@ fun GestureSettingsScreen(
             TextButton(
                 onClick = { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
             ) { Text("Open Accessibility settings", color = colors.secondary) }
+        } else if (pickingPage) {
+            Text("Which page for ${gesture.label}?", color = colors.secondary, modifier = Modifier.padding(top = 12.dp))
+            TextButton(onClick = { pickingPage = false }) { Text("Back", color = colors.muted) }
+            (0..GestureMap.MAX_JUMP_PAGE).forEach { page ->
+                TextButton(onClick = { save(gesture, GestureBinding(GestureAction.JUMP_TO_PAGE, page.toString())) }) {
+                    Text(pageName(page), color = colors.primary)
+                }
+            }
+            Text(
+                "A page that doesn't exist yet goes to your last page.",
+                color = colors.muted,
+                fontSize = 12.sp,
+            )
         } else if (!pickingApp) {
             Text("${gesture.label} →", color = colors.secondary, modifier = Modifier.padding(top = 12.dp))
             val current = GestureMap.resolve(gesture, bindings).action
             GestureMap.actionsFor(gesture).forEach { a ->
                 TextButton(
                     onClick = {
-                        if (a == GestureAction.LAUNCH_APP) pickingApp = true else save(gesture, GestureBinding(a))
+                        when (a) {
+                            GestureAction.LAUNCH_APP -> pickingApp = true
+                            GestureAction.JUMP_TO_PAGE -> pickingPage = true
+                            else -> save(gesture, GestureBinding(a))
+                        }
                     },
                 ) {
                     Text(if (a == current) "● ${a.label}" else "○ ${a.label}", color = if (a == current) colors.primary else colors.muted)
@@ -140,3 +159,6 @@ fun GestureSettingsScreen(
         }
     }
 }
+
+/** Pager page 0 is the Fleet dashboard; home pages count from 1, as on the page dots. */
+private fun pageName(page: Int): String = if (page == 0) "Fleet dashboard" else "Home page $page"

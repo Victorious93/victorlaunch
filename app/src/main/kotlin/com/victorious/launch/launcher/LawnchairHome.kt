@@ -588,6 +588,14 @@ fun LawnchairWorkspace(
                         openFolder = next.firstOrNull { it.itemId() == folder.itemId() && it.kind == WorkspaceItem.KIND_FOLDER }
                     }
                 },
+                onMoveApp = { app, delta, shown ->
+                    if (!refuseIfLayoutLocked(settings, activity)) {
+                        val next = WorkspacePages.moveInFolder(items, folder.itemId(), app.packageName, delta, shown)
+                        settings.setWorkspace(next)
+                        editRev++
+                        openFolder = next.firstOrNull { it.itemId() == folder.itemId() && it.kind == WorkspaceItem.KIND_FOLDER }
+                    }
+                },
                 onClose = { openFolder = null },
             )
         }
@@ -1067,6 +1075,7 @@ private fun FolderSheet(
     iconStyle: FleetIconStyle = FleetIconStyle.SYSTEM,
     onLaunch: (LaunchableApp) -> Unit,
     onRemoveApp: (LaunchableApp) -> Unit = {},
+    onMoveApp: (LaunchableApp, Int, Set<String>) -> Unit = { _, _, _ -> },
     onClose: () -> Unit,
 ) {
     val colors = LocalFleetColors.current
@@ -1089,6 +1098,15 @@ private fun FolderSheet(
                         onClick = { onLaunch(app) },
                         onLong = { },
                         onRemove = { onRemoveApp(app) },
+                        extraMenu =
+                            run {
+                                val shown = children.map { it.packageName }.toSet()
+                                val i = children.indexOf(app)
+                                buildList {
+                                    if (i > 0) add("Move left" to { onMoveApp(app, -1, shown) })
+                                    if (i in 0 until children.lastIndex) add("Move right" to { onMoveApp(app, 1, shown) })
+                                }
+                            },
                     )
                 }
             }

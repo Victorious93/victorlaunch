@@ -239,8 +239,8 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   name*, which moves that icon into the folder. Home icons and folders also have **Move left**,
   **Move right**, **Move to previous page** and **Move to next page** (shown only when the move is
   possible; a full page or the last lone icon doesn't move). Widgets stay where they are. A folder shows small icons of its first four apps
-  (a locked folder shows none). Inside an open folder, long-press an app and pick **Remove from
-  here** to take it out; a folder left with one app turns back into that app's icon. Hidden apps
+  (a locked folder shows none). Inside an open folder, long-press an app for **Move left** and
+  **Move right** (the first four make the folder's preview) or **Remove from here** to take it out; a folder left with one app turns back into that app's icon. Hidden apps
   don't show in folders. Long-press a folder and pick **Rename folder** to
   name it (up to 40 characters). To take a folder off home, long-press it and pick **Remove folder
   from home**; its apps stay in the drawer.

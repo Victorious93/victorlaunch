@@ -9,6 +9,18 @@ data class BackupDiffLine(
 /** Human-readable preview of what an import would change. Launcher prefs only. */
 object ConfigBackupDiff {
     fun of(live: LauncherPreferences, wouldApply: LauncherPreferences): List<BackupDiffLine> {
+        val tabs =
+            if (live.drawerTabs == null && wouldApply.drawerTabs == null) {
+                emptyList()
+            } else {
+                listOf(
+                    listChange(
+                        "Drawer tabs",
+                        live.drawerTabs.orEmpty().map { it.title },
+                        wouldApply.drawerTabs.orEmpty().map { it.title },
+                    ),
+                )
+            }
         return listOf(
             listChange("Dock", live.dock, wouldApply.dock),
             itemsChange("Workspace", live.workspace.map { it.itemId() }, wouldApply.workspace.map { it.itemId() }),
@@ -22,7 +34,7 @@ object ConfigBackupDiff {
                 "off (never enabled by backup)",
                 "off (never enabled by backup)",
             ).copy(changed = false, summary = "stays off (backup cannot enable remote.command)"),
-        )
+        ) + tabs
     }
 
     fun render(lines: List<BackupDiffLine>, notes: List<String> = emptyList()): String {

@@ -676,11 +676,11 @@ building is unit-tested. [Guessing] Not tried on a phone yet.
 
 ### Backup
 
-1. **Export to file…** writes launcher preferences (dock, workspace, hidden/locked apps, grid, Island-tab lock) through the system file picker (SAF). **Share export…** still offers the share sheet. `externalControlEnabled` is always written `false`. The GitHub token, any VirusTotal API key, and other secrets are never included.
-2. **Import** opens a file, **dry-runs**, and shows a **preview diff** of what would change. You must confirm. Applying still forces external control **off** and cannot turn on remote.command, the controller kill switch, Mods, or Network Monitor. A damaged or hand-edited file does not reach the home screen as-is: home items outside pages 0 to 31, cells 0 to 11 or sizes 1 to 6 are left out, entries that are not app names are skipped, the dock keeps its first 10 apps, and grid columns are held to 3 to 6. The preview lists everything that was left out.
+1. **Export to file…** writes launcher preferences (dock, workspace, hidden/locked apps, grid, Island-tab lock, your own drawer tabs) through the system file picker (SAF). **Share export…** still offers the share sheet. `externalControlEnabled` is always written `false`. The GitHub token, any VirusTotal API key, and other secrets are never included.
+2. **Import** opens a file, **dry-runs**, and shows a **preview diff** of what would change. You must confirm. Applying still forces external control **off** and cannot turn on remote.command, the controller kill switch, Mods, or Network Monitor. A damaged or hand-edited file does not reach the home screen as-is: home items outside pages 0 to 31, cells 0 to 11 or sizes 1 to 6 are left out, entries that are not app names are skipped, the dock keeps its first 10 apps, grid columns are held to 3 to 6, and drawer tabs are kept to 20 with titles up to 30 characters. A file without drawer tabs leaves yours as they are. The preview lists everything that was left out.
 3. **Fleet bundle** (macros, other apps, wrapping key) is the controller’s job. VictorLaunch may *ask* DroidCommand AI to export or import that bundle. It never stores the wrapping key.
 
-Forbidden names (`password`, `token`, `secret`, Twilio fields, …) refuse the file instead of stripping them.
+Fields with forbidden names (`password`, `token`, `secret`, Twilio fields, …) and values shaped like a GitHub token or a private key refuse the file instead of stripping them. App names and titles you typed don't count, so 1Password in your dock or a folder called "Secret" back up fine.
 
 ![Backup](screenshots/11-backup.png)
 *Placeholder: export / dry-run confirm dialog.*

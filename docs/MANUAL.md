@@ -462,7 +462,14 @@ time VictorLaunch starts.
 
 A home gesture or the Home button can also **Jump to a page**: pick the Fleet dashboard or Home page
 1 to 20. A page you haven't made yet goes to your last page. It isn't offered for icon swipes or
-headset triggers. Backups keep the page. Opening an app shortcut is not in yet.
+headset triggers. Backups keep the page.
+
+**Open an app shortcut** opens one of the shortcuts an app shows when you long-press it (for
+example a new message or a saved route). Pick the app, then the shortcut. A locked app asks for
+your fingerprint or PIN first, as a tap on its icon does. If the app later removes the shortcut,
+the gesture says so instead of opening anything. Android only lists shortcuts to the default home
+app, so VictorLaunch has to be yours. Personal apps only; not for icon swipes or headset triggers.
+[Certain] the stored target and its checks are unit-tested. [Guessing] Not tested on a phone yet.
 [Certain] which gestures offer each action is unit-tested. [Guessing] Not tested on a phone yet.
 
 ### Page overview

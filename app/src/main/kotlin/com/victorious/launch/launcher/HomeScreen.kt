@@ -210,6 +210,22 @@ fun HomeScreen(
                             android.widget.Toast.makeText(activity, "That app is locked. Open it from the home screen.", android.widget.Toast.LENGTH_SHORT).show()
                     }
                 }
+            GestureAction.APP_SHORTCUT ->
+                GestureMap.shortcutOf(binding)?.let { (pkg, id) ->
+                    // Same app lock as a tap on the app's icon.
+                    val locked = pkg in settings.launcherPreferences().lockedPackages
+                    val homeInFront =
+                        (activity as? LifecycleOwner)?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true
+                    when (com.victorious.launch.core.launcher.LockedLaunch.decide(locked, homeInFront)) {
+                        com.victorious.launch.core.launcher.LockedLaunch.OPEN -> GestureActions.startShortcut(activity, pkg, id)
+                        com.victorious.launch.core.launcher.LockedLaunch.ASK -> {
+                            val label = apps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+                            biometric.prompt(title = "Unlock $label", onOk = { GestureActions.startShortcut(activity, pkg, id) })
+                        }
+                        com.victorious.launch.core.launcher.LockedLaunch.REFUSE ->
+                            android.widget.Toast.makeText(activity, "That app is locked. Open it from the home screen.", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
             GestureAction.LOCK_SCREEN -> GestureActions.lockScreen(activity)
             GestureAction.OPEN_RECENTS -> GestureActions.openRecents(activity)
             GestureAction.OPEN_TERMINAL, GestureAction.OPEN_TOOLBOX, GestureAction.ASK_DROIDCOMMAND ->

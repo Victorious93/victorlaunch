@@ -55,6 +55,10 @@ data class HomeLayoutConfig(
     val wallpaperScroll: Boolean = false,
     /** How apps open from home, the dock and the drawer. */
     val openAnimation: OpenAnimation = OpenAnimation.DEFAULT,
+    /** How folders on home preview their apps. */
+    val folderStyle: FolderStyle = FolderStyle.DEFAULT,
+    /** The shape behind a folder on home. */
+    val folderShape: FolderShape = FolderShape.DEFAULT,
 ) {
     /** Whether dock icons show labels: the global switch and the dock's own. */
     val dockLabelsShown: Boolean get() = showLabels && dockLabels
@@ -102,6 +106,7 @@ data class HomeLayoutConfig(
             "drawerFastScroll=$drawerFastScroll", "drawerRememberPosition=$drawerRememberPosition",
             "drawerCloseAfterLaunch=$drawerCloseAfterLaunch", "hideStatusBar=$hideStatusBar",
             "darkStatusIcons=$darkStatusIcons", "openAnimation=${openAnimation.name}", "wallpaperScroll=$wallpaperScroll",
+            "folderStyle=${folderStyle.name}", "folderShape=${folderShape.name}",
         ).joinToString(";")
 
     companion object {
@@ -153,6 +158,8 @@ data class HomeLayoutConfig(
                 darkStatusIcons = b("darkStatusIcons", d.darkStatusIcons),
                 wallpaperScroll = b("wallpaperScroll", d.wallpaperScroll),
                 openAnimation = OpenAnimation.fromName(m["openAnimation"]),
+                folderStyle = FolderStyle.fromName(m["folderStyle"]),
+                folderShape = FolderShape.fromName(m["folderShape"]),
             ).clamped()
         }
     }

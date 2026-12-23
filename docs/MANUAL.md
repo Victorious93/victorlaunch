@@ -372,6 +372,13 @@ right edge on the last page. Off, it stays centred. It only moves if the wallpap
 the screen, which Android decides when you set it. Part of a backup's home look. [Certain] the
 offsets are unit-tested. [Guessing] Not tested on a phone yet.
 
+### Folder preview and background
+
+Settings → **Dock & icons** → **Folder preview**: Grid (two by two, the default), Stack, Fan or
+Line, for the first four apps a folder on home shows. **Folder background**: Rounded square (the
+default), Circle or None. A locked folder still shows no app icons. Part of a backup's home look.
+[Certain] the layouts are unit-tested to stay inside the folder. [Guessing] Not tested on a phone yet.
+
 ### App open animation
 
 Settings → **Dock & icons** → **App open animation**: System (the phone's own, the default),

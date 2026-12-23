@@ -91,3 +91,33 @@ No new permissions in any of these. One PR each.
 | N17 | Per-app icon and name edits and icon swipe actions are part of backup export and import | Nova | PR merged and tried on a phone. |
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.
+
+## Nova 8.1.1 review (2026-12-23)
+
+The owner sent the Nova Launcher 8.1.1 APK to see what VictorLaunch could use. Only the manifest and the settings text were read to list features; no code was decompiled, and no Nova code, layouts, strings, icons or other assets are copied. Each item is rebuilt from scratch in VictorLaunch's own code. Already done or queued from Nova: R5, R6, R12 to R14, N2, N4, N5, N7, N8, N10, N12, N13, N15. One PR each.
+
+No new permissions unless the row says so.
+
+| # | Item | Done when |
+|---|---|---|
+| V1 | **Home button action.** While on home, the first Home press returns to the main page; a second press runs an action picked in Settings → **Home gestures** (drawer, search, page overview, none). | PR merged and tried on a phone. |
+| V2 | More gesture actions: jump to a page, go to the main page, expand quick settings (`EXPAND_STATUS_BAR` is already held), show or hide the dock, open an app shortcut. | PR merged and tried on a phone. |
+| V3 | **Page overview.** Pinch in (or a gesture action) shows every home page small; add a page, delete an empty page (with Undo), reorder pages, pick the main page. | PR merged and tried on a phone. |
+| V4 | Infinite scroll from the last home page to the first (off by default; the Fleet dashboard stays left of page 1, so wrap goes last → first only). | PR merged and tried on a phone. |
+| V5 | Drawer fast scrollbar with a letter bubble (A to Z), plus **Remember drawer position** and **Close drawer after launch** switches. | PR merged and tried on a phone. |
+| V6 | Folder preview styles: grid (today's four icons), stack, fan, line; and a folder background shape (circle, rounded square, none). | PR merged and tried on a phone. |
+| V7 | Dark theme on a schedule: pick start and end times, or follow the system. Times only; no location. | PR merged and tried on a phone. |
+| V8 | **Auto backup.** Keep the last 5 launcher backups in app storage, made daily and before every import, with the same redaction rules as Export; restore one from a list with the existing preview diff. | PR merged and tried on a phone. |
+| V9 | Smart folders: offer drawer tabs built from the category each app gives Android (games, social, maps, audio and so on), on the phone only. Nothing is sent anywhere; Nova uploads categories, VictorLaunch won't. | PR merged and tried on a phone. |
+| V10 | App open animation: system, zoom from the icon, fade, slide up. Follows the phone's animation scale. | PR merged and tried on a phone. |
+| V11 | Wallpaper moves with the home pages (off by default). | PR merged and tried on a phone. |
+| V12 | **Save APK** in an app's long-press menu: copies the installed APK out through the file picker (split APKs saved as a folder or zip). | PR merged and tried on a phone. |
+| V13 | Home status bar: hide it on home, or switch its icons dark for light wallpapers. | PR merged and tried on a phone. |
+
+Needs the owner's say-so before any work, because it widens a sensitive permission:
+
+| # | Item | Why it needs a yes |
+|---|---|---|
+| V14 | **Recent apps** as a gesture action. | Uses the opt-in accessibility service, whose only job today is locking the screen. |
+
+Left out on purpose: Nova's Device Admin screen lock (VictorLaunch already locks through its opt-in accessibility service), hiding the clock (needs `WRITE_SECURE_SETTINGS` granted over ADB), Close app and Relaunch (`KILL_BACKGROUND_PROCESSES` can't stop foreground apps; Shizuku force-stop already exists), usage-access ranking (VictorLaunch counts its own launches instead), crash and usage reporting, cloud shortcut search and music suggestions (third-party accounts and network), the Discover feed page, and licence checks.

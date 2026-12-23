@@ -32,6 +32,8 @@ data class HomeLayoutConfig(
     val iconShape: IconShape = IconShape.DEFAULT,
     /** How home pages move between swipes. */
     val scrollEffect: ScrollEffect = ScrollEffect.DEFAULT,
+    /** Swiping past the last home page goes to the first one. */
+    val infiniteScroll: Boolean = false,
     /**
      * Home layout locked (Nova's "lock desktop"): no adding, removing or rearranging on home or
      * in the dock until it is unlocked in Settings. Launching and opening folders still work.
@@ -39,6 +41,12 @@ data class HomeLayoutConfig(
     val layoutLocked: Boolean = false,
     /** One row of your most opened apps at the top of the drawer. */
     val drawerMostUsed: Boolean = true,
+    /** A to Z bar beside the drawer list, with a letter bubble while you drag. */
+    val drawerFastScroll: Boolean = true,
+    /** Open the drawer where you left it, instead of at the top. */
+    val drawerRememberPosition: Boolean = false,
+    /** Close the drawer once an app opens from it. */
+    val drawerCloseAfterLaunch: Boolean = false,
 ) {
     /** Whether dock icons show labels: the global switch and the dock's own. */
     val dockLabelsShown: Boolean get() = showLabels && dockLabels
@@ -82,7 +90,9 @@ data class HomeLayoutConfig(
             "homeRows=$homeRows", "drawerColumns=$drawerColumns", "drawerRows=$drawerRows",
             "dockBackground=$dockBackground", "dockRadiusDp=$dockRadiusDp", "dockOpacityPct=$dockOpacityPct",
             "dockLabels=$dockLabels", "dockWidgetDp=$dockWidgetDp", "iconShape=${iconShape.name}",
-            "scrollEffect=${scrollEffect.name}", "layoutLocked=$layoutLocked", "drawerMostUsed=$drawerMostUsed",
+            "scrollEffect=${scrollEffect.name}", "infiniteScroll=$infiniteScroll", "layoutLocked=$layoutLocked", "drawerMostUsed=$drawerMostUsed",
+            "drawerFastScroll=$drawerFastScroll", "drawerRememberPosition=$drawerRememberPosition",
+            "drawerCloseAfterLaunch=$drawerCloseAfterLaunch",
         ).joinToString(";")
 
     companion object {
@@ -124,8 +134,12 @@ data class HomeLayoutConfig(
                 dockWidgetDp = i("dockWidgetDp", d.dockWidgetDp),
                 iconShape = IconShape.fromName(m["iconShape"]),
                 scrollEffect = ScrollEffect.fromName(m["scrollEffect"]),
+                infiniteScroll = b("infiniteScroll", d.infiniteScroll),
                 layoutLocked = b("layoutLocked", d.layoutLocked),
                 drawerMostUsed = b("drawerMostUsed", d.drawerMostUsed),
+                drawerFastScroll = b("drawerFastScroll", d.drawerFastScroll),
+                drawerRememberPosition = b("drawerRememberPosition", d.drawerRememberPosition),
+                drawerCloseAfterLaunch = b("drawerCloseAfterLaunch", d.drawerCloseAfterLaunch),
             ).clamped()
         }
     }

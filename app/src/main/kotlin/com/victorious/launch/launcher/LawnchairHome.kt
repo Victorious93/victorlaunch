@@ -154,7 +154,11 @@ fun LawnchairWorkspace(
     val runLocal: (GestureBinding) -> Unit = { b ->
         when (b.action) {
             GestureAction.NEXT_PAGE ->
-                scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(pages - 1)) }
+                scope.launch {
+                    pagerState.animateScrollToPage(
+                        com.victorious.launch.core.launcher.InfiniteScroll.nextPage(look.infiniteScroll, pagerState.currentPage, pages - 1, MAIN_HOME_PAGE),
+                    )
+                }
             GestureAction.PREV_PAGE ->
                 scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) }
             GestureAction.GO_TO_MAIN_PAGE -> scope.launch { pagerState.animateScrollToPage(MAIN_HOME_PAGE) }
@@ -278,7 +282,40 @@ fun LawnchairWorkspace(
             },
     ) {
         Column(Modifier.fillMaxSize()) {
-            HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
+            HorizontalPager(
+                state = pagerState,
+                modifier =
+                    Modifier.weight(1f).pointerInput(look.infiniteScroll, pages) {
+                        if (!look.infiniteScroll) return@pointerInput
+                        val threshold = 72.dp.toPx()
+                        // Watches the swipe before the pager handles it (Initial pass) and consumes nothing.
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            val startPage = pagerState.currentPage
+                            var dx = 0f
+                            var pointers = 1
+                            while (true) {
+                                val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) break
+                                pointers = maxOf(pointers, pressed.size)
+                                if (pressed.size == 1) dx += pressed[0].positionChange().x
+                            }
+                            if (pointers > 1) return@awaitEachGesture
+                            val target =
+                                com.victorious.launch.core.launcher.InfiniteScroll.wrapTarget(
+                                    enabled = true,
+                                    startPage = startPage,
+                                    currentPage = pagerState.currentPage,
+                                    lastPage = pages - 1,
+                                    firstHomePage = MAIN_HOME_PAGE,
+                                    dragX = dx,
+                                    threshold = threshold,
+                                )
+                            if (target != null) scope.launch { pagerState.animateScrollToPage(target) }
+                        }
+                    },
+            ) { page ->
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
                         val position = (page - pagerState.currentPage) - pagerState.currentPageOffsetFraction

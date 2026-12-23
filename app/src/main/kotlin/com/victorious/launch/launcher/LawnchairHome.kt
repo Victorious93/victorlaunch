@@ -149,12 +149,26 @@ fun LawnchairWorkspace(
     val pages = workspacePages + 1 // page 0 is the Fleet dashboard; home starts at page 1
     val pagerState = rememberPagerState(initialPage = 1, pageCount = { pages })
     val scope = rememberCoroutineScope()
+    val dockToggles = remember { kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
+    // Actions that act on home itself run here; the rest go up to HomeScreen.
+    val runLocal: (GestureBinding) -> Unit = { b ->
+        when (b.action) {
+            GestureAction.NEXT_PAGE ->
+                scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(pages - 1)) }
+            GestureAction.PREV_PAGE ->
+                scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) }
+            GestureAction.GO_TO_MAIN_PAGE -> scope.launch { pagerState.animateScrollToPage(MAIN_HOME_PAGE) }
+            GestureAction.TOGGLE_DOCK -> dockToggles.tryEmit(Unit)
+            GestureAction.NOOP -> Unit
+            else -> onGesture(b)
+        }
+    }
     LaunchedEffect(homePresses) {
         homePresses.collect {
             val binding = GestureMap.resolve(HomeGesture.HOME_BUTTON, settings.gestureBindings())
             when (com.victorious.launch.core.launcher.HomeButton.decide(false, pagerState.currentPage, MAIN_HOME_PAGE, binding)) {
                 com.victorious.launch.core.launcher.HomeButton.Press.GO_TO_MAIN_PAGE -> pagerState.animateScrollToPage(MAIN_HOME_PAGE)
-                com.victorious.launch.core.launcher.HomeButton.Press.RUN_ACTION -> onGesture(binding)
+                com.victorious.launch.core.launcher.HomeButton.Press.RUN_ACTION -> runLocal(binding)
                 else -> Unit
             }
         }
@@ -259,19 +273,7 @@ fun LawnchairWorkspace(
                             null
                         }
                     if (gesture == null) return@awaitEachGesture
-                    val binding = GestureMap.resolve(gesture, gestureBindings)
-                    when (binding.action) {
-                        GestureAction.NEXT_PAGE ->
-                            scope.launch {
-                                pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost(pages - 1))
-                            }
-                        GestureAction.PREV_PAGE ->
-                            scope.launch {
-                                pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
-                            }
-                        GestureAction.NOOP -> Unit
-                        else -> onGesture(binding)
-                    }
+                    runLocal(GestureMap.resolve(gesture, gestureBindings))
                 }
             },
     ) {
@@ -361,7 +363,7 @@ fun LawnchairWorkspace(
                         when (b.action) {
                             GestureAction.LAUNCH_APP ->
                                 b.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.let(onLaunch) ?: onGesture(b) }
-                            else -> onGesture(b)
+                            else -> runLocal(b)
                         }
                     },
                     onEditIconSwipe = { if (!refuseIfLayoutLocked(settings, activity)) swipeEditFor = it },
@@ -511,9 +513,10 @@ fun LawnchairWorkspace(
                     when (b.action) {
                         GestureAction.LAUNCH_APP ->
                             b.packageName?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.let(onLaunch) ?: onGesture(b) }
-                        else -> onGesture(b)
+                        else -> runLocal(b)
                     }
                 },
+                dockToggles = dockToggles,
                 onEditIconSwipe = { if (!refuseIfLayoutLocked(settings, activity)) swipeEditFor = it },
                 onEditDock = { next ->
                     if (!refuseIfLayoutLocked(settings, activity)) {
@@ -934,6 +937,8 @@ private fun DockRow(
     iconSwipes: Map<String, GestureBinding> = emptyMap(),
     onIconSwipe: (GestureBinding) -> Unit = {},
     onEditIconSwipe: (LaunchableApp) -> Unit = {},
+    /** "Show or hide the dock" gesture presses. */
+    dockToggles: kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.emptyFlow(),
 ) {
     val colors = LocalFleetColors.current
     var dockMenu by remember { mutableStateOf(false) }
@@ -947,8 +952,10 @@ private fun DockRow(
     val shownPkgs = dock.map { it.packageName }.toSet()
     val rows = look.dockRowsOf(dock.map { it.packageName })
     var revealed by remember(look.dockSwipeUp) { mutableStateOf(!look.dockSwipeUp) }
+    LaunchedEffect(dockToggles) { dockToggles.collect { revealed = !revealed } }
     Column(Modifier.fillMaxWidth()) {
-        if (look.dockSwipeUp) {
+        // The handle also shows while a gesture has hidden an always-shown dock, so it can come back.
+        if (look.dockSwipeUp || !revealed) {
             // Handle: swipe up to reveal the dock, down to hide it. Consumes its own drags
             // so the home gesture detector does not also open the drawer.
             Box(

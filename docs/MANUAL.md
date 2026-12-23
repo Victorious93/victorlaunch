@@ -416,6 +416,9 @@ Settings → **Fleet theme**.
    A **New (n)** chip appears after **All** when apps were installed in the last 7 days; it lists
    them newest first. It reads the install time Android already reports to launchers, so no new
    permission. [Guessing] Not tested on a phone yet.
+   Search matches the start of a name, the start of any word, initials and loose letter order.
+   Accents don't matter ("cafe" finds Café), and a capital inside a name starts a new word, so "yt"
+   finds YouTube and "app" finds WhatsApp. [Certain] unit-tested.
 
 5. Tap the **mic** in the search field to search by voice. The first time, a short note explains
    the microphone use before Android asks. Say "open Spotify" to open the top match (locked apps

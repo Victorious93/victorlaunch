@@ -33,6 +33,36 @@ object ConfigBackupDiff {
             } else {
                 listOf(mapChange("Icon swipe actions", live.iconSwipes.orEmpty(), wouldApply.iconSwipes.orEmpty()))
             }
+        val gestures =
+            if (live.gestures == null && wouldApply.gestures == null) {
+                emptyList()
+            } else {
+                listOf(
+                    mapChange(
+                        "Gestures",
+                        live.gestures.orEmpty().mapKeys { it.key.label },
+                        wouldApply.gestures.orEmpty().mapKeys { it.key.label },
+                    ),
+                )
+            }
+        val shortcuts =
+            if (live.customShortcuts == null && wouldApply.customShortcuts == null) {
+                emptyList()
+            } else {
+                listOf(
+                    mapChange(
+                        "Your search shortcuts",
+                        live.customShortcuts.orEmpty().associate { it.name to it.link },
+                        wouldApply.customShortcuts.orEmpty().associate { it.name to it.link },
+                    ),
+                )
+            }
+        val look =
+            if (live.homeLook == null && wouldApply.homeLook == null) {
+                emptyList()
+            } else {
+                listOf(lookChange(live.homeLook, wouldApply.homeLook))
+            }
         return listOf(
             listChange("Dock", live.dock, wouldApply.dock),
             itemsChange("Workspace", live.workspace.map { it.itemId() }, wouldApply.workspace.map { it.itemId() }),
@@ -46,7 +76,24 @@ object ConfigBackupDiff {
                 "off (never enabled by backup)",
                 "off (never enabled by backup)",
             ).copy(changed = false, summary = "stays off (backup cannot enable remote.command)"),
-        ) + tabs + icons + swipes
+        ) + tabs + icons + swipes + gestures + shortcuts + look
+    }
+
+    /** Which home look settings would change, by name. */
+    private fun lookChange(
+        before: com.victorious.launch.core.launcher.HomeLayoutConfig?,
+        after: com.victorious.launch.core.launcher.HomeLayoutConfig?,
+    ): BackupDiffLine {
+        fun pairs(c: com.victorious.launch.core.launcher.HomeLayoutConfig?) =
+            c?.clamped()?.encode()?.split(';')?.associate { it.substringBefore('=') to it.substringAfter('=') }.orEmpty()
+        val a = pairs(before)
+        val b = pairs(after)
+        val changed = b.keys.filter { a[it] != b[it] }
+        return if (changed.isEmpty()) {
+            BackupDiffLine("Home look", "unchanged", false)
+        } else {
+            BackupDiffLine("Home look", "changes ${changed.joinToString(", ") { "$it ${a[it] ?: "-"} → ${b[it]}" }}", true)
+        }
     }
 
     /** Apps added, removed or changed between two per-app maps. */

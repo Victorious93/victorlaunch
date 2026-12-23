@@ -89,6 +89,7 @@ No new permissions in any of these. One PR each.
 | N15 | Swipe-up actions on dock icons too (the manual said they weren't there yet) | Nova | PR merged and tried on a phone. |
 | N16 | Drawer tabs are part of backup export and import, with the same skip, merge and overwrite rules | Nova, Lawnchair | PR merged and tried on a phone. |
 | N17 | Per-app icon and name edits and icon swipe actions are part of backup export and import | Nova | PR merged and tried on a phone. |
+| N18 | Home gestures, your own search shortcuts and the Dock & icons look settings are part of backup export and import | Nova | PR merged and tried on a phone. |
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.
 

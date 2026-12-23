@@ -112,7 +112,14 @@ class AppSettings(context: Context) {
 
     /** Launcher prefs plus the parts only a backup needs (drawer tabs), for export and import. */
     fun backupPreferences(): LauncherPreferences =
-        launcherPreferences().copy(drawerTabs = drawerTabs(), iconOverrides = iconOverrides(), iconSwipes = iconSwipes())
+        launcherPreferences().copy(
+            drawerTabs = drawerTabs(),
+            iconOverrides = iconOverrides(),
+            iconSwipes = iconSwipes(),
+            gestures = gestureBindings(),
+            customShortcuts = customShortcuts(),
+            homeLook = homeLayout(),
+        )
 
     fun applyPreferences(incoming: LauncherPreferences) {
         val forced = incoming.copy(externalControlEnabled = false)
@@ -121,6 +128,9 @@ class AppSettings(context: Context) {
         forced.iconOverrides?.let {
             prefs.edit().putString(KEY_ICON_OVERRIDES, com.victorious.launch.core.launcher.IconOverrides.encode(it)).apply()
         }
+        forced.gestures?.let { prefs.edit().putString(KEY_GESTURES, GestureMap.encode(it)).apply() }
+        forced.customShortcuts?.let { setCustomShortcuts(it) }
+        forced.homeLook?.let { setHomeLayout(it) }
         forced.iconSwipes?.let {
             prefs.edit().putString(KEY_ICON_SWIPES, com.victorious.launch.core.launcher.IconSwipes.encode(it)).apply()
         }

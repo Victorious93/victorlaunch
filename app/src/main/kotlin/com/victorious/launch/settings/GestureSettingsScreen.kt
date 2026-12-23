@@ -87,6 +87,12 @@ fun GestureSettingsScreen(
                 }
             }
             GestureMap.ASSIGNABLE.forEach { rowFor(it) }
+            Text(
+                "Home button: pressing Home while on home closes an open panel, then goes back to the main page. " +
+                    "Pressing it again on the main page runs the action you pick here.",
+                color = colors.muted,
+                fontSize = 12.sp,
+            )
             Text("Headset", color = colors.secondary, fontSize = 18.sp, modifier = Modifier.padding(top = 16.dp))
             Text(
                 "Connect and disconnect run when a wired, USB or Bluetooth headset connects or disconnects. Notifications and Lock screen " +

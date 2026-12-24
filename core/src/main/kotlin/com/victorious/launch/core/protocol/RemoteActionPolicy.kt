@@ -20,7 +20,7 @@ object RemoteActionPolicy {
 
     /** Ops only the pinned controller (DroidCommand AI) or VictorLaunch's own UI may call. */
     val CONTROLLER_ONLY_OPS: Set<String> =
-        setOf(Ops.ISLAND_WIPE_TIMER_GET, Ops.ISLAND_WIPE_TIMER_SET)
+        setOf(Ops.ISLAND_WIPE_TIMER_GET, Ops.ISLAND_WIPE_TIMER_SET, Ops.ISLAND_REMOTE_WIPE_SET, Ops.ISLAND_WIPE)
 
     fun controllerOnlyRefused(
         op: String,

@@ -155,6 +155,8 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
 | `fleet.action.open` | action | pinned controller with full control on, or other peers with the switch on | **true for every caller** |
 | `island.wipe_timer.get` | read | **pinned controller only** | false |
 | `island.wipe_timer.set` | action | **pinned controller only** | **true for every caller** |
+| `island.remote_wipe.set` | action | **pinned controller only** | **true for every caller** |
+| `island.wipe` | destructive | **pinned controller only**, and only while the remote wipe is on | false (a lost phone can't answer) |
 
 ---
 
@@ -175,13 +177,25 @@ signing certificate, checked by `BridgeService`) and VictorLaunch's own UI. Any 
 with the external-control switch on.
 
 - `island.wipe_timer.get`, no params. Returns `available`, `enabled`, `timeout_hours`, `remaining_minutes` (when on),
-  `work_profile`, `screen_lock`, `default_home`, `warnings_can_show` (notifications allowed) and `wipe_pending`.
+  `work_profile`, `screen_lock`, `default_home`, `warnings_can_show` (notifications allowed), `wipe_pending` (an
+  inactivity or remote wipe was asked and Island isn't gone yet) and `remote_wipe_enabled`.
 - `island.wipe_timer.set`, params `enabled` (JSON true or false) and optional `timeout_hours` (whole number, 2 to 720,
   default 72). Anything else is `invalid_parameters` before any prompt. Every change, turning it off included, waits
   for **Allow** on the phone. Turning it on needs an Island work profile and a screen lock, or it fails with
   `not_available`. Turning it on, or changing the length, starts a full countdown. `dryRun` checks without applying.
 
-There is no bridge op that wipes now; a remote wipe is a later, separately signed command.
+## island.remote_wipe.set / island.wipe
+
+Same callers as above: the pinned controller and VictorLaunch's own UI only.
+
+- `island.remote_wipe.set`, param `enabled` (JSON true or false) and nothing else. Every change waits for **Allow** on
+  the phone. Turning it on needs an Island work profile and a screen lock (`not_available` otherwise). Returns the
+  `island.wipe_timer.get` state.
+- `island.wipe`, param `wipe_id` (8 to 64 letters, digits or `-`) and nothing else, with `destructive: true` on the
+  envelope; anything else is `invalid_parameters`. Refused with `capability_off` while the remote wipe is off. No
+  prompt: it is for a phone its owner no longer has. Returns `wipe_id` and `state`: `wiping`, `already_wiping` (a wipe
+  is under way; nothing new starts) or `no_island`. `dryRun` checks without wiping. VictorLaunch does not check where
+  the wipe came from beyond the pinned controller; DroidCommand checks the coordinator's signature first.
 
 ## fleet.action.open
 

@@ -193,19 +193,46 @@ class AndroidHost(
             put("screen_lock", context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure ?: false)
             put("default_home", com.victorious.launch.setup.SetupChecks.isDefaultHome(context))
             put("warnings_can_show", notificationsOn)
-            put("wipe_pending", store.wipeRequestedAtMs() > 0L)
+            put("wipe_pending", store.wipeRequestedAtMs() > 0L || store.remoteWipeId() != null)
+            put("remote_wipe_enabled", store.remoteWipeEnabled())
+        }
+    }
+
+    override fun setIslandRemoteWipe(enabled: Boolean): JsonObject {
+        if (enabled) requireProtectable()
+        com.victorious.launch.island.wipe.InactivityWipeStore(context).setRemoteWipeEnabled(enabled)
+        return islandWipeTimer()
+    }
+
+    override fun wipeIslandRemotely(wipeId: String): JsonObject {
+        if (!com.victorious.launch.island.wipe.InactivityWipeStore(context).remoteWipeEnabled()) {
+            throw com.victorious.launch.core.bridge.GateException(ErrorCategory.CAPABILITY_OFF, "the remote wipe is off on this phone")
+        }
+        val started = com.victorious.launch.island.wipe.InactivityWipeController.remoteWipe(context, wipeId)
+        return buildJsonObject {
+            put("wipe_id", wipeId)
+            put(
+                "state",
+                when (started) {
+                    com.victorious.launch.island.wipe.InactivityWipeController.RemoteWipeStart.STARTED -> "wiping"
+                    com.victorious.launch.island.wipe.InactivityWipeController.RemoteWipeStart.ALREADY_UNDER_WAY -> "already_wiping"
+                    com.victorious.launch.island.wipe.InactivityWipeController.RemoteWipeStart.NO_ISLAND -> "no_island"
+                },
+            )
+        }
+    }
+
+    private fun requireProtectable() {
+        if (!com.victorious.launch.island.IslandManager(context).hasWorkProfile()) {
+            throw com.victorious.launch.core.bridge.GateException(ErrorCategory.NOT_AVAILABLE, "there is no Island work profile to protect")
+        }
+        if (context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure != true) {
+            throw com.victorious.launch.core.bridge.GateException(ErrorCategory.NOT_AVAILABLE, "set a screen lock first")
         }
     }
 
     override fun setIslandWipeTimer(settings: com.victorious.launch.core.island.InactivityWipeSettings): JsonObject {
-        if (settings.enabled) {
-            if (!com.victorious.launch.island.IslandManager(context).hasWorkProfile()) {
-                throw com.victorious.launch.core.bridge.GateException(ErrorCategory.NOT_AVAILABLE, "there is no Island work profile to protect")
-            }
-            if (context.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure != true) {
-                throw com.victorious.launch.core.bridge.GateException(ErrorCategory.NOT_AVAILABLE, "set a screen lock first")
-            }
-        }
+        if (settings.enabled) requireProtectable()
         val store = com.victorious.launch.island.wipe.InactivityWipeStore(context)
         store.setSettings(settings, com.victorious.launch.island.wipe.InactivityWipeStore.now(context))
         com.victorious.launch.island.wipe.InactivityWipeController.check(context)

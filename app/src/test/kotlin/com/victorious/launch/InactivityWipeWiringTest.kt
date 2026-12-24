@@ -74,4 +74,28 @@ class InactivityWipeWiringTest {
         assertFalse(store.settings().enabled)
         assertNull(store.lastUnlock())
     }
+
+    @Test
+    fun theRemoteWipeIsOffByDefaultAndStartsNothingWithNoWorkProfile() {
+        val store = InactivityWipeStore(app)
+        assertFalse(store.remoteWipeEnabled())
+        store.setRemoteWipeEnabled(true)
+        assertEquals(InactivityWipeController.RemoteWipeStart.NO_ISLAND, InactivityWipeController.remoteWipe(app, "w-0123456789"))
+        assertNull(store.remoteWipeId())
+        assertTrue(store.remoteWipeEnabled())
+    }
+
+    @Test
+    fun anAcceptedRemoteWipeIsSeenDoneOnceIslandIsGoneAndTurnsBothSwitchesOff() {
+        val store = InactivityWipeStore(app)
+        store.setRemoteWipeEnabled(true)
+        store.setSettings(InactivityWipeSettings(enabled = false), InactivityWipeStore.now(app))
+        store.markRemoteWipe("w-0123456789", 1L)
+        // A second request while one is under way starts nothing new.
+        assertEquals(InactivityWipeController.RemoteWipeStart.ALREADY_UNDER_WAY, InactivityWipeController.remoteWipe(app, "w-other-id-99"))
+        InactivityWipeController.check(app)
+        assertNull(store.remoteWipeId())
+        assertFalse(store.remoteWipeEnabled())
+        assertFalse(store.settings().enabled)
+    }
 }

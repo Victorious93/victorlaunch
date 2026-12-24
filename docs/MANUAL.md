@@ -957,7 +957,7 @@ Settings → **Install / Update fleet apps**.
 5. **From a file…** and **Load local manifest** still work without a
    connection: pick a `fleet-manifest.json` and then the APK.
 6. **On this phone, not in the feed** lists fleet apps you have installed that the feed has no
-   release for (for example Victorious Browser or VictorBots), so they aren't missing from the
+   release for (for example Victorious Browser, VictorBots or ShizukuV), so they aren't missing from the
    list. VictorLaunch can't check or install updates for those until the feed lists them.
 7. Your standalone apps (MatchVictorious, VictoryPed, Akbar Academy) never show here or on the
    Fleet page, even if an older saved copy of the feed still lists them.

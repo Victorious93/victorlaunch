@@ -15,14 +15,21 @@ object FleetIcons {
     const val HIT_TTL_MS = 7L * 24 * 60 * 60 * 1000
     const val MISS_TTL_MS = 24L * 60 * 60 * 1000
 
-    /** Where Android projects usually keep a PNG or WebP launcher icon, best first. */
+    /**
+     * Where Android projects usually keep a PNG or WebP launcher icon, best first. The app's own
+     * launcher icon comes first because it is the icon the app installs with; a fork's store icon
+     * can still be the upstream one (VictorSuite's fastlane icon was Termux's on Dec 24, 2026).
+     */
     val CANDIDATE_PATHS: List<String> =
         listOf(
-            "fastlane/metadata/android/en-US/images/icon.png",
             "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
             "app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
             "app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+            "fastlane/metadata/android/en-US/images/icon.png",
         )
+
+    /** Tried on the default branch after the release tag's paths: the launcher icon, then the store icon. */
+    const val DEFAULT_BRANCH_LAUNCHER_PATH = "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
 
     /** Tried last, on the default branch: the fastlane store icon that each fleet repo carries. */
     const val DEFAULT_BRANCH_PATH = "fastlane/metadata/android/en-US/images/icon.png"
@@ -36,7 +43,9 @@ object FleetIcons {
         if (!owner.equals(FleetDirectInstall.OWNER, ignoreCase = true)) return emptyList()
         if (!NAME.matches(name) || !NAME.matches(app.releaseTag) || ".." in name || ".." in app.releaseTag) return emptyList()
         val base = "https://$HOST/${FleetDirectInstall.OWNER}/$name"
-        return CANDIDATE_PATHS.map { "$base/${app.releaseTag}/$it" } + "$base/HEAD/$DEFAULT_BRANCH_PATH"
+        return CANDIDATE_PATHS.map { "$base/${app.releaseTag}/$it" } +
+            "$base/HEAD/$DEFAULT_BRANCH_LAUNCHER_PATH" +
+            "$base/HEAD/$DEFAULT_BRANCH_PATH"
     }
 
     fun isAllowedIconUrl(url: String): Boolean =
@@ -58,6 +67,7 @@ object FleetIcons {
     fun cacheName(app: FleetApp): String? {
         val id = app.applicationId
         if (!NAME.matches(id) || !NAME.matches(app.releaseTag)) return null
-        return "$id@${app.releaseTag}"
+        // "v2": icons cached before the launcher icon came first are fetched again.
+        return "v2-$id@${app.releaseTag}"
     }
 }

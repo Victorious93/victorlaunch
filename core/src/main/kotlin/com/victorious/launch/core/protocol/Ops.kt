@@ -64,6 +64,15 @@ object Ops {
      */
     const val ISLAND_WIPE = "island.wipe"
 
+    /** The apps inside Island that the launcher can see. Only DroidCommand AI may ask. */
+    const val ISLAND_APPS_LIST = "island.apps.list"
+
+    /** Freeze, unfreeze, hide or unhide one Island app. Only DroidCommand AI may ask; every change waits for Allow. */
+    const val ISLAND_APP_SET = "island.app.set"
+
+    /** Grant, deny or reset one runtime permission of an Island app. Only DroidCommand AI may ask; Allow every time. */
+    const val ISLAND_APP_PERMISSION = "island.app.permission"
+
     val ALL: List<OpDescriptor> =
         listOf(
             OpDescriptor(CAPABILITIES_GET, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
@@ -84,6 +93,9 @@ object Ops {
             OpDescriptor(ISLAND_WIPE_TIMER_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
             OpDescriptor(ISLAND_REMOTE_WIPE_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
             OpDescriptor(ISLAND_WIPE, OpKind.DESTRUCTIVE, remoteAllowed = true, requiresConfirm = false),
+            OpDescriptor(ISLAND_APPS_LIST, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
+            OpDescriptor(ISLAND_APP_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
+            OpDescriptor(ISLAND_APP_PERMISSION, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
         )
 
     fun descriptor(name: String): OpDescriptor? = ALL.firstOrNull { it.name == name }

@@ -27,6 +27,10 @@ class ConfirmActivity : Activity() {
                 "${w.pending.sourceNodeRef} wants to change the Island inactivity wipe:\n\n${w.pending.summary ?: summary}"
             } else if (env.op == com.victorious.launch.core.protocol.Ops.ISLAND_REMOTE_WIPE_SET) {
                 "${w.pending.sourceNodeRef} wants to change the Island remote wipe:\n\n${w.pending.summary ?: summary}"
+            } else if (env.op == com.victorious.launch.core.protocol.Ops.ISLAND_APP_SET ||
+                env.op == com.victorious.launch.core.protocol.Ops.ISLAND_APP_PERMISSION
+            ) {
+                "${w.pending.sourceNodeRef} wants to change an app in Island:\n\n${w.pending.summary ?: summary}"
             } else if (env.op == com.victorious.launch.core.protocol.Ops.FLEET_ACTION_OPEN) {
                 "${w.pending.sourceNodeRef} wants to open an app action:\n\n${w.pending.summary ?: summary}"
             } else {

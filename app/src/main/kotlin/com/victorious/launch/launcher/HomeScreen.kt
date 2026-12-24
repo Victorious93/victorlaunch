@@ -371,7 +371,8 @@ fun HomeScreen(
             )
             LawnchairWorkspace(
                 settings = settings,
-                apps = apps,
+                // Island apps too, so pins from the work profile resolve (by pin id, see PinIds).
+                apps = apps + islandApps,
                 catalog = catalog,
                 iconPack = iconPack,
                 widgets = widgets,
@@ -435,9 +436,9 @@ fun HomeScreen(
                         },
                         onPinDock = { app ->
                             if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            val movedOut = pinToDock(settings, app, apps.map { it.packageName })
+                            val movedOut = pinToDock(settings, app, (apps + islandApps).map { it.pinId })
                             if (movedOut != null) {
-                                val name = apps.firstOrNull { it.packageName == movedOut }?.label ?: movedOut
+                                val name = (apps + islandApps).firstOrNull { it.pinId == movedOut }?.label ?: movedOut
                                 android.widget.Toast.makeText(activity, "Dock is full, so $name left the dock", android.widget.Toast.LENGTH_SHORT).show()
                             }
                             layoutRev++
@@ -453,7 +454,7 @@ fun HomeScreen(
                                 com.victorious.launch.core.launcher.WorkspacePages.addToFolder(
                                     settings.launcherPreferences().workspace,
                                     folderId,
-                                    app.packageName,
+                                    app.pinId,
                                 ),
                             )
                             layoutRev++
@@ -606,7 +607,9 @@ private fun gatedLaunch(
     app: LaunchableApp,
     catalog: AppCatalog,
 ) {
-    val locked = settings.launcherPreferences().lockedPackages.contains(app.packageName)
+    val prefs = settings.launcherPreferences()
+    // A pinned Island app asks for the same unlock as the Island tab when that tab is locked.
+    val locked = prefs.lockedPackages.contains(app.packageName) || (app.isWorkProfile && prefs.islandTabLocked)
     settings.recordUse("app:" + app.component)
     if (locked) {
         biometric.prompt(

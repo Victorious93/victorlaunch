@@ -515,7 +515,7 @@ fun LawnchairWorkspace(
                     when (gone.kind) {
                         WorkspaceItem.KIND_FOLDER -> gone.title ?: "Folder"
                         WorkspaceItem.KIND_WIDGET -> "a widget"
-                        else -> apps.firstOrNull { it.packageName == gone.packageName }?.label ?: gone.packageName
+                        else -> apps.firstOrNull { it.pinId == gone.packageName }?.label ?: gone.packageName
                     }
                 Row(
                     Modifier
@@ -545,7 +545,7 @@ fun LawnchairWorkspace(
             }
             if (lastRemoved == null) {
                 lastDockRemoved?.let { (pkg, index) ->
-                    val name = apps.firstOrNull { it.packageName == pkg }?.label ?: pkg
+                    val name = apps.firstOrNull { it.pinId == pkg }?.label ?: pkg
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -819,13 +819,13 @@ private fun WorkspacePage(
                 WorkspaceItem.KIND_FOLDER -> {
                     Box(Modifier.height(rowH), contentAlignment = Alignment.Center) {
                         val swipeMode = com.victorious.launch.core.launcher.SwipeFolders.key(item) in swipeFolders
-                        val launchable: (String) -> Boolean = { pkg -> pkg !in hidden && apps.any { it.packageName == pkg } }
+                        val launchable: (String) -> Boolean = { pkg -> pkg !in hidden && apps.any { it.pinId == pkg } }
                         val coverPkg = if (swipeMode) com.victorious.launch.core.launcher.SwipeFolders.cover(item, launchable) else null
                         val folderLocked = com.victorious.launch.core.launcher.FolderLock.isLocked(item, lockedFolders)
                         // Up to four of its apps as small icons; a locked folder shows none, nor names.
                         val preview =
                             if (folderLocked) emptyList()
-                            else item.children.filter(launchable).take(4).mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
+                            else item.children.filter(launchable).take(4).mapNotNull { pkg -> apps.firstOrNull { it.pinId == pkg } }
                         FolderCell(
                             item,
                             swipeMode = swipeMode,
@@ -835,11 +835,11 @@ private fun WorkspacePage(
                             previewStyle = look.folderStyle,
                             shape = look.folderShape,
                             iconFor = { app -> rememberMiniIcon(app, catalog, iconPack, iconPackPackage, iconStyle) },
-                            coverLabel = if (folderLocked) null else coverPkg?.let { pkg -> apps.firstOrNull { it.packageName == pkg }?.label },
+                            coverLabel = if (folderLocked) null else coverPkg?.let { pkg -> apps.firstOrNull { it.pinId == pkg }?.label },
                             onClick = {
                                 when (val tap = com.victorious.launch.core.launcher.SwipeFolders.onTap(item, swipeMode, launchable)) {
                                     is com.victorious.launch.core.launcher.SwipeFolders.Tap.OpenApp -> {
-                                        val app = apps.firstOrNull { it.packageName == tap.packageName }
+                                        val app = apps.firstOrNull { it.pinId == tap.packageName }
                                         when {
                                             app == null -> onOpenFolder(item)
                                             folderLocked -> onLaunchLocked(item, app)
@@ -858,7 +858,7 @@ private fun WorkspacePage(
                     }
                 }
                 else -> {
-                    val app = apps.firstOrNull { it.packageName == item.packageName && it.packageName !in hidden }
+                    val app = apps.firstOrNull { it.pinId == item.packageName && it.pinId !in hidden }
                     if (app != null) {
                         Box(Modifier.height(rowH), contentAlignment = Alignment.Center) {
                             AppCell(
@@ -1078,10 +1078,10 @@ private fun DockRow(
     val hidden = stored.hiddenPackages.toSet()
     val dock =
         stored.dock.mapNotNull { pkg ->
-            apps.firstOrNull { it.packageName == pkg && pkg !in hidden }
+            apps.firstOrNull { it.pinId == pkg && pkg !in hidden }
         }
-    val shownPkgs = dock.map { it.packageName }.toSet()
-    val rows = look.dockRowsOf(dock.map { it.packageName })
+    val shownPkgs = dock.map { it.pinId }.toSet()
+    val rows = look.dockRowsOf(dock.map { it.pinId })
     var revealed by remember(look.dockSwipeUp) { mutableStateOf(!look.dockSwipeUp) }
     LaunchedEffect(dockToggles) { dockToggles.collect { revealed = !revealed } }
     Column(Modifier.fillMaxWidth()) {
@@ -1155,7 +1155,7 @@ private fun DockRow(
                             horizontalArrangement = Arrangement.SpaceEvenly,
                         ) {
                             rowPkgs.forEach { pkg ->
-                                val app = dock.first { it.packageName == pkg }
+                                val app = dock.first { it.pinId == pkg }
                                 AppCell(
                                     app = app,
                                     catalog = catalog,
@@ -1260,7 +1260,7 @@ private fun FolderSheet(
                 TextButton(onClick = onClose) { Text("Close", color = colors.primary) }
             }
             // Hidden apps stay out of folders too, as they do everywhere else on home.
-            val children = folder.children.filterNot { it in hidden }.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
+            val children = folder.children.filterNot { it in hidden }.mapNotNull { pkg -> apps.firstOrNull { it.pinId == pkg } }
             LazyVerticalGrid(columns = GridCells.Fixed(4), modifier = Modifier.weight(1f)) {
                 items(children, key = { it.component }) { app ->
                     AppCell(
@@ -1274,7 +1274,7 @@ private fun FolderSheet(
                         onRemove = { onRemoveApp(app) },
                         extraMenu =
                             run {
-                                val shown = children.map { it.packageName }.toSet()
+                                val shown = children.map { it.pinId }.toSet()
                                 val i = children.indexOf(app)
                                 buildList {
                                     if (i > 0) add("Move left" to { onMoveApp(app, -1, shown) })
@@ -1367,7 +1367,7 @@ fun autoPlaceNewApps(settings: AppSettings, apps: List<LaunchableApp>): Boolean 
 fun pinToDock(settings: AppSettings, app: LaunchableApp, installed: Collection<String>): String? {
     val prefs = settings.launcherPreferences()
     val shown = installed.toSet() - prefs.hiddenPackages.toSet()
-    val result = DockEdit.pin(prefs.dock, app.packageName, settings.homeLayout().clamped().dockCapacity, shown)
+    val result = DockEdit.pin(prefs.dock, app.pinId, settings.homeLayout().clamped().dockCapacity, shown)
     if (result.dock != prefs.dock) settings.setDock(result.dock)
     return result.movedOut
 }
@@ -1376,7 +1376,7 @@ fun pinToWorkspace(settings: AppSettings, app: LaunchableApp) {
     settings.setWorkspace(
         WorkspacePages.pinApp(
             settings.launcherPreferences().workspace,
-            app.packageName,
+            app.pinId,
             settings.launcherPreferences().gridColumns,
             settings.homeLayout().homeRows,
         ),
@@ -1393,8 +1393,8 @@ fun createFolderFromApp(settings: AppSettings, app: LaunchableApp) {
     settings.setWorkspace(
         WorkspacePages.createFolder(
             workspace,
-            app.packageName,
-            app.packageName,
+            app.pinId,
+            app.pinId,
             UUID.randomUUID().toString(),
             WorkspacePages.nextFolderTitle(workspace),
             settings.launcherPreferences().gridColumns,

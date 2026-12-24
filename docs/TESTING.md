@@ -170,6 +170,12 @@ want your layout), then install `debug-latest`.
    **Pass:** VictorLaunch shows an **Allow remote fleet.action.open?** prompt naming the action and
    app. **Deny** opens nothing; **Allow** opens it. A Mesh or router VPN switch is refused without
    any prompt.
+4. **Zip backup** (Settings → **Backup** → **Back up everything to a zip…**). Pick Downloads.
+   **Pass:** a `victorlaunch-backup-….zip` file appears there. Change the theme, move an icon and
+   give a widget a new look, then **Restore from a zip…** and pick that file. **Pass:** a preview
+   lists the layout, setting and widget changes under a warning, and nothing changes until you tap
+   **Replace and restore**. After it: the theme, icon and widget look are back. Then tap **Undo the
+   last zip restore…** and confirm. **Pass:** your changes from before the restore are back.
 
 ## 8. Home look and gestures (PRs #124 to #155)
 
@@ -288,7 +294,20 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
    **Pass:** the alert still shows within about 15 minutes. [Guessing] Doze can
    push this later while the screen is off.
 
-## 15. Arcade, App stores and the fleet app list (PR #183)
+## 15. Fleet updates keep going in the background
+
+1. Open Install / Update and tap **Update** on a fleet app (allow notifications if asked). Press
+   Home right away. **Pass:** a "Updating …" notification shows the download and ends with
+   "… is up to date", with no prompt when Shizuku or root is on.
+2. Turn Shizuku and root off, then update an app VictorLaunch installed before (Android 12+).
+   **Pass:** it installs with no prompt, or a **Tap to finish installing** notification opens
+   Android's sheet. On the home screen the sheet may open by itself.
+3. Turn off Wi-Fi and data mid-download. **Pass:** the job waits and resumes when you're back
+   online, or after 3 tries the notification says why it stopped.
+4. **Cancel** in the notification. **Pass:** the download stops and the row shows **Update** again.
+   Note the Android version and which route the notification named.
+
+## 18. Arcade, App stores and the fleet app list (PR #183)
 
 Open the drawer. **Pass:** an **Arcade** chip
 holds the arcade games you have installed (Dolphin-V, Vita3K, Ship of Harkinian, VictorLink64,
@@ -318,6 +337,37 @@ Needs the pinned DroidCommand AI from section 4, with a model set up.
 3. Type "notes" in drawer search. **Pass:** **Open DroidCommand Notes** opens DroidCommand's Notes.
 4. On a phone without DroidCommand. **Pass:** the long-press item doesn't show.
 
+## 16. Long-press menu and DroidCommand pairing (PR #204)
+
+1. **Long-press menu fits the screen.** Long-press an app in the dock and one high on home.
+    **Pass:** the whole menu sits between the status bar and the navigation buttons, and if it is
+    long it scrolls so **Remove from here** and **Uninstall** can be reached.
+2. **Pair DroidCommand AI.** Settings → **Fleet** → **Pair DroidCommand AI**. **Pass:** the card says
+    in one line whether DroidCommand AI is trusted and shows its key next to the pinned key. Tap
+    **Check connection**. **Pass:** it says *Connected* with a DroidCommand AI build that has the status
+    bridge (droidcommand-AI PR #555), or says that the build doesn't answer status requests with an
+    older one. With a build signed by another key, **Pair DroidCommand AI** asks before trusting it.
+## 17. Overnight safety: phone left on home with the screen off
+
+The Dec 24 report: after a night on home the phone was black, the lock screen's PIN pad didn't draw and the screen kept going off; only safe mode got the app off. [Likely] cause, from the code: every fleet status pull bound DroidCommand AI's bridge and only unbound when cancelled, so each answered pull (every 15 seconds from home, and every 15 seconds from the widget alarm, screen off too) left a binding open. Not proven on a phone.
+
+1. Install this build with DroidCommand AI installed and paired. Use home for a minute, then lock the phone and leave it for an hour or overnight.
+2. Wake it: the lock screen and PIN pad should draw normally.
+3. Over adb, `adb shell dumpsys activity services ai.droidcommand.app | grep -c "ConnectionRecord"` (or look for `com.victorious.launch` under the bridge's connections): at most 1, and 0 with home off screen.
+4. `adb logcat -s VictorLaunch/Pull` shows no pile-up; `adb shell dumpsys alarm | grep -A2 com.victorious.launch` shows no 15-second fleet-widget alarm unless a fleet widget is placed (then every 15 minutes).
+5. With a work profile made by the Island app (not VictorLaunch): Island screen says VictorLaunch leaves it alone; Clone, Freeze, Offline, Lockdown, Wipe and DroidCommand's Island app control change nothing there. Its apps still show and open.
+
+If the phone glitches again, before safe mode: `adb shell dumpsys meminfo`, `adb shell dumpsys activity processes`, `adb bugreport` while it is happening, then `adb uninstall com.victorious.launch` removes it without safe mode.
+
+## 17. DroidCommand AI asks first
+
+1. Fresh install, or update over a build that had full control on. Settings → **Fleet** →
+   **DroidCommand AI full control**. **Pass:** **Always allow without asking** is off.
+2. From DroidCommand AI, ask VictorLaunch to open an app. **Pass:** a prompt names the app with
+   **Allow**, **Deny** and **Always allow**. **Deny** opens nothing; **Allow** opens it.
+3. Ask again and tap **Always allow**. **Pass:** it opens, the Settings switch is now on, and the
+   next request runs without a prompt.
+
 ## Results
 
 | # | Check | Phone / Android | Date | Result | Notes |
@@ -328,7 +378,7 @@ Needs the pinned DroidCommand AI from section 4, with a model set up.
 | 4 | DroidCommand bridge | | | not run | |
 | 5 | First-run setup guide | | | not run | |
 | 6 | Lock app, Clone to Island, Guest mode | | | not run | |
-| 7 | Automatic backups, fleet.action.open | | | not run | |
+| 7 | Automatic backups, zip backup, fleet.action.open | | | not run | |
 | 8 | Home look and gestures | | | not run | |
 | 9 | Redesign: look, Settings, drawer, Mods, GitHub | | | not run | |
 | 10 | Settings per app | | | not run | |
@@ -336,7 +386,8 @@ Needs the pinned DroidCommand AI from section 4, with a model set up.
 | 12 | Dec 24 feedback fixes | | | not run | |
 | 13 | Low battery alert | | | not run | |
 | 14 | Ask DroidCommand about an app, DroidCommand Notes | | | not run | |
-| 15 | Arcade, App stores, fleet app list | | | not run | |
+| 17 | Overnight safety, someone else's Island left alone | | | not run | |
+| 18 | Arcade, App stores, fleet app list | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

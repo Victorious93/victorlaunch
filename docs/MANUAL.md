@@ -140,11 +140,14 @@ The debug controller is **pre-pinned**:
 
 The release cert slot is **TBD** and does not authorize.
 
-**Risk:** Victorious chose that this pinned debug controller has **full control** of VictorLaunch (`app.launch`, `layout.set`, `panel.open`, no confirmation). That **deviates** from the fleet rule “destructive ops always gated”. Revoke it with Settings → **Allow controller full control**. Other peers stay off and still need confirmation.
+**Ask first:** when DroidCommand AI wants to open an app, change the home layout or open a panel, VictorLaunch asks on the phone first. The prompt has **Allow**, **Deny** and **Always allow**. Settings → **DroidCommand AI full control** → **Always allow without asking** is off by default; turn it on only if you accept that DroidCommand's test key is public, so another app could be signed to look like it. Other peers stay off and never get Always allow.
 
 1. Install DroidCommand AI (debug build) on the same phone.
 2. If that APK’s cert matches the pin, VictorLaunch binds its bridge every 15 seconds and sends `node.status.get` targeted at `controller`. No Settings tap is required.
-3. Settings → **Pair controller** can still record an extra pairing row (same package, whatever cert is installed).
+3. Settings → **Fleet** → **Pair DroidCommand AI** says whether the installed DroidCommand AI is trusted and shows its key next to the pinned one. **Check connection** runs one status pull and says in plain words what happened.
+4. If the installed build has another key, **Pair DroidCommand AI** shows both keys and asks before it records an extra pairing row. A paired row never gets full control.
+
+[Certain] DroidCommand AI builds before droidcommand-AI PR #555 export no `ai.droidcommand.app.action.BRIDGE` service, so the pull fails with "Controller offline" even when the key is trusted.
 
 If the app is not installed, the cert does not match the pin (or extra pairing), or the bridge is not exported, the tray tells you that. It still does not fill in fake Mesh/VPN/SMS rows.
 
@@ -1050,7 +1053,9 @@ building is unit-tested. [Guessing] Not tried on a phone yet.
 1. **Export to file…** writes launcher preferences (dock, workspace, hidden/locked apps, grid, Island-tab lock, your own drawer tabs, per-app icon and name edits, icon swipe actions, home gestures and headset triggers, your own search shortcuts, your drawer category picks, and the dock, icon, label, drawer and page settings from **Dock & icons**) through the system file picker (SAF). **Share export…** still offers the share sheet. `externalControlEnabled` is always written `false`. The GitHub token, any VirusTotal API key, and other secrets are never included.
 2. **Import** opens a file, **dry-runs**, and shows a **preview diff** of what would change. You must confirm. Applying still forces external control **off** and cannot turn on remote.command, the controller kill switch, Mods, or Network Monitor. A damaged or hand-edited file does not reach the home screen as-is: home items outside pages 0 to 31, cells 0 to 11 or sizes 1 to 6 are left out, entries that are not app names are skipped, the dock keeps its first 10 apps, grid columns are held to 3 to 6, drawer tabs are kept to 20 with titles up to 30 characters, gestures keep only the actions the gesture screen offers, search shortcuts are checked like the editor checks them, category picks keep only known categories, and look settings are held to their slider ranges. A file without one of these parts leaves yours as it is. With **merge**, your own icon edits, swipe actions, gestures, shortcuts and category picks win over the file's, and your home look stays as it is. A file never locks or unlocks your home layout. A search shortcut whose link holds a key or token (for example `api_key=`) is left out of the export. The preview lists everything that was left out.
 3. **Automatic backups.** VictorLaunch keeps its last 5 backups in its own private storage: one a day (made when home comes to the front and the last daily one is a day old) and one just before every import or restore, so an import can be undone. Settings → **Backup** → **Restore an automatic backup…** lists them by date and reason; tapping one shows the same preview diff and asks you to confirm. A restore replaces what the backup holds (it doesn't keep your newer changes the way an import's skip does). They are written by the same export as **Export to file**, so the same secret checks apply, and they never leave the phone: they aren't on shared storage and aren't in Android's cloud backup. [Certain] naming, keeping 5 and the daily check are unit-tested. [Guessing] Not tested on a phone yet.
-4. **Fleet bundle** (macros, other apps, wrapping key) is the controller’s job. VictorLaunch may *ask* DroidCommand AI to export or import that bundle. It never stores the wrapping key.
+4. **Full backup (zip).** **Back up everything to a zip…** saves one zip file wherever you pick (system file picker). It holds `manifest.json`, `launcher.json` (the same file as **Export to file**, with the same secret checks), `settings.json` and `widgets.json`. The settings it carries are a fixed list: theme, icon style and pack, theme schedule, the search switches and web search engine, swipe folders, At a glance, Add new apps to home, pinned share targets, default app store, and the low battery alert level once that feature is in (PR #179). It never holds the GitHub token, the VirusTotal key, the pairing record or the node id, and none of the switches that need their own confirm or permission (external control, controller full control, Shizuku, root shell, Mods, Network Monitor, notification badges, contacts and calendar search, guest mode, per-app settings, the low battery alert switch itself). `widgets.json` lists each widget's app and the look you gave it.
+   **Restore from a zip…** reads the file without changing anything and shows a preview: a warning that your layout will be replaced, the layout diff, each setting that changes, and the widgets. Nothing changes until you tap **Replace and restore**. A widget comes back with its look only when this phone still holds the same widget for the same app; Android gives every widget a fresh id on another phone or after a reinstall, and only you can add one, so those widgets are taken off home and the preview names their apps so you can add them again. Before a restore, VictorLaunch keeps a zip of what you have now in its private storage (the last 3) and a JSON copy in the automatic backups, and **Undo the last zip restore…** puts it back with the same preview. A zip that isn't a VictorLaunch backup, was made by a newer version, holds a file over 4 MB, or holds a token is refused; unknown files and settings inside it are skipped and listed. [Certain] the zip format, the settings list, the refusals and the widget matching are unit-tested (`FullBackupTest`). [Guessing] Not tested on a phone yet.
+5. **Fleet bundle** (macros, other apps, wrapping key) is the controller’s job. VictorLaunch may *ask* DroidCommand AI to export or import that bundle. It never stores the wrapping key.
 
 Fields with forbidden names (`password`, `token`, `secret`, Twilio fields, …) and values shaped like a GitHub token or a private key refuse the file instead of stripping them. App names and titles you typed don't count, so 1Password in your dock or a folder called "Secret" back up fine.
 
@@ -1085,11 +1090,29 @@ backup files yet.
    checks the file's SHA-256 against the feed, its signer against the
    pin, and that it is the app the row names (several fleet apps share a
    signing key, so the signer alone doesn't prove which app it is), then
-   opens the **system install confirm sheet**, which is also told the
-   package name and refuses any other. It never
-   silent-installs. If the feed is older than the release (for example
-   the rolling `debug-latest` build), the checksum won't match and
-   nothing is installed until the feed refreshes.
+   installs it for the package the row names and no other. If the feed
+   is older than the release (for example the rolling `debug-latest`
+   build), the checksum won't match and nothing is installed until the
+   feed refreshes.
+   The download and install run as a background job, so they keep going
+   when you leave the screen or the phone locks. A notification shows the
+   progress (with **Cancel**) and how it ended. Network drops are retried
+   up to 3 times; a checksum, signer or package mismatch is never retried.
+   How it installs, first that works:
+   - **Shizuku** (Settings → Shizuku on and permission granted): `pm install`
+     as the Shizuku user, no prompt. VictorLaunch is recorded as the installer.
+   - **Root** (Dev panel → Allow root): `su` + `pm install`, no prompt.
+   - **Android 12+ without those**: the system installer is asked to skip the
+     prompt. Android only agrees for an update of an app VictorLaunch
+     installed before and whose new build targets a recent enough Android
+     version.
+   - **Otherwise** (first installs, Android 11 and older): Android must ask.
+     On the home screen the confirm sheet opens right away; anywhere else you
+     get a **Tap to finish installing** notification, and the row shows
+     **Finish**.
+   **Install without asking** on this screen turns the Shizuku and root routes
+   off when you'd rather confirm each install. It changes nothing until you
+   have turned Shizuku or root on. [Guessing] not tested on a phone yet.
 5. **From a file…** and **Load local manifest** still work without a
    connection: pick a `fleet-manifest.json` and then the APK.
 6. **On this phone, not in the feed** lists fleet apps you have installed that the feed has no

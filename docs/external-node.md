@@ -46,29 +46,30 @@ bridge calls use the same allowlist.
 
 Comparison is colon-insensitive and case-insensitive.
 
-### Victorious's choice: pinned controller has full control
+### Pinned controller: ask first (changed 2026-12-24)
 
-This **deviates** from the fleet default that destructive ops stay
-gated. Victorious explicitly chose that the **pinned debug controller only**
-(`ai.droidcommand.app` + the debug cert above) has **full control** of
-VictorLaunch:
+Victorious chose **ask first**. The pinned debug controller
+(`ai.droidcommand.app` + the debug cert above) may *ask* for
+`app.launch`, `layout.set` and `panel.open` even with the generic
+"other peers" switch off, but each request waits for an on-device
+**Allow** (`ConfirmActivity`). The prompt also offers **Always allow**,
+which is the same as Settings → DroidCommand AI full control →
+**Always allow without asking**. That switch is **off by default**.
 
-- External control is **ON by default** for that caller.
-- `app.launch`, `layout.set`, and `panel.open` run with **no**
-  on-device confirmation (`layout.set` included).
-- `capabilities.get` for that caller reports `remoteAllowed: true` and
-  `requiresConfirm: false` for those three ops.
+Why: DroidCommand AI's debug keystore and its password are committed to
+its public repo [Certain], so anyone can sign an APK that matches this
+pin. Until a private release key is pinned, the pin alone is not enough
+to act without asking.
 
-Every **other** peer keeps the old defaults: external control **OFF**,
-and `layout.set` still `requiresConfirm: true` even if the generic
-“other peers” switch is later turned on.
-
-A user-visible **kill switch** in Settings (“Allow controller full
-control”) revokes the privilege. Package+cert authorization,
-replay/nonce/ttl, and an audit log of every remote action still apply.
-`config.import` / launcher backup **cannot** turn this on (or turn on
-generic external control for non-controller peers). `config.export` /
-`config.import` stay `remoteAllowed: false` even for the controller.
+- With Always allow off, `capabilities.get` for the controller reports
+  `requiresConfirm: true` for those three ops.
+- The preference moved to a new key (`controller_always_allow`), so
+  installs that had the old ON-by-default switch start at ask first.
+- Every **other** peer keeps the old defaults: external control **OFF**,
+  `layout.set` always `requiresConfirm: true`, and never Always allow.
+- Package+cert authorization, replay/nonce/ttl and the audit log still
+  apply. `config.import` / backup **cannot** turn Always allow on.
+  `config.export` / `config.import` stay `remoteAllowed: false`.
 
 ---
 

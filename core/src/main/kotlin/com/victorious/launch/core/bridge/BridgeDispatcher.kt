@@ -154,6 +154,10 @@ class BridgeDispatcher(
         /** Plain words for the prompt, when the dispatcher knows more than the raw params. */
         val summary: String? = null,
     ) {
+        /** True when the prompt may offer Always allow: the pinned controller asking for an ask-first op. */
+        val offersAlwaysAllow: Boolean
+            get() = callerIsPinnedController && envelope.op in RemoteActionPolicy.FULL_CONTROL_OPS
+
         /** Wall-clock ms after which the request may no longer be approved. */
         val expiresAtMs: Long
             get() = envelope.timestampMs + (if (envelope.ttlMs <= 0) Protocol.DEFAULT_TTL_MS else Protocol.clampTtl(envelope.ttlMs))
@@ -341,12 +345,9 @@ class BridgeDispatcher(
             !confirmed
         ) {
             if (env.op == Ops.FLEET_ACTION_OPEN && !isLocalUi) {
-                // DroidCommand's full-control switch off counts as off here too, unless the
-                // generic external-control switch is on.
-                if (
-                    !RemoteActionPolicy.controllerHasFullControl(callerIsPinnedController, controllerFullControlEnabled) &&
-                    !externalControlEnabled
-                ) {
+                // Only the pinned controller, or any peer when the generic external-control switch
+                // is on, may ask. It always waits for the on-device Allow.
+                if (!callerIsPinnedController && !externalControlEnabled) {
                     return finish(
                         env,
                         sourceNodeRef,
@@ -433,6 +434,24 @@ class BridgeDispatcher(
                     PendingConfirm(
                         env, sourceNodeRef, externalControlEnabled, callerIsPinnedController, controllerFullControlEnabled,
                         summary = change.summary(),
+                    ),
+                )
+            }
+            if ((env.op == Ops.APP_LAUNCH || env.op == Ops.PANEL_OPEN) && !isLocalUi) {
+                // Validate before bothering the user with a prompt.
+                val summary =
+                    try {
+                        launchOrPanelSummary(env)
+                    } catch (e: GateException) {
+                        return finish(env, sourceNodeRef, BridgeResponse.fail(env.requestId, e.category, e.message ?: e.category))
+                    }
+                audit.record(
+                    ActionAuditEvent(host.nowMs(), sourceNodeRef, env.op, env.requestId, env.nonce, false, "awaiting_confirm"),
+                )
+                return Outcome.NeedsConfirm(
+                    PendingConfirm(
+                        env, sourceNodeRef, externalControlEnabled, callerIsPinnedController, controllerFullControlEnabled,
+                        summary = summary,
                     ),
                 )
             }
@@ -861,6 +880,22 @@ class BridgeDispatcher(
         if (!ok) throw GateException(ErrorCategory.NOT_FOUND, "app not found")
         return buildJsonObject { put("launched", pkg) }
     }
+
+    /** Plain words for the ask-first prompt; throws the same errors the op itself would. */
+    private fun launchOrPanelSummary(env: Envelope): String =
+        if (env.op == Ops.APP_LAUNCH) {
+            val pkg = (env.params["packageName"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+                ?.takeIf { it.isNotBlank() }
+                ?: throw GateException(ErrorCategory.INVALID_PARAMETERS, "packageName is required")
+            if (pkg in host.preferences().lockedPackages) {
+                throw GateException(ErrorCategory.PERMISSION, "app is locked on this phone")
+            }
+            "Open the app $pkg"
+        } else {
+            val panel = (env.params["panel"] as? JsonPrimitive)?.contentOrNull ?: "drawer"
+            if (!Panels.isKnown(panel)) throw GateException(ErrorCategory.NOT_FOUND, "unknown panel")
+            "Open the $panel panel"
+        }
 
     private fun layoutSet(
         env: Envelope,

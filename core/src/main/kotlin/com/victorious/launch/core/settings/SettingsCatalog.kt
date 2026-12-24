@@ -48,7 +48,7 @@ object SettingsCatalog {
             SettingsSection("URL Tools", SettingsPage.POWER, "URL Tools", listOf("link", "virustotal", "shorten", "expand", "qr")),
             SettingsSection("Setup guide", SettingsPage.SYSTEM, "Setup guide", listOf("first run", "permissions", "start")),
             SettingsSection("Default launcher", SettingsPage.SYSTEM, "Default Home app", listOf("default", "home app", "launcher")),
-            SettingsSection("Backup", SettingsPage.SYSTEM, "Backup", listOf("export", "import", "restore", "save")),
+            SettingsSection("Backup", SettingsPage.SYSTEM, "Backup", listOf("export", "import", "restore", "save", "zip", "undo")),
             SettingsSection("Help", SettingsPage.HELP, "Help", listOf("manual", "guide", "docs")),
         )
 

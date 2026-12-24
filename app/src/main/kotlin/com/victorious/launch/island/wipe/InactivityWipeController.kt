@@ -114,6 +114,11 @@ object InactivityWipeController {
             cancelAlarm(context)
             return
         }
+        if (!island.mayManage()) {
+            // The work profile here wasn't made by VictorLaunch: never erase it, and stop retrying.
+            cancelAlarm(context)
+            return
+        }
         store.markWipeRequested(System.currentTimeMillis())
         runCatching { island.wipeProfile(confirmed = true) }
         schedule(context, RETRY_MS)

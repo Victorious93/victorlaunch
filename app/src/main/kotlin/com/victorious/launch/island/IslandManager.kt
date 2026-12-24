@@ -9,6 +9,8 @@ import android.os.UserManager
 import com.victorious.launch.VictorLaunchApp
 import com.victorious.launch.core.island.IslandCommand
 import com.victorious.launch.core.island.IslandCommands
+import com.victorious.launch.core.island.IslandOwner
+import com.victorious.launch.core.island.IslandOwnership
 import com.victorious.launch.core.island.IslandPolicy
 import com.victorious.launch.core.island.IslandRequest
 import com.victorious.launch.shizuku.PrivilegedResult
@@ -25,6 +27,37 @@ class IslandManager(private val context: Context) {
     fun hasWorkProfile(): Boolean = workProfile() != null
 
     fun isProfileOwner(): Boolean = dpm.isProfileOwnerApp(context.packageName)
+
+    /**
+     * Who owns the work profile. VictorLaunch manages only one its own copy owns; one made by the
+     * Island app, Shelter or a company is left alone (see [IslandOwnership]).
+     */
+    fun owner(): IslandOwner {
+        if (isProfileOwner()) return IslandOwner.VICTORLAUNCH
+        val user = workProfile() ?: return IslandOwner.OTHER
+        val serial = runCatching { userManager.getSerialNumberForUser(user) }.getOrDefault(-1L)
+        ownerCache[serial]?.let { return it }
+        // VictorLaunch can't own a profile it isn't installed in.
+        val installed =
+            runCatching {
+                context.getSystemService(android.content.pm.LauncherApps::class.java)
+                    .getApplicationInfo(context.packageName, 0, user)
+                true
+            }.getOrDefault(false)
+        if (!installed) return IslandOwner.OTHER.also { ownerCache[serial] = it }
+        val fromShizuku =
+            runCatching {
+                val ops = VictorLaunchApp.instance.privileged
+                if (!ops.isReady()) return@runCatching null
+                val out = ops.exec(listOf("dpm", "list-owners"))
+                if (!out.ok) null else IslandOwnership.fromDpmOwners(out.detail, userIdOf(user), context.packageName)
+            }.getOrNull()
+        if (fromShizuku != null) ownerCache[serial] = fromShizuku
+        return fromShizuku ?: IslandOwner.UNKNOWN
+    }
+
+    /** False for a work profile VictorLaunch didn't make. Showing and opening its apps is always fine. */
+    fun mayManage(): Boolean = IslandOwnership.maySendCommand(owner())
 
     fun provisionIntent(): Intent =
         Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE).apply {
@@ -72,12 +105,15 @@ class IslandManager(private val context: Context) {
         return userManager.isQuietModeEnabled(user)
     }
 
+    /** Returns false, sending nothing, when the work profile isn't VictorLaunch's to manage. */
     fun sendCommand(
         cmd: String,
         packageName: String,
         extras: (Intent.() -> Unit)? = null,
-    ) {
-        if (tryShizuku(cmd, packageName).ok) return
+    ): Boolean {
+        val owner = owner()
+        if (!IslandOwnership.maySendCommand(owner)) return false
+        if (IslandOwnership.mayUseShizuku(owner) && tryShizuku(cmd, packageName).ok) return true
         val intent =
             Intent(IslandCommandReceiver.ACTION).apply {
                 setPackage(context.packageName)
@@ -88,13 +124,14 @@ class IslandManager(private val context: Context) {
             }
         if (isProfileOwner()) {
             IslandCommandReceiver().onReceive(context, intent)
-            return
+            return true
         }
         try {
             context.startActivity(intent)
         } catch (_: Exception) {
             context.sendBroadcast(intent)
         }
+        return true
     }
 
     fun tryShizuku(cmd: String, packageName: String): PrivilegedResult {
@@ -121,8 +158,9 @@ class IslandManager(private val context: Context) {
     }
 
     fun setOfflineMode(enabled: Boolean, packages: List<String> = emptyList()): String {
+        if (!mayManage()) return IslandOwnership.LEAVE_ALONE
         val shizukuHits =
-            packages.count { pkg ->
+            if (!IslandOwnership.mayUseShizuku(owner())) 0 else packages.count { pkg ->
                 tryShizuku(
                     if (enabled) IslandCommandReceiver.CMD_FREEZE else IslandCommandReceiver.CMD_UNFREEZE,
                     pkg,
@@ -155,6 +193,7 @@ class IslandManager(private val context: Context) {
         if (!IslandPolicy.canLockdown(confirmed)) {
             return "Lockdown needs an explicit confirm. Nothing was changed."
         }
+        if (!mayManage()) return IslandOwnership.LEAVE_ALONE
         packages.forEach { pkg ->
             sendCommand(if (enabled) IslandCommandReceiver.CMD_FREEZE else IslandCommandReceiver.CMD_UNFREEZE, pkg)
         }
@@ -176,6 +215,7 @@ class IslandManager(private val context: Context) {
     fun setWrongTriesWipe(tries: Int, confirmed: Boolean): String {
         val request = IslandRequest(IslandCommand.WRONG_TRIES, count = tries, confirmed = confirmed)
         IslandCommands.check(request)?.let { return "Not changed: $it." }
+        if (!mayManage()) return IslandOwnership.LEAVE_ALONE
         sendCommand(IslandCommandReceiver.CMD_WRONG_TRIES, "") {
             putExtra(IslandCommandReceiver.EXTRA_COUNT, tries)
             putExtra(IslandCommandReceiver.EXTRA_CONFIRMED, confirmed)
@@ -203,6 +243,7 @@ class IslandManager(private val context: Context) {
             dpm.wipeData(0)
             return "Work profile wipe requested."
         }
+        if (!mayManage()) return IslandOwnership.LEAVE_ALONE
         sendCommand(IslandCommandReceiver.CMD_WIPE, "") {
             putExtra(IslandCommandReceiver.EXTRA_CONFIRMED, true)
         }
@@ -210,6 +251,9 @@ class IslandManager(private val context: Context) {
     }
 
     companion object {
+        /** Who owns each work profile, by its serial, for this run of the app. */
+        private val ownerCache = java.util.concurrent.ConcurrentHashMap<Long, IslandOwner>()
+
         private const val LOCK_PREFS = "island_lock"
         private const val KEY_TRIES = "wrong_tries_asked"
     }

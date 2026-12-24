@@ -5,8 +5,9 @@ import android.app.AlertDialog
 import android.os.Bundle
 
 /**
- * On-device confirmation for remote ops that need it: layout.set from non-controller peers,
- * fleet.action.open from anyone, and island.wipe_timer.set and island.remote_wipe.set from DroidCommand AI.
+ * On-device confirmation for remote ops that need it: app.launch, layout.set and panel.open
+ * (ask first; DroidCommand AI's prompt also offers Always allow), fleet.action.open from anyone,
+ * and island.wipe_timer.set and island.remote_wipe.set from DroidCommand AI.
  */
 class ConfirmActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,21 +34,34 @@ class ConfirmActivity : Activity() {
                 "${w.pending.sourceNodeRef} wants to change an app in Island:\n\n${w.pending.summary ?: summary}"
             } else if (env.op == com.victorious.launch.core.protocol.Ops.FLEET_ACTION_OPEN) {
                 "${w.pending.sourceNodeRef} wants to open an app action:\n\n${w.pending.summary ?: summary}"
+            } else if (env.op == com.victorious.launch.core.protocol.Ops.APP_LAUNCH ||
+                env.op == com.victorious.launch.core.protocol.Ops.PANEL_OPEN
+            ) {
+                "${w.pending.sourceNodeRef} wants to do this:\n\n${w.pending.summary ?: summary}"
             } else {
                 "${w.pending.sourceNodeRef} wants to change your home layout:\n\n$summary"
             }
-        AlertDialog.Builder(this)
-            .setTitle("Allow remote ${env.op}?")
-            .setMessage(message)
-            .setCancelable(false)
-            .setPositiveButton("Allow") { _, _ ->
+        val builder =
+            AlertDialog.Builder(this)
+                .setTitle("Allow remote ${env.op}?")
+                .setMessage(message)
+                .setCancelable(false)
+                .setPositiveButton("Allow") { _, _ ->
+                    BridgeEvents.resolve(w.id, approved = true)
+                    showNext()
+                }
+                .setNegativeButton("Deny") { _, _ ->
+                    BridgeEvents.resolve(w.id, approved = false)
+                    showNext()
+                }
+        if (w.pending.offersAlwaysAllow) {
+            // Same as Settings → DroidCommand AI full control → Always allow without asking.
+            builder.setNeutralButton("Always allow") { _, _ ->
+                com.victorious.launch.VictorLaunchApp.instance.settings.setControllerFullControlEnabled(true)
                 BridgeEvents.resolve(w.id, approved = true)
                 showNext()
             }
-            .setNegativeButton("Deny") { _, _ ->
-                BridgeEvents.resolve(w.id, approved = false)
-                showNext()
-            }
-            .show()
+        }
+        builder.show()
     }
 }

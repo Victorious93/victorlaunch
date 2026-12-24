@@ -10,6 +10,7 @@ android.permission.ACCESS_FINE_LOCATION
 android.permission.ACCESS_NETWORK_STATE
 android.permission.EXPAND_STATUS_BAR
 android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_DATA_SYNC
 android.permission.INTERNET
 android.permission.MODIFY_AUDIO_SETTINGS
 android.permission.POST_NOTIFICATIONS

@@ -1,5 +1,6 @@
 package com.victorious.launch.fleet
 
+import android.Manifest
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +59,10 @@ import com.victorious.launch.theme.Magenta
 import com.victorious.launch.theme.Muted
 import com.victorious.launch.VictorLaunchApp
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.Switch
+import com.victorious.launch.core.fleet.FleetUpdateRules
+import com.victorious.launch.core.fleet.FleetUpdateState
 import androidx.compose.runtime.rememberCoroutineScope
 import android.content.Intent
 import android.net.Uri
@@ -74,9 +79,10 @@ import kotlinx.coroutines.withContext
  * One-tap fleet install/update. Opening the screen reads the live fleet feed
  * (Victorious93/fleet-manifest on GitHub Pages). Install or Update downloads that
  * app's release APK from its own GitHub repo, checks the SHA-256 against the feed
- * and the signer against the pin built into VictorLaunch, then hands it to the
- * system PackageInstaller, which always asks you to confirm. A local manifest and
- * a local APK still work for offline installs.
+ * and the signer against the pin built into VictorLaunch, then installs it. That
+ * runs as a background job ([FleetUpdates]), so it keeps going when you leave this
+ * screen; see [FleetUpdateRules] for when Android asks you to confirm. A local
+ * manifest and a local APK still work for offline installs.
  */
 @Composable
 fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
@@ -87,8 +93,10 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val abis = remember { Build.SUPPORTED_ABIS.toList() }
     var busy by remember { mutableStateOf<String?>(null) }
-    var progress by remember { mutableStateOf("") }
-    var progressFrac by remember { mutableStateOf(0f) }
+    val jobs by FleetUpdates.states.collectAsState()
+    var silent by remember { mutableStateOf(FleetUpdates.silentAllowed(activity)) }
+    val askNotifications =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { /* the job runs either way */ }
     var feedDate by remember { mutableStateOf<String?>(null) }
     var canInstall by remember { mutableStateOf(canRequestInstalls(activity)) }
     var hiddenFromList by remember { mutableStateOf(settings.fleetListHidden()) }
@@ -124,39 +132,19 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
         refreshFeed()
     }
     fun installFromFeed(row: FleetPlanRow) {
-        val asset = FleetDirectInstall.pickAsset(row.app, abis) ?: return
-        scope.launch {
-            busy = row.app.applicationId
-            progress = ""
-            progressFrac = 0f
-            try {
-                val sizeMb = asset.sizeBytes / (1024 * 1024)
-                val (file, digest) =
-                    withContext(Dispatchers.IO) {
-                        FleetDownloader.download(activity, asset) { done ->
-                            progress = "${done / (1024 * 1024)} of $sizeMb MB"
-                            progressFrac = if (asset.sizeBytes > 0) (done.toFloat() / asset.sizeBytes).coerceIn(0f, 1f) else 0f
-                        }
-                    }
-                val archive = withContext(Dispatchers.IO) { readArchive(activity, file.absolutePath) }
-                if (!FleetDirectInstall.downloadMatches(row, asset, archive.certs, digest)) {
-                    file.delete()
-                    note = "Refused ${row.app.name}: the download's checksum or signer doesn't match. The feed may be out of date. Nothing was installed."
-                    return@launch
-                }
-                if (!FleetPlanner.packageMatchesRow(row, archive.packageName)) {
-                    file.delete()
-                    note = "Refused ${row.app.name}: the download is ${archive.packageName ?: "not a readable app"}, not ${row.app.applicationId}. Nothing was installed."
-                    return@launch
-                }
-                note = "${row.app.name}: " + withContext(Dispatchers.IO) { FleetApkInstaller.startSession(activity, file, row.app.applicationId) }
-            } catch (e: Exception) {
-                note = "${row.app.name}: ${e.message ?: "download failed"}"
-            } finally {
-                busy = null
-                progress = ""
-            }
+        if (FleetDirectInstall.pickAsset(row.app, abis) == null) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        FleetUpdates.enqueue(activity, row)
+        note = "${row.app.name}: downloading in the background. You can leave this screen; a notification shows how it ends."
+    }
+    // A finished job changes what's installed, so plan the rows again.
+    val doneCount = jobs.values.count { it is FleetUpdateState.Done }
+    LaunchedEffect(doneCount) {
+        if (doneCount > 0) FleetApps.loadManifest(settings)?.let { rows = planFrom(activity, it, settings) }
     }
     LaunchedEffect(Unit) {
         val saved = FleetApps.loadManifest(settings)
@@ -217,7 +205,8 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
     }
     fun install(row: FleetPlanRow) {
         canInstall = canRequestInstalls(activity)
-        if (!canInstall) note = "Allow installs from VictorLaunch first, then tap again." else installFromFeed(row)
+        val privileged = silent && (VictorLaunchApp.instance.privileged.isReady() || settings.isRootShellAllowed())
+        if (!canInstall && !privileged) note = "Allow installs from VictorLaunch first, then tap again." else installFromFeed(row)
     }
     @Composable
     fun Group(title: String, list: List<FleetPlanRow>) {
@@ -231,10 +220,18 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
                     blocker = FleetDirectInstall.blocker(row, abis),
                     sizeBytes = FleetDirectInstall.pickAsset(row.app, abis)?.sizeBytes,
                     busy = busy,
-                    downloading = busy == row.app.applicationId,
-                    progress = progress,
-                    progressFrac = progressFrac,
+                    job = jobs[row.app.applicationId],
                     onInstall = { install(row) },
+                    onConfirm = {
+                        FleetUpdates.pendingConfirm(row.app.applicationId)?.let {
+                            try {
+                                activity.startActivity(Intent(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            } catch (e: Exception) {
+                                note = "${row.app.name}: couldn't open Android's confirm screen (${e.message})"
+                            }
+                        }
+                    },
+                    onCancel = { FleetUpdates.cancel(activity, row.app.applicationId) },
                     onFromFile = { pickFile(row) },
                     onRemove = { removeFromList(row) },
                     onOpenRepo = { openFleetRepo(activity, row.app.repo) },
@@ -270,11 +267,28 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
                 StatusPill("${toGet.size} to get", PillTone.INFO)
             }
             Text(
-                "Each app comes from its own GitHub release, is checked against its checksum and the signer built into VictorLaunch, then Android asks you to confirm.",
+                "Each app comes from its own GitHub release and is checked against its checksum and the signer built into VictorLaunch. Updates keep going in the background after you leave this screen.",
                 color = colors.muted,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 10.dp),
             )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Install without asking", color = colors.onBackground, fontSize = 14.sp)
+                    Text(
+                        "Uses Shizuku or root when you've turned them on, so Android shows no prompt. Without them, Android 12+ still skips the prompt for updates of apps VictorLaunch installed; anything else gets a Tap to finish notification.",
+                        color = colors.muted,
+                        fontSize = 12.sp,
+                    )
+                }
+                Switch(
+                    checked = silent,
+                    onCheckedChange = {
+                        silent = it
+                        FleetUpdates.setSilentAllowed(activity, it)
+                    },
+                )
+            }
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { pickManifest.launch(arrayOf("application/json", "*/*")) }) {
                     Text("Load a local manifest", color = colors.primary)
@@ -350,10 +364,10 @@ private fun FleetRow(
     blocker: String?,
     sizeBytes: Long?,
     busy: String?,
-    downloading: Boolean,
-    progress: String,
-    progressFrac: Float,
+    job: FleetUpdateState?,
     onInstall: () -> Unit,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
     onFromFile: () -> Unit,
     onRemove: () -> Unit,
     onOpenRepo: () -> Unit,
@@ -379,6 +393,14 @@ private fun FleetRow(
             val canFeedInstall = blocker == null && sizeBytes != null &&
                 (row.state == FleetRowState.UPDATE_AVAILABLE || row.state == FleetRowState.NOT_INSTALLED)
             when {
+                job is FleetUpdateState.NeedsConfirm ->
+                    Button(onClick = onConfirm, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                        Text("Finish")
+                    }
+                job?.running == true ->
+                    OutlinedButton(onClick = onCancel, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                        Text("Cancel")
+                    }
                 canFeedInstall ->
                     Button(onClick = onInstall, enabled = busy == null, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
                         Text(if (row.state == FleetRowState.NOT_INSTALLED) "Install" else "Update")
@@ -415,7 +437,6 @@ private fun FleetRow(
                     }
                     DropdownMenuItem(
                         text = { Text("Remove from this list") },
-                        enabled = !downloading,
                         onClick = {
                             menu = false
                             onRemove()
@@ -427,46 +448,29 @@ private fun FleetRow(
         if (blocker != null && row.trusted && row.state != FleetRowState.UP_TO_DATE && row.state != FleetRowState.DOWNGRADE) {
             Text(blocker, color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(start = 56.dp, top = 4.dp))
         }
-        if (downloading) {
-            LinearProgressIndicator(
-                progress = { progressFrac },
-                modifier = Modifier.fillMaxWidth().padding(start = 56.dp, top = 8.dp),
-                color = colors.primary,
-            )
-            Text("Downloading $progress", color = colors.primary, fontSize = 12.sp, modifier = Modifier.padding(start = 56.dp, top = 4.dp))
+        if (job != null) when (job) {
+            is FleetUpdateState.Downloading -> {
+                LinearProgressIndicator(
+                    progress = { job.fraction },
+                    modifier = Modifier.fillMaxWidth().padding(start = 56.dp, top = 8.dp),
+                    color = colors.primary,
+                )
+                Text(job.describe(row.app.name).removePrefix("${row.app.name}: "), color = colors.primary, fontSize = 12.sp, modifier = Modifier.padding(start = 56.dp, top = 4.dp))
+            }
+            is FleetUpdateState.Failed ->
+                Text(job.describe(row.app.name), color = colors.secondary, fontSize = 12.sp, modifier = Modifier.padding(start = 56.dp, top = 4.dp))
+            else -> {
+                if (job.running) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(start = 56.dp, top = 8.dp), color = colors.primary)
+                }
+                Text(job.describe(row.app.name), color = colors.primary, fontSize = 12.sp, modifier = Modifier.padding(start = 56.dp, top = 4.dp))
+            }
         }
     }
 }
 
 private fun planFrom(activity: Activity, manifest: FleetManifest, settings: com.victorious.launch.prefs.AppSettings) =
     FleetPlanner.plan(manifest, FleetApps.installedMap(activity.packageManager), FleetApps.extraPins(settings))
-
-/** Package name and signer certificates of an APK file that is not installed. */
-private data class ApkArchive(val packageName: String?, val certs: List<String>)
-
-private fun readArchive(activity: Activity, path: String): ApkArchive {
-    val pm = activity.packageManager
-    val flags =
-        if (Build.VERSION.SDK_INT >= 28) {
-            PackageManager.GET_SIGNING_CERTIFICATES
-        } else {
-            @Suppress("DEPRECATION")
-            PackageManager.GET_SIGNATURES
-        }
-    val info = pm.getPackageArchiveInfo(path, flags) ?: return ApkArchive(null, emptyList())
-    val certs =
-        try {
-            if (Build.VERSION.SDK_INT >= 28) {
-                info.signingInfo?.apkContentsSigners.orEmpty().map { SigningCerts.sha256Colon(it.toByteArray()) }
-            } else {
-                @Suppress("DEPRECATION")
-                info.signatures.orEmpty().map { SigningCerts.sha256Colon(it.toByteArray()) }
-            }
-        } catch (_: Exception) {
-            emptyList()
-        }
-    return ApkArchive(info.packageName, certs)
-}
 
 private fun canRequestInstalls(activity: Activity): Boolean =
     Build.VERSION.SDK_INT < 26 || activity.packageManager.canRequestPackageInstalls()

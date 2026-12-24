@@ -1,11 +1,8 @@
 package com.victorious.launch.ui
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.ui.Modifier
 
 /*
@@ -21,13 +18,14 @@ import androidx.compose.ui.Modifier
 /**
  * Padding for a full-screen page or full-screen dialog: clear of the status bar, the navigation
  * bar, a display cutout (also in landscape, where the buttons and cutout sit at the side) and the
- * keyboard. Put it on the page root, before `verticalScroll`, so the last item can scroll fully
+ * keyboard (`WindowInsets.safeDrawing`). Put it on the page root, before `verticalScroll`, so the last item can scroll fully
  * into view above the buttons.
  */
-fun Modifier.pageInsets(): Modifier = windowInsetsPadding(WindowInsets.safeDrawing)
+fun Modifier.pageInsets(): Modifier = safeDrawingPadding()
 
 /**
  * Padding for the home page itself: system bars and cutout, but not the keyboard, so the dock
  * does not jump up when a widget or the search bar opens the keyboard.
  */
-fun Modifier.homeInsets(): Modifier = windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+// The cutout padding sees the bars as already consumed, so each side gets the larger of the two, not both.
+fun Modifier.homeInsets(): Modifier = systemBarsPadding().displayCutoutPadding()

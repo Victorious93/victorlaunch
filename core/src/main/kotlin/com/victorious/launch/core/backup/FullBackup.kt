@@ -89,7 +89,6 @@ object FullBackup {
             Setting("share_target_pins", "Pinned share targets", Type.STRING),
             Setting("default_app_store", "Default app store", Type.STRING),
             Setting("battery_alert_pct", "Low battery alert level", Type.INT, 2..14),
-            Setting("droidcommand_features", "DroidCommand AI features", Type.BOOL),
         )
     private val SETTINGS_BY_KEY = SETTINGS.associateBy { it.key }
 

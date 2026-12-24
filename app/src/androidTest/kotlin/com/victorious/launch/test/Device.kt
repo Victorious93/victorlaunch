@@ -165,4 +165,19 @@ object Device {
     }
 
     fun artifactsDir(): File? = TestArtifacts.dir
+
+    /**
+     * Live Activity objects in VictorLaunch's process after a forced garbage collection, from the
+     * "Objects" block of `dumpsys meminfo`. More than the Activities on screen means one leaked.
+     */
+    fun activityCount(): Int {
+        repeat(3) {
+            Runtime.getRuntime().gc()
+            System.runFinalization()
+            SystemClock.sleep(300)
+        }
+        val meminfo = shell("dumpsys meminfo $PKG")
+        saveText("meminfo-activities.txt", meminfo)
+        return Regex("Activities:\\s+(\\d+)").find(meminfo)?.groupValues?.get(1)?.toInt() ?: -1
+    }
 }

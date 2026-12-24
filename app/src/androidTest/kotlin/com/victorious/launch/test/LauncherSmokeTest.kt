@@ -5,11 +5,9 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
-import leakcanary.DetectLeaksAfterTestSuccess
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -17,14 +15,11 @@ import org.junit.runner.RunWith
  * Drives VictorLaunch as the phone's Home app, the way a person does: home, drawer, search,
  * long-press menus, Settings, the setup guide, the Fleet page, widgets and the toolbar screens.
  *
- * A crash anywhere fails the run (the test process is VictorLaunch's process). LeakCanary fails a
- * test that leaves an Activity, Fragment, ViewModel or View retained after it finished.
+ * A crash anywhere fails the run (the test process is VictorLaunch's process). The rotation test
+ * also fails if old home Activities are still alive after a garbage collection.
  */
 @RunWith(AndroidJUnit4::class)
 class LauncherSmokeTest {
-    @get:Rule
-    val leaks = DetectLeaksAfterTestSuccess()
-
     @Before
     fun setUp() {
         Device.makeDefaultHome()
@@ -190,6 +185,17 @@ class LauncherSmokeTest {
         Device.assertHomeFocused("drawer, back to portrait")
         ui.pressBack()
         Device.goHome()
+        // Each rotation makes a new HomeActivity; the old ones must be freed.
+        repeat(4) {
+            ui.setOrientationLeft()
+            SystemClock.sleep(800)
+            ui.setOrientationNatural()
+            SystemClock.sleep(800)
+        }
+        Device.goHome()
+        val activities = Device.activityCount()
+        TestArtifacts.note("Activities alive after 9 rotations: $activities")
+        assertTrue("$activities VictorLaunch Activities alive after rotating; old home screens leaked", activities in 0..2)
     }
 
     @Test

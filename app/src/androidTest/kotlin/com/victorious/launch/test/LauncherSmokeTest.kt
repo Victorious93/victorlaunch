@@ -28,6 +28,16 @@ class LauncherSmokeTest {
     }
 
     @Test
+    fun switchSpacesAndReturn() {
+        Device.waitFor(By.text("Personal"), "Personal Space button").click()
+        Device.waitFor(By.text("Switch to Developer"), "Developer choice").click()
+        Device.waitFor(By.text("Developer"), "Developer Space button").click()
+        Device.waitFor(By.text("Switch to Personal"), "Personal choice").click()
+        Device.waitFor(By.text("Personal"), "restored Personal Space")
+        Device.assertHomeFocused("after Space round trip")
+    }
+
+    @Test
     fun home_showsAndIsNotBlank() {
         Device.assertHomeFocused("home")
         Device.assertNotBlank("home")

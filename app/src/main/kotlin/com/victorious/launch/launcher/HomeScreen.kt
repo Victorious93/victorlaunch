@@ -354,6 +354,8 @@ fun HomeScreen(
         }
     }
 
+    var activeSpace by remember(settings) { mutableStateOf(settings.selectedSpace()) }
+    val homeSettings = remember(settings, activeSpace) { settings.forHome(activeSpace) }
     val iconShape = remember(layoutRev) { settings.homeLayout().iconShape.toComposeShape() }
     CompositionLocalProvider(
         LocalNotificationBadges provides notificationBadges,
@@ -387,8 +389,16 @@ fun HomeScreen(
                 onHelp = { overlay = Overlay.HELP },
                 onSettings = { overlay = Overlay.SETTINGS },
             )
+            androidx.compose.runtime.key(activeSpace) {
             LawnchairWorkspace(
-                settings = settings,
+                settings = homeSettings,
+                onSpace = { target ->
+                    if (settings.selectSpace(target)) {
+                        activeSpace = target
+                    } else {
+                        android.widget.Toast.makeText(activity, "Could not load this Space", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
                 // Island apps too, so pins from the work profile resolve (by pin id, see PinIds).
                 apps = apps + islandApps,
                 catalog = catalog,
@@ -417,6 +427,7 @@ fun HomeScreen(
                 onGesture = runBinding,
                 homePresses = workspaceHomePresses,
             )
+            }
         }
         }
         when (overlay) {
@@ -426,18 +437,18 @@ fun HomeScreen(
                     AllAppsDrawer(
                         apps = apps,
                         islandApps = islandApps,
-                        islandHidden = settings.isIslandHidden(),
-                        tab = if (settings.isIslandHidden()) 0 else drawerTab,
-                        islandLocked = settings.launcherPreferences().islandTabLocked,
+                        islandHidden = homeSettings.isIslandHidden(),
+                        tab = if (homeSettings.isIslandHidden()) 0 else drawerTab,
+                        islandLocked = homeSettings.launcherPreferences().islandTabLocked,
                         searchFocused = searchFocused,
                         startWithVoice = drawerVoice,
                         onVoiceStarted = { drawerVoice = false },
                         catalog = catalog,
                         iconPack = iconPack,
-                        iconPackPackage = settings.iconPackPackage(),
-                        iconStyle = settings.iconStyle(),
+                        iconPackPackage = homeSettings.iconPackPackage(),
+                        iconStyle = homeSettings.iconStyle(),
                         onTab = { next ->
-                            if (next == 1 && settings.launcherPreferences().islandTabLocked) {
+                            if (next == 1 && homeSettings.launcherPreferences().islandTabLocked) {
                                 biometric.prompt(
                                     title = "Unlock Island",
                                     onOk = { drawerTab = 1 },
@@ -446,16 +457,16 @@ fun HomeScreen(
                                 drawerTab = next
                             }
                         },
-                        onLaunch = { app -> gatedLaunch(settings, biometric, app, catalog) },
+                        onLaunch = { app -> gatedLaunch(homeSettings, biometric, app, catalog) },
                         unlock = { title, onOk -> biometric.prompt(title = title, onOk = onOk) },
                         onPinWorkspace = { app ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            pinToWorkspace(settings, app)
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            pinToWorkspace(homeSettings, app)
                             layoutRev++
                         },
                         onPinDock = { app ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            val movedOut = pinToDock(settings, app, (apps + islandApps).map { it.pinId })
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            val movedOut = pinToDock(homeSettings, app, (apps + islandApps).map { it.pinId })
                             if (movedOut != null) {
                                 val name = (apps + islandApps).firstOrNull { it.pinId == movedOut }?.label ?: movedOut
                                 android.widget.Toast.makeText(activity, "Dock is full, so $name left the dock", android.widget.Toast.LENGTH_SHORT).show()
@@ -463,15 +474,15 @@ fun HomeScreen(
                             layoutRev++
                         },
                         onCreateFolder = { app ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            createFolderFromApp(settings, app)
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            createFolderFromApp(homeSettings, app)
                             layoutRev++
                         },
                         onAddToFolder = { app, folderId ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            settings.setWorkspace(
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            homeSettings.setWorkspace(
                                 com.victorious.launch.core.launcher.WorkspacePages.addToFolder(
-                                    settings.launcherPreferences().workspace,
+                                    homeSettings.launcherPreferences().workspace,
                                     folderId,
                                     app.pinId,
                                 ),
@@ -483,7 +494,7 @@ fun HomeScreen(
                         activity = activity,
                         onOpenIsland = { overlay = Overlay.ISLAND },
                         onOpenUrlTools = { activity.startActivity(UrlToolsActivity.intent(activity)) },
-                        settings = settings,
+                        settings = homeSettings,
                     )
                 }
             Overlay.SETTINGS ->

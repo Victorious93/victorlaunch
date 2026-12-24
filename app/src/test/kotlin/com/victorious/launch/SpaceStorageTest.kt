@@ -46,6 +46,26 @@ class SpaceStorageTest {
         assertEquals(listOf("phone"), reopened.launcherPreferences().dock)
     }
 
+    @Test fun scopedEditsKeepTheirOriginalDestination() {
+        val developer = settings.forHome(DEVELOPER)
+        settings.setDock(listOf("phone"))
+        settings.setDockWidgetId(42)
+        assertTrue(settings.selectSpace(DEVELOPER))
+        developer.setDock(dev.dock)
+        developer.setDockWidgetId(73)
+        developer.setHomeLayout(developer.homeLayout().copy(extraPages = 2))
+        assertTrue(settings.selectSpace(PERSONAL))
+        developer.setWorkspace(dev.items)
+        assertEquals(dev.items, developer.launcherPreferences().workspace)
+        assertTrue(settings.launcherPreferences().workspace.isEmpty())
+        assertEquals(listOf("phone"), settings.launcherPreferences().dock)
+        assertEquals(dev.dock, developer.launcherPreferences().dock)
+        assertEquals(42, settings.dockWidgetId())
+        assertEquals(73, developer.dockWidgetId())
+        assertEquals(2, developer.homeLayout().extraPages)
+        assertEquals(0, settings.homeLayout().extraPages)
+    }
+
     @Test fun corruptDestinationIsRefused() {
         prefs.edit().putString("spaces.developer.workspace", "[").apply()
         assertNull(settings.spaceLayout(DEVELOPER))

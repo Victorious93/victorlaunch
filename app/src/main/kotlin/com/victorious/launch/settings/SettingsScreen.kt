@@ -708,18 +708,15 @@ fun SettingsScreen(
                             if (island.hasWorkProfile() && !row.missing) {
                                 androidx.compose.material3.DropdownMenuItem(text = { Text("Clone to Island") }, onClick = {
                                     rowMenu = false
-                                    island.sendCommand(IslandCommandReceiver.CMD_CLONE, row.packageName)
-                                    note = "Clone requested for ${row.label}"
+                                    note = if (island.sendCommand(IslandCommandReceiver.CMD_CLONE, row.packageName)) "Clone requested for ${row.label}" else com.victorious.launch.core.island.IslandOwnership.LEAVE_ALONE
                                 })
                                 androidx.compose.material3.DropdownMenuItem(text = { Text("Freeze in Island") }, onClick = {
                                     rowMenu = false
-                                    island.sendCommand(IslandCommandReceiver.CMD_FREEZE, row.packageName)
-                                    note = "Island freeze requested for ${row.label}"
+                                    note = if (island.sendCommand(IslandCommandReceiver.CMD_FREEZE, row.packageName)) "Island freeze requested for ${row.label}" else com.victorious.launch.core.island.IslandOwnership.LEAVE_ALONE
                                 })
                                 androidx.compose.material3.DropdownMenuItem(text = { Text("Thaw in Island") }, onClick = {
                                     rowMenu = false
-                                    island.sendCommand(IslandCommandReceiver.CMD_UNFREEZE, row.packageName)
-                                    note = "Island unfreeze requested for ${row.label}"
+                                    note = if (island.sendCommand(IslandCommandReceiver.CMD_UNFREEZE, row.packageName)) "Island unfreeze requested for ${row.label}" else com.victorious.launch.core.island.IslandOwnership.LEAVE_ALONE
                                 })
                             }
                         }

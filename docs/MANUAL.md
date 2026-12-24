@@ -1030,7 +1030,7 @@ and a user-supplied URL only when you tap Expand). There is no telemetry.
 | `REQUEST_INSTALL_PACKAGES` | LSPatch patched-APK install **and** fleet Install/Update. Android still shows the system confirm sheet. Unknown-sources must be allowed for this app. |
 | `READ_PHONE_STATE` | Network Monitor RAT / data state. Runtime-granted. Off until you enable the monitor. |
 | `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Serving-cell ID and some signal fields. Runtime-granted. Cell info is blocked by the OS without this. |
-| `INTERNET` | GitHub widgets (`https://api.github.com`) and URL Tools (`https://www.virustotal.com` / `https://is.gd` on an explicit tap; unshorten follows the user-supplied URL's hosts only when you tap Expand). Tokens and API keys are in EncryptedSharedPreferences and are not exported. |
+| `INTERNET` | Fleet Install / Update (feed, release APKs, and icons of apps you haven't installed from `raw.githubusercontent.com/Victorious93/…`), GitHub widgets (`https://api.github.com`) and URL Tools (`https://www.virustotal.com` / `https://is.gd` on an explicit tap; unshorten follows the user-supplied URL's hosts only when you tap Expand). Tokens and API keys are in EncryptedSharedPreferences and are not exported. |
 | `BIND_NOTIFICATION_LISTENER_SERVICE` (on the listener service) | Opt-in notification badges and long-press previews. The OS only binds this after you grant Notification access. Content is not logged or exported. |
 
 Wallpaper is shown with `windowShowWallpaper`. VictorLaunch does not need `SET_WALLPAPER` to display the current wallpaper.
@@ -1116,7 +1116,7 @@ No claim. It is a heuristic. Rural GSM, carrier fallback, and a fake BTS can loo
 
 ## Privacy
 
-- `INTERNET` is used by GitHub widgets (`api.github.com`) and URL Tools (`virustotal.com`, `is.gd`, and a user-supplied URL on Expand). No crash reporter, no analytics SDK.
+- `INTERNET` is used by fleet Install / Update (the feed, release APKs, and app icons from `raw.githubusercontent.com/Victorious93/…`, only while that screen is open), GitHub widgets (`api.github.com`) and URL Tools (`virustotal.com`, `is.gd`, and a user-supplied URL on Expand). No crash reporter, no analytics SDK.
 - The GitHub fine-grained token is stored in EncryptedSharedPreferences / Android Keystore, excluded from Android backup, never logged, and never included in `config.export`.
 - A VirusTotal API key, if you save one in URL Tools, is stored the same way (its own `url_tools_secure` prefs file, excluded from backup). It is never logged and never included in `config.export`.
 - Notification badge previews stay in memory only. They are never logged and never included in `config.export`.

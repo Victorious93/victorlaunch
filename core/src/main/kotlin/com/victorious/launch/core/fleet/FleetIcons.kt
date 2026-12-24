@@ -1,0 +1,57 @@
+package com.victorious.launch.core.fleet
+
+/**
+ * Icons for fleet apps that are not installed yet, so the Install / Update list shows each app's
+ * real icon instead of a letter. The feed has no icon field, so the icon is read from the app's
+ * own repo at the exact release tag the feed names, from a few standard places. Only
+ * raw.githubusercontent.com is contacted, only for repos under [FleetDirectInstall.OWNER],
+ * redirects are not followed, and results (hits and misses) are cached.
+ */
+object FleetIcons {
+    const val HOST = "raw.githubusercontent.com"
+    const val MAX_BYTES = 512L * 1024
+    const val HIT_TTL_MS = 7L * 24 * 60 * 60 * 1000
+    const val MISS_TTL_MS = 24L * 60 * 60 * 1000
+
+    /** Where Android projects usually keep a PNG or WebP launcher icon, best first. */
+    val CANDIDATE_PATHS: List<String> =
+        listOf(
+            "fastlane/metadata/android/en-US/images/icon.png",
+            "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+            "app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
+            "app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
+        )
+
+    private val NAME = Regex("^[A-Za-z0-9_.-]+$")
+
+    /** The icon URLs to try for [app], or none when its repo or tag doesn't look safe. */
+    fun urls(app: FleetApp): List<String> {
+        val owner = if ('/' in app.repo) app.repo.substringBefore('/') else FleetDirectInstall.OWNER
+        val name = app.repo.substringAfter('/', app.repo)
+        if (!owner.equals(FleetDirectInstall.OWNER, ignoreCase = true)) return emptyList()
+        if (!NAME.matches(name) || !NAME.matches(app.releaseTag) || ".." in name || ".." in app.releaseTag) return emptyList()
+        return CANDIDATE_PATHS.map { "https://$HOST/${FleetDirectInstall.OWNER}/$name/${app.releaseTag}/$it" }
+    }
+
+    fun isAllowedIconUrl(url: String): Boolean =
+        url.startsWith("https://$HOST/${FleetDirectInstall.OWNER}/") && ".." !in url && '?' !in url && '#' !in url
+
+    /** PNG or WebP by their first bytes; anything else is refused before decoding. */
+    fun looksLikeImage(bytes: ByteArray): Boolean {
+        if (bytes.size < 12) return false
+        val png = bytes[0] == 0x89.toByte() && bytes[1] == 'P'.code.toByte() && bytes[2] == 'N'.code.toByte() && bytes[3] == 'G'.code.toByte()
+        val webp = String(bytes, 0, 4, Charsets.US_ASCII) == "RIFF" && String(bytes, 8, 4, Charsets.US_ASCII) == "WEBP"
+        return png || webp
+    }
+
+    /** Whether a cached hit or miss written at [savedAtMs] is still good at [nowMs]. */
+    fun fresh(savedAtMs: Long, nowMs: Long, hit: Boolean): Boolean =
+        nowMs - savedAtMs in 0..(if (hit) HIT_TTL_MS else MISS_TTL_MS)
+
+    /** A safe file name for the cache: the application id, plus the tag so a new release refreshes it. */
+    fun cacheName(app: FleetApp): String? {
+        val id = app.applicationId
+        if (!NAME.matches(id) || !NAME.matches(app.releaseTag)) return null
+        return "$id@${app.releaseTag}"
+    }
+}

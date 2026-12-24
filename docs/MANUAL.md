@@ -1001,6 +1001,13 @@ Settings → Help (or the `?` on home) shows this manual from app assets.
 
 Settings → **Device widgets**, or add the **Device info**, **Root status**, or **CPU, RAM and battery** widgets to the home screen. They refresh about once a minute and when you tap Refresh.
 
+**Network Monitor widget.** Shows the network type (for example **4G LTE**), the signal in dBm
+with a rough word (strong, good, weak, very weak), and the latest alert from the last 30 minutes
+or the cell ID. Red means no service or an unexpected 2G alert; amber means another recent alert
+or a reading older than 5 minutes. It shows only what Network Monitor already read: while the
+monitor is off it says **Monitor is off**. Tap it to open Network Monitor. It updates when the
+monitor takes a new reading, not on a timer.
+
 Root status is inferred from Magisk / KernelSU / APatch packages and well-known file paths. `su` is not started unless Dev panel → **Allow root** is on and you tap **Refresh now** on that screen.
 
 ---

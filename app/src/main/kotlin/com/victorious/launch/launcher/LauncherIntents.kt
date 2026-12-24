@@ -10,6 +10,7 @@ object LauncherIntents {
     const val EXTRA_OPEN = "open"
     const val GITHUB = "github"
     const val DEVICE = "device"
+    const val NETWORK = "network"
 
     val open = MutableStateFlow<String?>(null)
 

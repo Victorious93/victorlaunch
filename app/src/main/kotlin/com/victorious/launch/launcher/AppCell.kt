@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Dock
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PushPin
@@ -142,6 +143,17 @@ fun AppCell(
         CategoryPickerDialog(app = app, onDismiss = { pickCategory = false })
     }
     var inspect by remember { mutableStateOf(false) }
+    // Only with a pinned DroidCommand installed, and never for a locked app.
+    val askActivity = remember(context) { context.findActivity() }
+    val canAskDroidCommand = remember(menu, locked) { menu && !locked && askActivity != null && droidCommandReady(context) }
+    var askDroidCommand by remember { mutableStateOf(false) }
+    if (askDroidCommand && askActivity != null) {
+        AskDroidCommandDialog(
+            askActivity,
+            initial = com.victorious.launch.core.fleet.DroidCommandAssist.aboutAppPrompt(app.label, app.packageName),
+            onDismiss = { askDroidCommand = false },
+        )
+    }
     if (inspect) {
         com.victorious.launch.inspect.AppInspectorDialog(app.packageName, app.label) { inspect = false }
     }
@@ -255,6 +267,7 @@ fun AppCell(
             MenuItem("Settings while open", Icons.Filled.Tune, close) { perApp = true }
             MenuItem("App info", Icons.Filled.Info, close) { AppActions.appInfo(context, app) }
             MenuItem("Inspect / extract APK", Icons.Filled.Search, close) { inspect = true }
+            if (canAskDroidCommand) MenuItem("Ask DroidCommand about this app", Icons.Filled.AutoAwesome, close) { askDroidCommand = true }
             MenuItem("Open in store", Icons.Filled.Shop, close) { AppActions.openInPlayStore(context, app) }
             if (onRemove != null) MenuItem("Remove from here", Icons.Filled.RemoveCircleOutline, close) { onRemove() }
             when (uninstall) {
@@ -329,4 +342,12 @@ private fun isLockedApp(packageName: String): Boolean =
         packageName in com.victorious.launch.VictorLaunchApp.instance.settings.launcherPreferences().lockedPackages
     } catch (_: Exception) {
         false
+    }
+
+/** The Activity behind a Compose context, for the activity-result launcher in Ask DroidCommand. */
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? =
+    when (this) {
+        is android.app.Activity -> this
+        is android.content.ContextWrapper -> baseContext.findActivity()
+        else -> null
     }

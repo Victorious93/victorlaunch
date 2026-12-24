@@ -243,14 +243,50 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
     pick a black card at 50%. **Pass:** a half-dark card shows behind it, and the Text section says
     its text can't be changed. Restart the phone. **Pass:** sizes, places and looks are still there.
 
-12. **Long-press menu fits the screen.** Long-press an app in the dock and one high on home.
-    **Pass:** the whole menu sits between the status bar and the navigation buttons, and if it is
-    long it scrolls so **Remove from here** and **Uninstall** can be reached.
-13. **Pair DroidCommand AI.** Settings → **Fleet** → **Pair DroidCommand AI**. **Pass:** the card says
-    in one line whether DroidCommand AI is trusted and shows its key next to the pinned key. Tap
-    **Check connection**. **Pass:** it says *Connected* with a DroidCommand AI build that has the status
-    bridge (droidcommand-AI PR #555), or says that the build doesn't answer status requests with an
-    older one. With a build signed by another key, **Pair DroidCommand AI** asks before trusting it.
+## 12. Your Dec 24 feedback (PRs #163 to #177, #185, #187)
+
+1. **Fleet page and Install / Update.** **Pass:** MatchVictorious isn't listed. With VictorBots,
+   Victorious Browser or ShizukuV installed, each shows under **On this phone, not in the feed**.
+   Apps you haven't installed show their real icon where their repo has one (8 of 15 do today).
+2. **Mods.** Open Home → Mods. **Pass:** the status row shows tools installed, modules and your root
+   manager. Installed Geto and MMRL show **Open** and **Get latest**, not **Download**. The second card
+   reads **LSPatch-V**. The module pill turns into a count, or into **Module check failed** with a
+   retry button, never stays on "Checking". **About, needs and risks** explains each tool.
+3. **My modules.** Tap the box icon on the home toolbar. **Pass:** your Xposed modules are listed,
+   yours first with **Yours**; **List root modules** shows the folder names or says why it can't.
+4. **Airplane toggle.** Network Monitor → toggle airplane (with Shizuku). **Pass:** the result reads
+   "airplane on; airplane off" with no SecurityException; if it says "by setting only", note it.
+5. **Network Monitor widget and tile.** Add the widget and the Quick Settings tile. **Pass:** the
+   widget shows the network type and signal; the tile turns the monitor on and off.
+6. **Dock and pages.** Pin apps to the dock. **Pass:** the grid icon disappears; swipe up still opens
+   the drawer. Swipe to the Fleet page and back. **Pass, or note exactly where your finger starts if
+   it fails:** you get back to home; **Back to home** always works. Tap the page line: Page overview
+   opens and **Add page** adds one.
+7. **Search bar.** **Pass:** the bar above the dock opens search, the mic starts voice search, the
+   assistant opens, and the store button asks which store when you have more than one (tick
+   **Always use this store** once, then a long-press asks again). The drawer's search field has the
+   same assistant and store buttons.
+8. **Island pins.** Pin an Island app to home and to the dock. **Pass:** both show with the work badge
+   and open in the work profile; with the Island tab locked, they ask for your fingerprint first.
+9. **Widgets.** **Pass:** VictorLaunch widgets are rounded, in your theme colour, with previews and
+   descriptions in the picker. **PC keyboard & mouse** opens Victorious Keyboard's screen.
+
+## 13. Low battery alert
+
+1. Settings → **Power tools** → **Low battery alert** → turn on **Remind me
+   when battery is low**. On Android 13 or newer, allow notifications.
+   **Pass:** the switch stays on and no warning line shows.
+2. Set **Alert at** to a level a few points under the battery now, unplug and
+   let it drain (or use `adb shell dumpsys battery unplug` and
+   `adb shell dumpsys battery set level N`). **Pass:** one *Battery at N%*
+   alert shows when it reaches the level, and no second one as it keeps
+   dropping.
+3. Plug in (or `adb shell dumpsys battery reset`). **Pass:** the alert goes
+   away. Unplug and drop to the level again. **Pass:** it alerts once more.
+4. Tap the alert. **Pass:** Android's battery screen opens.
+5. Force-stop VictorLaunch, then set a level under the threshold with adb.
+   **Pass:** the alert still shows within about 15 minutes. [Guessing] Doze can
+   push this later while the screen is off.
 
 ## Also new since Dec 22 (no separate check needed)
 
@@ -259,6 +295,28 @@ Most used row, the New chip, Lock home layout and backup import checks. PRs #124
 to #155 also add infinite scroll, the drawer A to Z bar, a dark-theme schedule,
 the DroidCommand gesture and drawer mic long-press, and the terminal shortcut. If
 anything there looks wrong while you test, add a line to the table.
+
+## 14. Ask DroidCommand about an app, DroidCommand Notes (ROADMAP W6)
+
+Needs the pinned DroidCommand AI from section 4, with a model set up.
+
+1. Long-press any app → **Ask DroidCommand about this app**. **Pass:** the Ask DroidCommand card
+   opens with a question naming that app and its package. Tap **Ask**, then **Allow** in DroidCommand.
+   **Pass:** the answer shows in the card.
+2. Lock an app, then long-press it. **Pass:** the menu has no Ask DroidCommand item.
+3. Type "notes" in drawer search. **Pass:** **Open DroidCommand Notes** opens DroidCommand's Notes.
+4. On a phone without DroidCommand. **Pass:** the long-press item doesn't show.
+
+## 16. Long-press menu and DroidCommand pairing (PR #204)
+
+1. **Long-press menu fits the screen.** Long-press an app in the dock and one high on home.
+    **Pass:** the whole menu sits between the status bar and the navigation buttons, and if it is
+    long it scrolls so **Remove from here** and **Uninstall** can be reached.
+2. **Pair DroidCommand AI.** Settings → **Fleet** → **Pair DroidCommand AI**. **Pass:** the card says
+    in one line whether DroidCommand AI is trusted and shows its key next to the pinned key. Tap
+    **Check connection**. **Pass:** it says *Connected* with a DroidCommand AI build that has the status
+    bridge (droidcommand-AI PR #555), or says that the build doesn't answer status requests with an
+    older one. With a build signed by another key, **Pair DroidCommand AI** asks before trusting it.
 
 ## Results
 
@@ -275,6 +333,9 @@ anything there looks wrong while you test, add a line to the table.
 | 9 | Redesign: look, Settings, drawer, Mods, GitHub | | | not run | |
 | 10 | Settings per app | | | not run | |
 | 11 | Widget move, resize and look | | | not run | |
+| 12 | Dec 24 feedback fixes | | | not run | |
+| 13 | Low battery alert | | | not run | |
+| 14 | Ask DroidCommand about an app, DroidCommand Notes | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

@@ -45,6 +45,14 @@
     <uses-permission android:name="com.victorious.launch.permission.READ_FLEET_THEME" />
 
     <!--
+      Island inactivity wipe (docs/INACTIVITY_WIPE.md), off by default: BOOT_COMPLETED re-checks the deadline after a
+      reboot, and POST_NOTIFICATIONS shows the 24 h and 1 h warnings
+      and the opt-in low battery alert (Android 13+), asked only after its Settings switch is on.
+    -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
       Island commands (clone, freeze, hide, offline, wipe) cross from the personal
       profile to VictorLaunch's own copy in the work profile. Only an app signed with
       the VictorLaunch key may start them; without this any app could freeze, hide or
@@ -89,11 +97,14 @@
 
     <queries>
         <package android:name="com.termux" />
+        <package android:name="com.victorious.keyboard" />
+        <package android:name="com.victorious.keyboard.debug" />
         <package android:name="ai.droidcommand.app" />
         <package android:name="com.victorious.sms" />
         <package android:name="com.victorious.browser" />
         <package android:name="com.victorious.mesh" />
         <package android:name="com.victorious.mango" />
+        <package android:name="com.victorious.victorroot" />
         <package android:name="ai.victorious.filemanager" />
         <package android:name="ai.victorious.filemanager.debug" />
         <package android:name="moe.shizuku.privileged.api" />
@@ -207,6 +218,19 @@
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
                 <action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".island.wipe.InactivityWipeAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Exported only because BOOT_COMPLETED is a protected broadcast that only the system can send. -->
+        <receiver
+            android:name=".island.wipe.InactivityWipeBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 
@@ -334,6 +358,28 @@
                 <action android:name="com.victorious.launch.action.GITHUB_REFRESH" />
             </intent-filter>
         </receiver>
+        <!-- Quick Settings tile: turns Network Monitor on or off (BIND_QUICK_SETTINGS_TILE lets only the system bind it). -->
+        <service
+            android:name=".network.NetworkTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_network"
+            android:label="@string/widget_network"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".widgets.PcInputWidget"
+            android:exported="true"
+            android:label="@string/widget_pc_input">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pc_input" />
+        </receiver>
         <receiver
             android:name=".widgets.NetworkWidget"
             android:exported="true"
@@ -419,6 +465,36 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Island vault: runs only inside Island (checks it is the profile owner). Not exported. -->
+        <activity
+            android:name=".island.vault.IslandVaultActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.VictorLaunch" />
+        <!-- "Save to Island vault" share target. Off until Island's copy turns it on, so it never appears in the
+             personal profile. Every share asks before anything is saved. -->
+        <activity-alias
+            android:name=".island.vault.SaveToIslandVault"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/island_vault_share_label"
+            android:targetActivity=".island.vault.IslandVaultActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Hands one decrypted vault file, read-only, to the Island app the owner picks. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.vaultfiles"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/vault_paths" />
+        </provider>
         <!-- Opt-in: watches the wired/USB headset button key for double, triple and long presses.
              Never consumes the key and reads no window content. -->
         <service

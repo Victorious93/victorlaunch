@@ -295,6 +295,9 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   don't show in folders. Long-press a folder and pick **Rename folder** to
   name it (up to 40 characters). To take a folder off home, long-press it and pick **Remove folder
   from home**; its apps stay in the drawer.
+- The dock's app-drawer button shows only while the dock is empty. Once you pin apps there it hides,
+  and swipe up (or any gesture set to **Open app drawer**) opens the drawer. If you rebind every
+  gesture away from the drawer, the button comes back so the drawer is never out of reach.
 - **Undo.** After you remove an app or a folder from home, a bar offers **Undo** for 6 seconds. It
   puts the item back where it was. Widgets come back too: VictorLaunch keeps a removed widget's
   slot until Undo runs out, then lets it go (and on the next fresh start, if VictorLaunch was

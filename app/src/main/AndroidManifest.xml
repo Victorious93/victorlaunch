@@ -45,6 +45,13 @@
     <uses-permission android:name="com.victorious.launch.permission.READ_FLEET_THEME" />
 
     <!--
+      Island inactivity wipe (docs/INACTIVITY_WIPE.md), off by default: BOOT_COMPLETED re-checks the deadline after a
+      reboot, and POST_NOTIFICATIONS shows the 24 h and 1 h warnings.
+    -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
       Island commands (clone, freeze, hide, offline, wipe) cross from the personal
       profile to VictorLaunch's own copy in the work profile. Only an app signed with
       the VictorLaunch key may start them; without this any app could freeze, hide or
@@ -89,11 +96,14 @@
 
     <queries>
         <package android:name="com.termux" />
+        <package android:name="com.victorious.keyboard" />
+        <package android:name="com.victorious.keyboard.debug" />
         <package android:name="ai.droidcommand.app" />
         <package android:name="com.victorious.sms" />
         <package android:name="com.victorious.browser" />
         <package android:name="com.victorious.mesh" />
         <package android:name="com.victorious.mango" />
+        <package android:name="com.victorious.victorroot" />
         <package android:name="ai.victorious.filemanager" />
         <package android:name="ai.victorious.filemanager.debug" />
         <package android:name="moe.shizuku.privileged.api" />
@@ -207,6 +217,19 @@
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
                 <action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".island.wipe.InactivityWipeAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Exported only because BOOT_COMPLETED is a protected broadcast that only the system can send. -->
+        <receiver
+            android:name=".island.wipe.InactivityWipeBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 
@@ -333,6 +356,28 @@
             <intent-filter>
                 <action android:name="com.victorious.launch.action.GITHUB_REFRESH" />
             </intent-filter>
+        </receiver>
+        <!-- Quick Settings tile: turns Network Monitor on or off (BIND_QUICK_SETTINGS_TILE lets only the system bind it). -->
+        <service
+            android:name=".network.NetworkTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_network"
+            android:label="@string/widget_network"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".widgets.PcInputWidget"
+            android:exported="true"
+            android:label="@string/widget_pc_input">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_pc_input" />
         </receiver>
         <receiver
             android:name=".widgets.NetworkWidget"

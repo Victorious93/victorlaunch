@@ -63,6 +63,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import com.victorious.launch.core.fleet.FleetDirectInstall
+import com.victorious.launch.core.fleet.FleetRepoLinks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -217,6 +218,7 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
                     progressFrac = progressFrac,
                     onInstall = { install(row) },
                     onFromFile = { pickFile(row) },
+                    onOpenRepo = { openFleetRepo(activity, row.app.repo) },
                 )
             }
         }
@@ -324,6 +326,7 @@ private fun FleetRow(
     progressFrac: Float,
     onInstall: () -> Unit,
     onFromFile: () -> Unit,
+    onOpenRepo: () -> Unit,
 ) {
     val colors = LocalFleetColors.current
     var menu by remember { mutableStateOf(false) }
@@ -355,20 +358,32 @@ private fun FleetRow(
                 row.state == FleetRowState.UNTRUSTED -> StatusPill("Untrusted", PillTone.BAD)
                 else -> StatusPill("From a file", PillTone.NEUTRAL)
             }
-            if (row.trusted) {
+            val repoUrl = FleetRepoLinks.url(row.app.repo)
+            if (row.trusted || repoUrl != null) {
                 Box {
                     IconButton(onClick = { menu = true }) {
                         Icon(Icons.Outlined.MoreVert, contentDescription = "More for ${row.app.name}", tint = colors.muted)
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text("Install from a file…") },
-                            enabled = busy == null,
-                            onClick = {
-                                menu = false
-                                onFromFile()
-                            },
-                        )
+                        if (repoUrl != null) {
+                            DropdownMenuItem(
+                                text = { Text("Open on GitHub") },
+                                onClick = {
+                                    menu = false
+                                    onOpenRepo()
+                                },
+                            )
+                        }
+                        if (row.trusted) {
+                            DropdownMenuItem(
+                                text = { Text("Install from a file…") },
+                                enabled = busy == null,
+                                onClick = {
+                                    menu = false
+                                    onFromFile()
+                                },
+                            )
+                        }
                     }
                 }
             }

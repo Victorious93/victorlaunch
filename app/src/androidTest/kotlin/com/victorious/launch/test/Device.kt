@@ -94,22 +94,32 @@ object Device {
         ui.waitForIdle()
     }
 
-    /** Scrolls the first scrollable container until [text] shows, then returns it. */
+    /**
+     * Scrolls the first scrollable container down, then up, until [text] shows, then returns it.
+     * (A Settings page can open part-way down: it keeps the scroll position of the page before.)
+     */
     fun scrollTo(
         text: String,
         maxSwipes: Int = 25,
     ): UiObject2 {
-        repeat(maxSwipes) {
-            ui.findObject(By.text(text))?.let { return it }
-            val area = ui.findObject(By.scrollable(true))
-            if (area != null) {
-                area.scroll(androidx.test.uiautomator.Direction.DOWN, 0.8f)
-            } else {
-                ui.swipe(ui.displayWidth / 2, ui.displayHeight * 3 / 4, ui.displayWidth / 2, ui.displayHeight / 4, 20)
+        for (direction in listOf(androidx.test.uiautomator.Direction.DOWN, androidx.test.uiautomator.Direction.UP)) {
+            for (i in 0 until maxSwipes) {
+                ui.findObject(By.text(text))?.let { return it }
+                val area = ui.findObject(By.scrollable(true))
+                val moved =
+                    if (area != null) {
+                        area.scroll(direction, 0.8f)
+                    } else {
+                        val (from, to) = if (direction == androidx.test.uiautomator.Direction.DOWN) 3 to 1 else 1 to 3
+                        ui.swipe(ui.displayWidth / 2, ui.displayHeight * from / 4, ui.displayWidth / 2, ui.displayHeight * to / 4, 20)
+                        true
+                    }
+                ui.waitForIdle()
+                if (!moved) break
             }
-            ui.waitForIdle()
+            ui.findObject(By.text(text))?.let { return it }
         }
-        return waitFor(By.text(text), "\"$text\" after scrolling", 2_000)
+        return waitFor(By.text(text), "\"$text\" after scrolling both ways", 2_000)
     }
 
     fun focusedWindow(): String =

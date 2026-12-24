@@ -482,7 +482,7 @@ fun AllAppsDrawer(
                             }
                             // Existing home folders this app isn't in yet (locked folders stay out of the list).
                             val prefs = settings.launcherPreferences()
-                            com.victorious.launch.core.launcher.WorkspacePages.foldersWithout(prefs.workspace, app.packageName)
+                            com.victorious.launch.core.launcher.WorkspacePages.foldersWithout(prefs.workspace, app.pinId)
                                 .filterNot { com.victorious.launch.core.launcher.FolderLock.isLocked(it, prefs.lockedFolders) }
                                 .take(MAX_FOLDER_TARGETS)
                                 .forEach { f ->

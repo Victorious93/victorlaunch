@@ -100,6 +100,12 @@ To pause or resume the profile: **Pause Island** / **Resume Island** (Quiet mode
 ![Island provisioning](screenshots/03-island-provision.png)
 *Placeholder: Android managed-profile provision flow.*
 
+**Island apps on home and in the dock.** Pin to home, Pin to dock and Add to folder work for
+Island apps too. Their icons keep the work badge, they open in the work profile, and when the
+Island tab is locked they ask for the same unlock. A pin remembers which profile it came from, so
+the same app in both profiles can be pinned twice. If the work profile is removed, its pins stop
+showing; your personal pins are not affected.
+
 ### 4. Pair to the controller
 
 Status tiles stay empty until VictorLaunch can **authorize** DroidCommand AI **by package + signing certificate**.

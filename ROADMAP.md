@@ -160,3 +160,25 @@ Coordinate with [VictorRoot’s implementation plan](https://github.com/Victorio
 2. Show last verified framework status with its timestamp. Missing, stale or denied evidence must display unknown. Do not request root during launcher startup.
 3. Route system changes to Vector-V management and single-app rootless work to LSPatch-V through explicit user actions. Leave approval, signing and recovery to the appropriate manager.
 4. Test absent, mismatched, outdated and verified VictorRoot installations. Verify Home, dock and app drawer remain usable in every case. Keep Geto and MMRL controls independent.
+
+## Owner feedback (2026-12-24)
+
+All done 2026-12-24 and merged on green CI; none phone-tested.
+
+| # | Item | PR |
+|---|---|---|
+| F1 | Fleet list: no standalone apps, VictorBots and ShizukuV known, installed apps the feed lacks listed | #163, #168 |
+| F2 | Mods: Open when installed, module check can fail and retry, LSPatch-V naming, Vector manager detected | #164 |
+| F3 | Airplane toggle without the protected broadcast | #165 |
+| F4 | Dock drawer button hides once apps are pinned | #166 |
+| F5 | Fleet page Back to home, pages button, clearer page line | #167 |
+| F6 | What each root tool does, needs and risks | #169, #177 |
+| F7 | My modules screen and button | #170, #175 |
+| F8 | Real icons for fleet apps that aren't installed | #171 |
+| F9 | Network Monitor home widget | #172 |
+| F10 | Search bar above the dock and in the drawer, with an app store picker | #173, #177 |
+| F11 | Rounded themed widgets with picker previews | #174 |
+| F12 | Island apps pinned to home or the dock show and open in the work profile | #176 |
+
+Still open: the swipe back from the Fleet page (no cause found in code, needs a phone), and feed entries for VictorBots, ShizukuV and Victorious Browser plus PNG icons in seven repos, which belong to other repos.
+

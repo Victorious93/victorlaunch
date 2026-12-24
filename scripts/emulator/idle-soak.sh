@@ -166,6 +166,116 @@ dumps end
 log "idle done"
 
 # ---------------------------------------------------------------- wake and unlock
+keyguard_state() {
+  {
+    echo "--- $1"
+    ash dumpsys window | grep -m1 'mCurrentFocus'
+    ash dumpsys window policy | grep -iE 'keyguard|showing|occluded' | head -n 12
+    ash dumpsys power | grep -m1 -o 'mWakefulness=[A-Za-z]*'
+    ash dumpsys activity activities | grep -m3 -E 'ResumedActivity|topResumedActivity'
+  } >> "$OUT/soak-keyguard.txt"
+}
+adb shell dumpsys deviceidle unforce >/dev/null
+adb shell dumpsys battery reset >/dev/null
+# Long enough that the screen does not time out while the checks below run.
+adb shell settings put system screen_off_timeout 600000
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 3
+keyguard_state "after wake"
+shot soak-wake-lockscreen || fail "the lock screen was blank on wake"
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+sleep 2
+adb shell uiautomator dump /sdcard/soak-bouncer.xml >/dev/null 2>&1
+adb pull /sdcard/soak-bouncer.xml "$OUT/soak-bouncer.xml" >/dev/null 2>&1
+if ! grep -qE 'com.android.systemui:id/(key1|pinEntry|key_enter)' "$OUT/soak-bouncer.xml" 2>/dev/null; then
+  # Some builds need a swipe up to bring the PIN pad.
+  read -r W H < <(ash wm size | grep -oE '[0-9]+x[0-9]+' | tail -n1 | tr x ' ')
+  adb shell input swipe $(( ${W:-1080} / 2 )) $(( ${H:-2400} * 4 / 5 )) $(( ${W:-1080} / 2 )) $(( ${H:-2400} / 5 )) 300
+  sleep 2
+  adb shell uiautomator dump /sdcard/soak-bouncer.xml >/dev/null 2>&1
+  adb pull /sdcard/soak-bouncer.xml "$OUT/soak-bouncer.xml" >/dev/null 2>&1
+fi
+if grep -qE 'com.android.systemui:id/(key1|pinEntry|key_enter)' "$OUT/soak-bouncer.xml" 2>/dev/null; then
+  log "PIN pad is on screen"
+else
+  fail "the PIN pad did not show after waking (see soak-pin-pad.png, soak-bouncer.xml)"
+fi
+keyguard_state "PIN pad"
+shot soak-pin-pad || fail "the PIN pad screen was blank"
+# Type the PIN one key at a time, the way a finger does, then Enter.
+for digit in $(echo "$PIN" | grep -o .); do
+  adb shell input keyevent "KEYCODE_$digit"
+done
+adb shell input keyevent KEYCODE_ENTER
+sleep 4
+keyguard_state "after PIN"
+unlocked=0
+for _ in 1 2 3; do
+  case "$(focus)" in *"$PKG"*) unlocked=1; break ;; esac
+  adb shell input keyevent KEYCODE_HOME
+  sleep 3
+done
+if [ $unlocked -eq 1 ]; then
+  log "home shows after unlock"
+else
+  keyguard_state "home missing"
+  adb shell uiautomator dump /sdcard/soak-after-pin.xml >/dev/null 2>&1
+  adb pull /sdcard/soak-after-pin.xml "$OUT/soak-after-pin.xml" >/dev/null 2>&1
+  fail "home did not show after unlocking; focus: $(focus)"
+fi
+shot soak-home-after-unlock || fail "the screen was blank after unlocking"
+echo "----- keyguard and focus during wake"; cat "$OUT/soak-keyguard.txt"
+echo "----- screens"; cat "$OUT/soak-screens.txt"
+adb shell locksettings clear --old "$PIN" >/dev/null 2>&1 || true
+adb shell locksettings set-pin "$PIN" >/dev/null || fail "could not set a lock PIN"
+adb shell cmd package set-home-activity "$HOME_CMP" >/dev/null
+adb shell settings put system screen_off_timeout 30000
+adb shell settings put global stay_on_while_plugged_in 0
+adb shell svc power stayon false >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard >/dev/null 2>&1 || true
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+# A little use, as a person would: open the drawer and come back.
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+case "$(focus)" in *"$PKG"*) ;; *) warn "VictorLaunch did not have focus before locking: $(focus)";; esac
+shot soak-before-lock || warn "home looked blank before locking"
+START_PID=$(pid_of)
+dumps start
+adb logcat -c -b all >/dev/null 2>&1 || true
+
+adb shell dumpsys battery unplug
+adb shell input keyevent KEYCODE_SLEEP
+sleep 5
+log "locked; pid=$START_PID"
+
+# ---------------------------------------------------------------- idle
+END=$(( $(date +%s) + MINUTES * 60 ))
+minute=0
+cycle_start=$(date +%s)
+adb shell dumpsys deviceidle force-idle deep >/dev/null
+in_window=0
+while [ "$(date +%s)" -lt "$END" ]; do
+  sample "$minute"
+  now=$(date +%s)
+  if [ $in_window -eq 0 ] && [ $(( now - cycle_start )) -ge $(( IDLE_MINUTES * 60 )) ]; then
+    # Maintenance window: Doze lets jobs and alarms run for a short while, as it does overnight.
+    adb shell dumpsys deviceidle unforce >/dev/null
+    in_window=1; cycle_start=$now
+  elif [ $in_window -eq 1 ] && [ $(( now - cycle_start )) -ge "$WINDOW_SECONDS" ]; then
+    adb shell dumpsys deviceidle force-idle deep >/dev/null
+    in_window=0; cycle_start=$now
+  fi
+  sleep "$SAMPLE_SECONDS"
+  minute=$(( minute + SAMPLE_SECONDS / 60 ))
+done
+sample "$minute"
+adb logcat -d -b all -v threadtime > "$OUT/soak-logcat-idle.txt" 2>/dev/null
+dumps end
+log "idle done"
+
+# ---------------------------------------------------------------- wake and unlock
 adb shell dumpsys deviceidle unforce >/dev/null
 adb shell dumpsys battery reset >/dev/null
 adb shell input keyevent KEYCODE_WAKEUP

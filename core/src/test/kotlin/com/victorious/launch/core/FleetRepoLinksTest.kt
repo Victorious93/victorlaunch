@@ -53,4 +53,23 @@ class FleetRepoLinksTest {
             .rows.first { "com.victorious.bots" in it.packages }
         assertFalse(botsInstalled.comingSoon)
     }
+
+    @Test
+    fun theSixteenPickedAppsAreListedAndComingSoonWithoutAFeedEntry() {
+        val picked = listOf(
+            "com.victorious.victorroot", "framework.victorious.networking.v2", "ai.victorious.notes", "com.victorious.store",
+            "com.victorious.tether", "com.victorious.victorauth", "com.victorious.rustdeskv", "com.victorious.victordrax",
+            "com.victorious.recovery", "ai.victorious.fleetguide", "com.victorious.victorbase", "com.victorious.victorsignal",
+            "com.victorious.mindmap", "com.victorious.trade", "com.victorious.charge", "com.victorious.victorbreach",
+        )
+        val dash = FleetDashboardFactory.build(null, emptyMap(), null, null, nowMs = 0L)
+        picked.forEach { pkg ->
+            val row = dash.rows.firstOrNull { pkg in it.packages }
+            assertNotNull("$pkg is not on the fleet page", row)
+            assertTrue("$pkg should be Coming soon", row!!.comingSoon)
+            assertNotNull(FleetRepoLinks.url(row.repo))
+        }
+        // Excluded at Victorious's word: BOZ, VictoryPed and MatchVictorious stay off the fleet list.
+        assertFalse(dash.rows.any { r -> r.packages.any { it in setOf("com.victorious.victoryped", "com.victorious.match") } })
+    }
 }

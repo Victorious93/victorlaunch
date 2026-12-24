@@ -65,6 +65,16 @@ interface LauncherHost {
 
     /** Open one fleet action after the user allowed it on the phone. False if it couldn't start. */
     fun openFleetAction(action: com.victorious.launch.core.fleet.FleetPublicAction): Boolean = false
+
+    /** The Island inactivity wipe as it stands. A host without it reports `available: false`. */
+    fun islandWipeTimer(): JsonObject = buildJsonObject { put("available", false) }
+
+    /**
+     * Apply settings the owner allowed on the phone; return the new state (same shape as [islandWipeTimer]).
+     * Throws [GateException] when they can't apply, for example with no work profile or no screen lock.
+     */
+    fun setIslandWipeTimer(settings: com.victorious.launch.core.island.InactivityWipeSettings): JsonObject =
+        throw GateException(ErrorCategory.NOT_AVAILABLE, "the inactivity wipe isn't available here")
 }
 
 data class InstalledApp(val packageName: String, val label: String, val userSerial: Long)
@@ -239,6 +249,13 @@ class BridgeDispatcher(
             return BridgeResponse.fail(env.requestId, ErrorCategory.UNSUPPORTED_OP, "unsupported op ${env.op}")
         }
         val isLocalUi = sourceNodeRef == self || sourceNodeRef == Protocol.PACKAGE_NAME
+        if (RemoteActionPolicy.controllerOnlyRefused(env.op, callerIsPinnedController, isLocalUi)) {
+            return finish(
+                env,
+                sourceNodeRef,
+                BridgeResponse.fail(env.requestId, ErrorCategory.UNAUTHORIZED, "only DroidCommand AI may use ${env.op}"),
+            )
+        }
         // Fleet Orchestrator contract: read ops answer directly for any paired
         // (package+cert-verified) caller. Only actions need the generic external-control
         // switch, except for droidcommand-AI (pinned package+cert) and our own UI.
@@ -323,6 +340,31 @@ class BridgeDispatcher(
                     PendingConfirm(
                         env, sourceNodeRef, externalControlEnabled, callerIsPinnedController, controllerFullControlEnabled,
                         summary = "Open \u201c${action.label}\u201d in ${action.packageName}",
+                    ),
+                )
+            }
+            if (env.op == Ops.ISLAND_WIPE_TIMER_SET && !isLocalUi) {
+                // Validate before bothering the user with a prompt.
+                val settings =
+                    try {
+                        wipeTimerSettings(env)
+                    } catch (e: GateException) {
+                        return finish(env, sourceNodeRef, BridgeResponse.fail(env.requestId, e.category, e.message ?: e.category))
+                    }
+                audit.record(
+                    ActionAuditEvent(host.nowMs(), sourceNodeRef, env.op, env.requestId, env.nonce, false, "awaiting_confirm"),
+                )
+                val hours = settings.timeoutMs / com.victorious.launch.core.island.InactivityWipeSettings.HOUR_MS
+                return Outcome.NeedsConfirm(
+                    PendingConfirm(
+                        env, sourceNodeRef, externalControlEnabled, callerIsPinnedController, controllerFullControlEnabled,
+                        summary =
+                            if (settings.enabled) {
+                                "Turn on the Island inactivity wipe: if this phone isn't unlocked for $hours hours, " +
+                                    "every app and file in Island is erased. Your personal apps are not touched."
+                            } else {
+                                "Turn off the Island inactivity wipe."
+                            },
                     ),
                 )
             }
@@ -442,6 +484,8 @@ class BridgeDispatcher(
                 Ops.PANEL_OPEN ->
                     panelOpen(env, callerIsPinnedController, controllerFullControlEnabled, externalControlEnabled, isLocalUi)
                 Ops.FLEET_ACTION_OPEN -> fleetActionOpen(env)
+                Ops.ISLAND_WIPE_TIMER_GET -> host.islandWipeTimer()
+                Ops.ISLAND_WIPE_TIMER_SET -> wipeTimerSet(env)
                 else -> return BridgeResponse.fail(env.requestId, ErrorCategory.UNSUPPORTED_OP, env.op)
             }
         return BridgeResponse.ok(env.requestId, result)
@@ -539,6 +583,35 @@ class BridgeDispatcher(
             throw GateException(ErrorCategory.PERMISSION, "VPN switches can't be opened over the bridge")
         }
         return action
+    }
+
+    /** `enabled` (true or false) and optional `timeout_hours` (2 to 720, default 72). */
+    private fun wipeTimerSettings(env: Envelope): com.victorious.launch.core.island.InactivityWipeSettings {
+        val extra = env.params.keys - setOf("enabled", "timeout_hours")
+        if (extra.isNotEmpty()) throw GateException(ErrorCategory.INVALID_PARAMETERS, "unknown parameter ${extra.first()}")
+        val enabled = (env.params["enabled"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBooleanStrictOrNull()
+        val hoursRaw = env.params["timeout_hours"]
+        val hours: Any? =
+            when {
+                hoursRaw == null -> null
+                hoursRaw is JsonPrimitive && !hoursRaw.isString -> hoursRaw.content.toLongOrNull() ?: hoursRaw.content
+                else -> hoursRaw.toString()
+            }
+        return com.victorious.launch.core.island.InactivityWipe.parseSettings(enabled, hours).getOrElse {
+            throw GateException(ErrorCategory.INVALID_PARAMETERS, it.message ?: "invalid settings")
+        }
+    }
+
+    private fun wipeTimerSet(env: Envelope): JsonObject {
+        val settings = wipeTimerSettings(env)
+        if (env.dryRun) {
+            return buildJsonObject {
+                put("dryRun", true)
+                put("enabled", settings.enabled)
+                put("timeout_hours", settings.timeoutMs / com.victorious.launch.core.island.InactivityWipeSettings.HOUR_MS)
+            }
+        }
+        return host.setIslandWipeTimer(settings)
     }
 
     private fun fleetActionOpen(env: Envelope): JsonObject {

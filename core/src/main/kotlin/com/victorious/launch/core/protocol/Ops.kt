@@ -43,6 +43,15 @@ object Ops {
      */
     const val FLEET_ACTION_OPEN = "fleet.action.open"
 
+    /** The Island inactivity wipe's settings and countdown. Only DroidCommand AI (pinned package and certificate) may ask. */
+    const val ISLAND_WIPE_TIMER_GET = "island.wipe_timer.get"
+
+    /**
+     * Turn the Island inactivity wipe on or off, or change its length. Only DroidCommand AI may ask, and every change
+     * waits for Allow on the phone, DroidCommand's included.
+     */
+    const val ISLAND_WIPE_TIMER_SET = "island.wipe_timer.set"
+
     val ALL: List<OpDescriptor> =
         listOf(
             OpDescriptor(CAPABILITIES_GET, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
@@ -59,6 +68,8 @@ object Ops {
             OpDescriptor(LAYOUT_SET, OpKind.ACTION, remoteAllowed = false, requiresConfirm = true),
             OpDescriptor(PANEL_OPEN, OpKind.ACTION, remoteAllowed = false, requiresConfirm = false),
             OpDescriptor(FLEET_ACTION_OPEN, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
+            OpDescriptor(ISLAND_WIPE_TIMER_GET, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
+            OpDescriptor(ISLAND_WIPE_TIMER_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
         )
 
     fun descriptor(name: String): OpDescriptor? = ALL.firstOrNull { it.name == name }

@@ -18,6 +18,16 @@ object RemoteActionPolicy {
     val FULL_CONTROL_OPS: Set<String> =
         setOf(Ops.APP_LAUNCH, Ops.LAYOUT_SET, Ops.PANEL_OPEN)
 
+    /** Ops only the pinned controller (DroidCommand AI) or VictorLaunch's own UI may call. */
+    val CONTROLLER_ONLY_OPS: Set<String> =
+        setOf(Ops.ISLAND_WIPE_TIMER_GET, Ops.ISLAND_WIPE_TIMER_SET)
+
+    fun controllerOnlyRefused(
+        op: String,
+        callerIsPinnedController: Boolean,
+        isLocalUi: Boolean,
+    ): Boolean = op in CONTROLLER_ONLY_OPS && !callerIsPinnedController && !isLocalUi
+
     fun controllerHasFullControl(
         callerIsPinnedController: Boolean,
         controllerFullControlEnabled: Boolean,

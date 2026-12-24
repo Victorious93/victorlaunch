@@ -111,6 +111,22 @@ When VictorLaunch **pulls the controller** it sends the controller’s
 outer BridgeRequest (`operation`, snake_case wrapper) with the frozen
 top-level fields inside `parameters` (`args`, not `params`).
 
+### DroidCommand AI's plain frame (`ControllerWire`, 24 Dec 2026)
+
+DroidCommand's `MessengerBridgeClient` sends `{protocol_major, request_id, target_node_id: "victorlaunch", operation,
+timeout_ms, parameters}` with the operation's own parameters directly in `parameters` and no nonce or time. Before this,
+VictorLaunch refused that frame (no nonce, unknown target) and DroidCommand refused VictorLaunch's replies (no `node_id`).
+Now, when `parameters` holds none of the envelope's own fields (`nonce`, `params`, `args`, `actionRef`, `targetNodeRef`,
+`op`, `timestampMs`):
+
+- `parameters` are the op's params, `target_node_id: "victorlaunch"` (DroidCommand's catalog id) names this launcher,
+  the nonce is the first 128 bits of SHA-256 of `request_id` (so the same frame twice is a `replay_detected`), the
+  time is VictorLaunch's own clock and the ttl is `timeout_ms`.
+- A plain frame can't say `destructive`, so it can't run `island.wipe`; DroidCommand sends that one wrapped.
+- Every reply now carries `node_id`: `victorlaunch` when the request named that, otherwise this launcher's node id.
+
+Who may call what is unchanged: pairing, the pinned-controller check and each op's own gate apply to both frames.
+
 ---
 
 ## Replay protection

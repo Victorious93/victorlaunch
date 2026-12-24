@@ -1,5 +1,7 @@
 package com.victorious.launch.settings
 
+import androidx.compose.material.icons.outlined.Gesture
+import androidx.compose.material.icons.Icons
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
@@ -62,10 +64,7 @@ fun GestureSettingsScreen(
     Column(
         Modifier.fillMaxSize().pageInsets().padding(16.dp).verticalScroll(rememberScrollState()),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Home gestures", color = colors.primary, fontSize = 22.sp, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose) { Text("Close", color = colors.primary) }
-        }
+        SettingsPageHeader("Home gestures", "Swipes, taps and the Home button", Icons.Outlined.Gesture, colors.primary, onBack = onClose)
         Text(
             "Swipe left/right always turns pages. Lock screen and Recent apps need the optional \"VictorLaunch gesture actions\" accessibility service (" +
                 (if (LockScreenAccessibilityService.isEnabled()) "on" else "off") + ").",

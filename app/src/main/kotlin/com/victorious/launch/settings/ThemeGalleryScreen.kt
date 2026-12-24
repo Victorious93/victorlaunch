@@ -1,5 +1,7 @@
 package com.victorious.launch.settings
 
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.Icons
 import android.app.Activity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -73,10 +75,7 @@ fun ThemeGalleryScreen(
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Theme gallery", color = colors.primary, fontSize = 22.sp, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose) { Text("Close", color = colors.primary) }
-        }
+        SettingsPageHeader("Theme gallery", "Pick a look shared with the fleet", Icons.Outlined.Palette, colors.primary, onBack = onClose)
         Text(
             "One tap applies a palette to VictorLaunch and publishes it to other fleet apps over the existing theme provider (schema v1). Icon packs are previewed from the pack's appfilter; nothing is vendored.",
             color = colors.muted,

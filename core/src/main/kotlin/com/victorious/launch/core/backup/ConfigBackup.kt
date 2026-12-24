@@ -586,6 +586,9 @@ object ConfigBackupCodec {
         }
     }
 
+    /** True when [text] names a key, token or other secret (the same names a backup refuses as field names). */
+    fun namesSecret(text: String): Boolean = FORBIDDEN.containsMatchIn(text)
+
     /** Your shortcuts as saved, minus any whose link names a key or token (it would leak into the file). */
     internal fun shortcutsForExport(all: List<com.victorious.launch.core.search.CustomShortcut>) =
         all.filter { com.victorious.launch.core.search.CustomShortcuts.isValid(it) && !FORBIDDEN.containsMatchIn(it.link) }

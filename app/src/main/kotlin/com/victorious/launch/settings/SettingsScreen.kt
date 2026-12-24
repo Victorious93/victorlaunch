@@ -1039,8 +1039,14 @@ fun SettingsScreen(
                     }) { Text("$whenText · ${e.reason.label}", color = Cyan) }
                 }
             }
+            ZipBackupControls(
+                activity = activity,
+                settings = settings,
+                onNote = { note = it },
+                onApplied = { external = false },
+            )
             Text(
-                "Export and import cover launcher preferences only (dock, workspace, hidden/locked apps, grid, Island-tab lock). The GitHub token, any VirusTotal API key, and other secrets are never included. Import always dry-runs and shows a preview diff; confirming still forces external control off. VictorLaunch never stores the fleet wrapping key — ask DroidCommand AI to export or import the encrypted fleet bundle.",
+                "Export and import (JSON) cover launcher preferences only (dock, workspace, hidden/locked apps, grid, Island-tab lock); the zip also carries launcher settings and widget looks. The GitHub token, any VirusTotal API key, and other secrets are never included. Import always dry-runs and shows a preview diff; confirming still forces external control off. VictorLaunch never stores the fleet wrapping key — ask DroidCommand AI to export or import the encrypted fleet bundle.",
                 color = Muted,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 8.dp),

@@ -65,6 +65,27 @@ interface LauncherHost {
 
     /** Open one fleet action after the user allowed it on the phone. False if it couldn't start. */
     fun openFleetAction(action: com.victorious.launch.core.fleet.FleetPublicAction): Boolean = false
+
+    /** The Island inactivity wipe as it stands. A host without it reports `available: false`. */
+    fun islandWipeTimer(): JsonObject = buildJsonObject { put("available", false) }
+
+    /**
+     * Apply settings the owner allowed on the phone; return the new state (same shape as [islandWipeTimer]).
+     * Throws [GateException] when they can't apply, for example with no work profile or no screen lock.
+     */
+    fun setIslandWipeTimer(settings: com.victorious.launch.core.island.InactivityWipeSettings): JsonObject =
+        throw GateException(ErrorCategory.NOT_AVAILABLE, "the inactivity wipe isn't available here")
+
+    /** Turn the remote wipe on or off after the owner allowed it on the phone; return the state from [islandWipeTimer]. */
+    fun setIslandRemoteWipe(enabled: Boolean): JsonObject =
+        throw GateException(ErrorCategory.NOT_AVAILABLE, "the remote wipe isn't available here")
+
+    /**
+     * Start erasing Island for remote wipe [wipeId]. Throws [GateException] with [ErrorCategory.CAPABILITY_OFF] while the
+     * remote wipe is off. Asking again with any id while a wipe is under way starts nothing new.
+     */
+    fun wipeIslandRemotely(wipeId: String): JsonObject =
+        throw GateException(ErrorCategory.NOT_AVAILABLE, "the remote wipe isn't available here")
 }
 
 data class InstalledApp(val packageName: String, val label: String, val userSerial: Long)
@@ -83,6 +104,7 @@ class BridgeDispatcher(
     val audit: ActionAuditLog = ActionAuditLog(),
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+    private val wipeIdPattern = Regex("^[A-Za-z0-9-]{8,64}$")
 
     fun handle(
         raw: String?,
@@ -239,6 +261,13 @@ class BridgeDispatcher(
             return BridgeResponse.fail(env.requestId, ErrorCategory.UNSUPPORTED_OP, "unsupported op ${env.op}")
         }
         val isLocalUi = sourceNodeRef == self || sourceNodeRef == Protocol.PACKAGE_NAME
+        if (RemoteActionPolicy.controllerOnlyRefused(env.op, callerIsPinnedController, isLocalUi)) {
+            return finish(
+                env,
+                sourceNodeRef,
+                BridgeResponse.fail(env.requestId, ErrorCategory.UNAUTHORIZED, "only DroidCommand AI may use ${env.op}"),
+            )
+        }
         // Fleet Orchestrator contract: read ops answer directly for any paired
         // (package+cert-verified) caller. Only actions need the generic external-control
         // switch, except for droidcommand-AI (pinned package+cert) and our own UI.
@@ -323,6 +352,55 @@ class BridgeDispatcher(
                     PendingConfirm(
                         env, sourceNodeRef, externalControlEnabled, callerIsPinnedController, controllerFullControlEnabled,
                         summary = "Open \u201c${action.label}\u201d in ${action.packageName}",
+                    ),
+                )
+            }
+            if (env.op == Ops.ISLAND_WIPE_TIMER_SET && !isLocalUi) {
+                // Validate before bothering the user with a prompt.
+                val settings =
+                    try {
+                        wipeTimerSettings(env)
+                    } catch (e: GateException) {
+                        return finish(env, sourceNodeRef, BridgeResponse.fail(env.requestId, e.category, e.message ?: e.category))
+                    }
+                audit.record(
+                    ActionAuditEvent(host.nowMs(), sourceNodeRef, env.op, env.requestId, env.nonce, false, "awaiting_confirm"),
+                )
+                val hours = settings.timeoutMs / com.victorious.launch.core.island.InactivityWipeSettings.HOUR_MS
+                return Outcome.NeedsConfirm(
+                    PendingConfirm(
+                        env, sourceNodeRef, externalControlEnabled, callerIsPinnedController, controllerFullControlEnabled,
+                        summary =
+                            if (settings.enabled) {
+                                "Turn on the Island inactivity wipe: if this phone isn't unlocked for $hours hours, " +
+                                    "every app and file in Island is erased. Your personal apps are not touched."
+                            } else {
+                                "Turn off the Island inactivity wipe."
+                            },
+                    ),
+                )
+            }
+            if (env.op == Ops.ISLAND_REMOTE_WIPE_SET && !isLocalUi) {
+                val enabled =
+                    try {
+                        remoteWipeEnabledParam(env)
+                    } catch (e: GateException) {
+                        return finish(env, sourceNodeRef, BridgeResponse.fail(env.requestId, e.category, e.message ?: e.category))
+                    }
+                audit.record(
+                    ActionAuditEvent(host.nowMs(), sourceNodeRef, env.op, env.requestId, env.nonce, false, "awaiting_confirm"),
+                )
+                return Outcome.NeedsConfirm(
+                    PendingConfirm(
+                        env, sourceNodeRef, externalControlEnabled, callerIsPinnedController, controllerFullControlEnabled,
+                        summary =
+                            if (enabled) {
+                                "Turn on the Island remote wipe: DroidCommand AI may then erase every app and file in Island " +
+                                    "without asking on this phone, when it receives a remote wipe you sent from your paired " +
+                                    "VictorLinux coordinator. Your personal apps are not touched."
+                            } else {
+                                "Turn off the Island remote wipe."
+                            },
                     ),
                 )
             }
@@ -442,6 +520,10 @@ class BridgeDispatcher(
                 Ops.PANEL_OPEN ->
                     panelOpen(env, callerIsPinnedController, controllerFullControlEnabled, externalControlEnabled, isLocalUi)
                 Ops.FLEET_ACTION_OPEN -> fleetActionOpen(env)
+                Ops.ISLAND_WIPE_TIMER_GET -> host.islandWipeTimer()
+                Ops.ISLAND_WIPE_TIMER_SET -> wipeTimerSet(env)
+                Ops.ISLAND_REMOTE_WIPE_SET -> remoteWipeSet(env)
+                Ops.ISLAND_WIPE -> islandWipe(env)
                 else -> return BridgeResponse.fail(env.requestId, ErrorCategory.UNSUPPORTED_OP, env.op)
             }
         return BridgeResponse.ok(env.requestId, result)
@@ -539,6 +621,72 @@ class BridgeDispatcher(
             throw GateException(ErrorCategory.PERMISSION, "VPN switches can't be opened over the bridge")
         }
         return action
+    }
+
+    /** `enabled` (true or false) and optional `timeout_hours` (2 to 720, default 72). */
+    private fun wipeTimerSettings(env: Envelope): com.victorious.launch.core.island.InactivityWipeSettings {
+        val extra = env.params.keys - setOf("enabled", "timeout_hours")
+        if (extra.isNotEmpty()) throw GateException(ErrorCategory.INVALID_PARAMETERS, "unknown parameter ${extra.first()}")
+        val enabled = (env.params["enabled"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBooleanStrictOrNull()
+        val hoursRaw = env.params["timeout_hours"]
+        val hours: Any? =
+            when {
+                hoursRaw == null -> null
+                hoursRaw is JsonPrimitive && !hoursRaw.isString -> hoursRaw.content.toLongOrNull() ?: hoursRaw.content
+                else -> hoursRaw.toString()
+            }
+        return com.victorious.launch.core.island.InactivityWipe.parseSettings(enabled, hours).getOrElse {
+            throw GateException(ErrorCategory.INVALID_PARAMETERS, it.message ?: "invalid settings")
+        }
+    }
+
+    private fun wipeTimerSet(env: Envelope): JsonObject {
+        val settings = wipeTimerSettings(env)
+        if (env.dryRun) {
+            return buildJsonObject {
+                put("dryRun", true)
+                put("enabled", settings.enabled)
+                put("timeout_hours", settings.timeoutMs / com.victorious.launch.core.island.InactivityWipeSettings.HOUR_MS)
+            }
+        }
+        return host.setIslandWipeTimer(settings)
+    }
+
+    /** `enabled`, a JSON true or false, and nothing else. */
+    private fun remoteWipeEnabledParam(env: Envelope): Boolean {
+        val extra = env.params.keys - setOf("enabled")
+        if (extra.isNotEmpty()) throw GateException(ErrorCategory.INVALID_PARAMETERS, "unknown parameter ${extra.first()}")
+        return (env.params["enabled"] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBooleanStrictOrNull()
+            ?: throw GateException(ErrorCategory.INVALID_PARAMETERS, "enabled must be true or false")
+    }
+
+    private fun remoteWipeSet(env: Envelope): JsonObject {
+        val enabled = remoteWipeEnabledParam(env)
+        if (env.dryRun) {
+            return buildJsonObject {
+                put("dryRun", true)
+                put("remote_wipe_enabled", enabled)
+            }
+        }
+        return host.setIslandRemoteWipe(enabled)
+    }
+
+    /** `wipe_id` (8 to 64 letters, digits or `-`) and nothing else; the request itself must say `destructive: true`. */
+    private fun islandWipe(env: Envelope): JsonObject {
+        val extra = env.params.keys - setOf("wipe_id")
+        if (extra.isNotEmpty()) throw GateException(ErrorCategory.INVALID_PARAMETERS, "unknown parameter ${extra.first()}")
+        val id = (env.params["wipe_id"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (id == null || !wipeIdPattern.matches(id)) {
+            throw GateException(ErrorCategory.INVALID_PARAMETERS, "wipe_id must be 8 to 64 letters, digits or -")
+        }
+        if (!env.destructive) throw GateException(ErrorCategory.INVALID_PARAMETERS, "island.wipe needs destructive: true")
+        if (env.dryRun) {
+            return buildJsonObject {
+                put("dryRun", true)
+                put("wipe_id", id)
+            }
+        }
+        return host.wipeIslandRemotely(id)
     }
 
     private fun fleetActionOpen(env: Envelope): JsonObject {

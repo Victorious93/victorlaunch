@@ -3,7 +3,9 @@ package com.victorious.launch.core.fleet
 /**
  * Icons for fleet apps that are not installed yet, so the Install / Update list shows each app's
  * real icon instead of a letter. The feed has no icon field, so the icon is read from the app's
- * own repo at the exact release tag the feed names, from a few standard places. Only
+ * own repo at the exact release tag the feed names, from a few standard places, then the store
+ * icon on the repo's default branch ([DEFAULT_BRANCH_PATH] at `HEAD`), so an icon added after the
+ * last release still shows. Only
  * raw.githubusercontent.com is contacted, only for repos under [FleetDirectInstall.OWNER],
  * redirects are not followed, and results (hits and misses) are cached.
  */
@@ -22,6 +24,9 @@ object FleetIcons {
             "app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
         )
 
+    /** Tried last, on the default branch: the fastlane store icon that each fleet repo carries. */
+    const val DEFAULT_BRANCH_PATH = "fastlane/metadata/android/en-US/images/icon.png"
+
     private val NAME = Regex("^[A-Za-z0-9_.-]+$")
 
     /** The icon URLs to try for [app], or none when its repo or tag doesn't look safe. */
@@ -30,7 +35,8 @@ object FleetIcons {
         val name = app.repo.substringAfter('/', app.repo)
         if (!owner.equals(FleetDirectInstall.OWNER, ignoreCase = true)) return emptyList()
         if (!NAME.matches(name) || !NAME.matches(app.releaseTag) || ".." in name || ".." in app.releaseTag) return emptyList()
-        return CANDIDATE_PATHS.map { "https://$HOST/${FleetDirectInstall.OWNER}/$name/${app.releaseTag}/$it" }
+        val base = "https://$HOST/${FleetDirectInstall.OWNER}/$name"
+        return CANDIDATE_PATHS.map { "$base/${app.releaseTag}/$it" } + "$base/HEAD/$DEFAULT_BRANCH_PATH"
     }
 
     fun isAllowedIconUrl(url: String): Boolean =

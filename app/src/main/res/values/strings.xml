@@ -22,6 +22,8 @@
     <string name="widget_refresh">Refresh</string>
     <string name="widget_device_info">Device info</string>
     <string name="widget_network">Network Monitor</string>
+    <string name="widget_pc_input">PC keyboard &amp; mouse</string>
+    <string name="widget_pc_input_desc">Use this phone as a keyboard and mouse, through Victorious Keyboard</string>
     <string name="widget_device_root">Root status</string>
     <string name="widget_device_resources">CPU, RAM and battery</string>
     <string name="notification_listener_label">VictorLaunch notification badges</string>
@@ -39,6 +41,11 @@
     <string name="widget_mesh_vpn_desc">Mesh and VPN status from the fleet tray</string>
     <string name="widget_messaging_desc">VictorSMS status from the fleet tray</string>
     <string name="widget_network_desc">Network type, signal and the latest Network Monitor alert</string>
+    <string name="island_wipe_channel">Island inactivity wipe</string>
+    <string name="island_wipe_title">Unlock your phone to keep Island</string>
+    <string name="island_wipe_warning">Island\'s apps and data will be erased in about %1$d hour(s) unless this phone is unlocked.</string>
+    <string name="island_remote_wipe_done">Island was erased by a remote wipe sent through DroidCommand AI. The remote wipe is now off.</string>
+    <string name="island_wipe_done">Island was erased because the phone wasn\'t unlocked in time. The inactivity wipe is now off.</string>
 </resources>
 
 

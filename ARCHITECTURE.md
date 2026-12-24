@@ -32,8 +32,9 @@ Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2
 - `theme.FleetThemeProvider`: exported with no read permission so differently signed fleet apps can query; `query` checks the calling package and certificate. Writes need `READ_FLEET_THEME` and insert, update and delete are not offered.
 - `island.IslandAdminReceiver`: device admin (`BIND_DEVICE_ADMIN`) for the work profile.
 - Shizuku `ShizukuProvider`, about ten exported app widgets, `GitHubWidgetConfigureActivity`.
+- `network.NetworkTileService` (2026-12-24): Quick Settings tile, exported but bindable only by the system (`BIND_QUICK_SETTINGS_TILE`). A tap turns Network Monitor off, turns it on only when phone and location access are already granted, or opens Network Monitor (`core/network/NetworkTile`).
 - Permissions of note: `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACKAGES`, `REQUEST_DELETE_PACKAGES`, `READ_PHONE_STATE`, location, biometrics, Termux `RUN_COMMAND`. `WRITE_SECURE_SETTINGS` is granted out of band (adb, Shizuku or root).
-- Outbound network: `api.github.com` (widgets), VirusTotal (own key, on tap), is.gd, redirect expansion, the fleet feed on `victorious93.github.io` and release APKs from `github.com/Victorious93` (Install / Update, on open and on tap), and icons of fleet apps that aren't installed from `raw.githubusercontent.com/Victorious93/<repo>/<release tag>/` (Install / Update only, no redirects, cached; `core/fleet/FleetIcons`, 2026-12-24).
+- Outbound network: `api.github.com` (widgets), VirusTotal (own key, on tap), is.gd, redirect expansion, the fleet feed on `victorious93.github.io` and release APKs from `github.com/Victorious93` (Install / Update, on open and on tap), and icons of fleet apps that aren't installed from `raw.githubusercontent.com/Victorious93/<repo>/<release tag>/`, then the repo's fastlane store icon at `HEAD` (Install / Update only, no redirects, PNG/WebP only, cached; `core/fleet/FleetIcons`, 2026-12-24).
 - Files the user picks: a fleet APK is installed only if its SHA-256 matches the feed, its signer matches the pin and its package is the row's app; the installer session is also told the package (`FleetPlanner.packageMatchesRow`, 2026-12-22). A launcher backup is read through `ConfigBackupCodec.decodeWithNotes`, which drops home items outside pages 0..31, cells 0..11 or spans 1..6, skips damaged entries and lists them in the import preview (2026-12-22).
 - Backup contents (2026-12-23): besides dock, workspace, lists and grid, a backup carries drawer tabs, per-app icon and name edits and icon swipe actions (#119, #120). These three are nullable on `LauncherPreferences`: only `AppSettings.backupPreferences()` (Settings export and import) loads them, so the bridge and other readers of `launcherPreferences()` never overwrite them, and a file without them leaves the phone's copy alone. Per-app entries are arrays with the package as a value, because `ConfigBackupCodec.scan` checks field names (and token-shaped values) for secrets rather than every word (#116).
 
@@ -82,3 +83,23 @@ Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2
 
 [Certain] Everything in this section is unit-tested in `:core` where it is pure; the Compose and Android wiring is compiled by CI only, and none of it has been tried on a phone by this session.
 
+
+## Fleet apps working together (2026-12-24)
+
+One owner per feature. `core/fleet/FleetCapabilities` lists each feature that a fleet app and
+VictorLaunch both have, the fleet app that owns it, what VictorLaunch hands over, and what it
+does on its own. An owner takes over only when it is installed **and**, for a handoff that
+passes the user's words (the assistant question, a web search), its signing cert matches
+`FleetInstallPins` or one of the user's own pins for that same package. A handoff that only
+opens the app's own screen or shortcut needs the package to be installed. The Fleet page's
+"Working together" card shows the table live.
+
+| Feature | Owner | Handoff | Needs a pin |
+|---|---|---|---|
+| Assistant | DroidCommand | Ask DroidCommand (COMPANION_ASSIST, consent in DroidCommand) | Yes |
+| Web search | Victorious Browser | "Search the web" opens there | Yes (no release pin yet) |
+| PC keyboard & mouse | Victorious Keyboard | widget opens its pairing screen | No |
+| Mesh VPN / Router VPN | Victorious Mesh / VictorMango | their published on/off shortcuts | No |
+| Root modules | victorRoot | My modules → Manage in victorRoot | No |
+
+No new permission. `com.victorious.victorroot` was added to `<queries>`.

@@ -76,17 +76,19 @@ class PrivilegedUserService : IPrivilegedService.Stub {
         run(NetworkCommands.setPreferredNetworkMode(mode))
 
     override fun radioRecover(): String {
-        val onCmd = run(NetworkCommands.airplaneCmd(true))
-        val onSet = run(NetworkCommands.airplaneSetting(true))
-        val onBc = run(NetworkCommands.airplaneBroadcast(true))
+        val on = setAirplane(true)
         try {
             Thread.sleep(1_500)
         } catch (_: InterruptedException) {
         }
-        val offCmd = run(NetworkCommands.airplaneCmd(false))
-        val offSet = run(NetworkCommands.airplaneSetting(false))
-        val offBc = run(NetworkCommands.airplaneBroadcast(false))
-        return "on($onCmd/$onSet/$onBc) off($offCmd/$offSet/$offBc)"
+        val off = setAirplane(false)
+        return "$on; $off"
+    }
+
+    private fun setAirplane(on: Boolean): String {
+        val cmd = run(NetworkCommands.airplaneCmd(on))
+        val setting = if (cmd.startsWith("error")) run(NetworkCommands.airplaneSetting(on)) else null
+        return NetworkCommands.airplaneOutcome(on, cmd, setting)
     }
 
     override fun exec(argv: Array<String>): String {

@@ -833,7 +833,8 @@ When the monitor is on **and** Shizuku is ready:
 
 - **Block 2G** writes `settings put global allowed_2g 0` and `enable_2g 0`, then tries `setAllowedNetworkTypesForReason`.
 - **Lock LTE/NR only** uses bitmask LTE+LTE_CA+NR and `preferred_network_mode=23` (`NT_MODE_NR_LTE` on AOSP). **Samsung and other OEMs use different integers** — the modem may ignore this.
-- **Auto-recover** (optional) toggles airplane mode via `cmd connectivity airplane-mode` / settings / broadcast when a drop or 2G alert fires, with a 60s cooldown and at most 3 attempts per 10 minutes. It **drops the current call**.
+- **Auto-recover** (optional) toggles airplane mode via `cmd connectivity airplane-mode` (falling back to writing the setting only if that command fails; the result then says the radios may not restart) when a drop or 2G alert fires, with a 60s cooldown and at most 3 attempts per 10 minutes. It **drops the current call**.
+  The old third step, sending the `AIRPLANE_MODE` broadcast, is gone: Android refuses it from Shizuku (uid 2000) with a SecurityException.
 - **Toggle radio now** does the same recover once, after confirm.
 
 **Cell/band lock is not written.** Qualcomm NV / `at+qnwlock` / Samsung debug are modem-specific and easy to brick. The command builder refuses to run them.

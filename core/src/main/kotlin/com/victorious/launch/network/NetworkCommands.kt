@@ -35,16 +35,21 @@ object NetworkCommands {
     fun airplaneSetting(on: Boolean): List<String> =
         listOf("settings", "put", "global", "airplane_mode_on", if (on) "1" else "0")
 
-    fun airplaneBroadcast(on: Boolean): List<String> =
-        listOf(
-            "am",
-            "broadcast",
-            "-a",
-            "android.intent.action.AIRPLANE_MODE",
-            "--ez",
-            "state",
-            if (on) "true" else "false",
-        )
+    /**
+     * What an airplane flip reports. The shell user (uid 2000, which Shizuku runs as) may not send
+     * the protected AIRPLANE_MODE broadcast, so that step is gone: `cmd connectivity airplane-mode`
+     * turns the radios off and on and tells apps itself. Only when that command fails does the
+     * setting get written directly, which changes the flag but may not restart the radios.
+     */
+    fun airplaneOutcome(on: Boolean, cmdResult: String, settingResult: String?): String {
+        val state = if (on) "on" else "off"
+        return when {
+            !cmdResult.startsWith("error") -> "airplane $state"
+            settingResult == null -> "airplane $state failed: $cmdResult"
+            !settingResult.startsWith("error") -> "airplane $state by setting only (radios may not restart): $cmdResult"
+            else -> "airplane $state failed: $cmdResult; setting: $settingResult"
+        }
+    }
 
     fun wifiEnable(): List<String> = listOf("svc", "wifi", "enable")
 

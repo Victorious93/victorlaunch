@@ -550,6 +550,7 @@ fun HomeScreen(
                         catalog = catalog,
                         activity = activity,
                         onClose = { overlay = Overlay.NONE },
+                        onOpenMyModules = { overlay = Overlay.MY_MODULES },
                     )
                 }
             Overlay.NETWORK ->

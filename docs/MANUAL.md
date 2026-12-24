@@ -165,6 +165,9 @@ Mods is a **gated** screen for four GPLv3 tools. VictorLaunch does **not** vendo
 **It stays off until you turn it on.** Master switch, then a per-tool switch, each with a confirm dialog. Backup import cannot turn Mods on.
 
 1. Home → **Mods** (puzzle icon) or Settings → **Mods**.
+   Under the Mods switch, a status row shows how many of the four tools are installed, how many
+   Xposed modules are on the phone, and which root manager app (Magisk, KernelSU, APatch) is
+   installed, if any. **My modules** opens the My modules screen.
 2. Enable **Mods**, read the warning, confirm.
 3. Enable the tool you want, confirm its risks.
 4. Install the stock app if it is missing (**Download**, below), then use **Open**.

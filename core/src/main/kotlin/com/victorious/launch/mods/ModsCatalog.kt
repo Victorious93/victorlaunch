@@ -280,3 +280,16 @@ object ModsScanLabel {
             else -> "$moduleCount modules"
         }
 }
+
+/** The status line under the Mods switch: what is installed, how many modules, which root manager. */
+object ModsSummary {
+    fun installedLine(installedTools: Int, total: Int): String = "$installedTools of $total tools installed"
+
+    fun rootLine(kind: RootModuleKind?): String =
+        when (kind) {
+            RootModuleKind.MAGISK -> "Magisk found"
+            RootModuleKind.KERNELSU -> "KernelSU found"
+            RootModuleKind.APATCH -> "APatch found"
+            null -> "No root manager app"
+        }
+}

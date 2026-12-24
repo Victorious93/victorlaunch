@@ -9,6 +9,9 @@ enum class IslandCommand(val wire: String, val needsPackage: Boolean) {
     UNHIDE("unhide", true),
     OFFLINE("offline", false),
     WIPE("wipe", false),
+
+    /** Set one runtime permission's grant state for an Island app (DevicePolicyManager.setPermissionGrantState). */
+    PERMISSION("permission", true),
     ;
 
     companion object {
@@ -24,6 +27,10 @@ data class IslandRequest(
     val packageName: String = "",
     val enabled: Boolean = false,
     val confirmed: Boolean = false,
+    /** [IslandCommand.PERMISSION] only: a permission from [IslandPermissions.ALLOWED]. */
+    val permission: String = "",
+    /** [IslandCommand.PERMISSION] only: one of [IslandPermissions.STATES]. */
+    val grantState: String = "",
 )
 
 object IslandCommands {
@@ -32,9 +39,16 @@ object IslandCommands {
     fun isPackageName(s: String): Boolean = s.length <= 255 && PACKAGE.matches(s)
 
     /** Builds a request from intent extras; null for an unknown command. */
-    fun parse(wire: String?, packageName: String?, enabled: Boolean, confirmed: Boolean): IslandRequest? {
+    fun parse(
+        wire: String?,
+        packageName: String?,
+        enabled: Boolean,
+        confirmed: Boolean,
+        permission: String? = null,
+        grantState: String? = null,
+    ): IslandRequest? {
         val cmd = IslandCommand.fromWire(wire) ?: return null
-        return IslandRequest(cmd, packageName.orEmpty().trim(), enabled, confirmed)
+        return IslandRequest(cmd, packageName.orEmpty().trim(), enabled, confirmed, permission.orEmpty(), grantState.orEmpty())
     }
 
     /** Why [r] must not run, or null when it may. A wipe always needs an explicit confirm. */
@@ -42,6 +56,8 @@ object IslandCommands {
         when {
             r.command.needsPackage && !isPackageName(r.packageName) -> "invalid package name"
             r.command == IslandCommand.WIPE && !IslandPolicy.canWipe(r.confirmed) -> "wipe needs an explicit confirm"
+            r.command == IslandCommand.PERMISSION && r.permission !in IslandPermissions.ALLOWED -> "not a runtime permission this can change"
+            r.command == IslandCommand.PERMISSION && r.grantState !in IslandPermissions.STATES -> "state must be granted, denied or default"
             else -> null
         }
 }

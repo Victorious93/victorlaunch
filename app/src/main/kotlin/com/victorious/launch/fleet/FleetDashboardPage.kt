@@ -149,14 +149,33 @@ fun FleetDashboardPage(
                         val toggleActions =
                             if (togglePkg == null) emptyList()
                             else FleetVpnToggles.actionsFor(togglePkg, FleetToggleResolver.capability(activity, togglePkg))
+                        // The router tile opens the router-control owner, whichever fleet app that is.
+                        val routerOpen =
+                            if (tile.domain.wire != "vpn") {
+                                null
+                            } else {
+                                remember(tile.id) {
+                                    FleetCapabilityResolver.handoffPackage(activity, com.victorious.launch.core.fleet.FleetFeature.ROUTER_CONTROL)
+                                        ?.let { pkg -> FleetCapabilityResolver.routerControlIntent(activity, pkg) }
+                                }
+                            }
                         var menu by remember(tile.id) { mutableStateOf(false) }
                         Box {
                             StatusPill(
                                 FleetDashboardFactory.tileLabel(tile),
                                 tone,
-                                modifier = if (toggleActions.isEmpty()) Modifier else Modifier.clickable { menu = true },
+                                modifier = if (toggleActions.isEmpty() && routerOpen == null) Modifier else Modifier.clickable { menu = true },
                             )
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                if (routerOpen != null) {
+                                    DropdownMenuItem(
+                                        text = { Text("Open router controls", color = colors.onBackground, fontSize = 13.sp) },
+                                        onClick = {
+                                            menu = false
+                                            runCatching { activity.startActivity(android.content.Intent(routerOpen).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                        },
+                                    )
+                                }
                                 toggleActions.forEach { act ->
                                     DropdownMenuItem(
                                         text = { Text(act.label, color = colors.onBackground, fontSize = 13.sp) },

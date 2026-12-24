@@ -372,10 +372,10 @@ If the phone glitches again, before safe mode: `adb shell dumpsys meminfo`, `adb
 
 The Dec 24 report: the bottom of the Mods screen (and other screens) ran under back, home and
 recents. [Likely] cause: VictorLaunch targets Android 15 (SDK 35), so Android 15 and later draw it
-edge to edge, and the screens only kept clear of the status bar. Now every screen opened over home,
-the drawer, Guest home, URL tools, Island vault, the GitHub widget setup, the share picker and the
-full-size command palette and app inspector keep clear of the status bar, the navigation buttons,
-a camera cutout and the keyboard. Android 14 and older looked right before and should not change.
+edge to edge, and the screens only kept clear of the status bar. PR #213 padded the screens opened
+over home for the navigation bar; this round adds the camera cutout (landscape) and the keyboard
+there, and covers what #213 missed: Guest home, the full-size command palette and app inspector,
+and the share picker. Android 14 and older looked right before and should not change.
 
 1. With 3-button navigation, open **Mods** and scroll to the bottom. **Pass:** the last card's
     **More actions** row sits fully above the buttons, nothing is drawn behind them.

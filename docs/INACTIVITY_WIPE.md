@@ -77,3 +77,20 @@ the 24 h and 1 h warnings, a short timer, and settings checks.
    coordinator sides are separate PRs.
 
 Nothing here has run on a phone.
+
+## Rooted whole-phone wipe (built 24 Dec 2026, off by default, not tried on a phone)
+
+Victorious said "Start it" to the whole-phone wipe for rooted phones. `phone.wipe.set` (`enabled`, optional `timer`)
+turns it on from DroidCommand AI after Allow on the phone; turning it on needs Dev panel → Allow root and `su` giving
+uid 0 (`id -u`), so a root manager asks the owner then. While it is on, `phone.wipe` (a remote wipe DroidCommand
+checked, `destructive: true`) factory-resets the phone, and with `timer` on so does the inactivity deadline.
+
+- The reset is Android's own `android.intent.action.FACTORY_RESET` broadcast to package `android`, sent as root
+  (`core/island/PhoneWipe.kt`). [Likely, not tried on a phone] AOSP's `MasterClearReceiver` accepts it from uid 0;
+  some makers' builds may not.
+- Root failing (not allowed, `su` refused, command error) erases Island instead, which is less than the owner
+  allowed. A reset that was asked but didn't happen is caught by the next check 15 minutes later, which erases Island.
+- The timer path lives inside the Island inactivity wipe, so it needs an Island and a screen lock like the rest.
+- Tests: `core/src/test/.../BridgePhoneWipeTest.kt` (controller only, Allow and Deny, refused while off, exact
+  params, `destructive`, dry run, root check output).
+

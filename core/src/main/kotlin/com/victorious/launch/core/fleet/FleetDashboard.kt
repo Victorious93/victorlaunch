@@ -70,11 +70,13 @@ data class FleetDashboardRow(
     val canInstallOrUpdate: Boolean,
     /** GitHub repo as owner/name, or null when none is known. */
     val repo: String? = null,
-) {
-    /** Not on this phone and the feed has nothing to download yet. */
-    val comingSoon: Boolean
-        get() = install == DashboardInstall.NOT_INSTALLED && manifestVersionName == null
-}
+    /**
+     * Not on this phone, and a loaded feed has nothing to download for it. False while no feed has
+     * been read yet: without the feed nothing is known about downloads, and calling every app
+     * Coming soon then hid the way to Install / Update.
+     */
+    val comingSoon: Boolean = false,
+)
 
 data class FleetDashboard(
     val pulledAtMs: Long,
@@ -239,6 +241,7 @@ object FleetDashboardFactory {
                             plan.trusted &&
                             plan.state != FleetRowState.UP_TO_DATE,
                     repo = knownApp?.repo ?: manifestApp?.repo,
+                    comingSoon = manifest != null && install == DashboardInstall.NOT_INSTALLED && manifestApp == null,
                 )
         }
 

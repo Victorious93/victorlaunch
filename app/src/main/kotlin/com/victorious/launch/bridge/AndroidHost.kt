@@ -195,6 +195,44 @@ class AndroidHost(
             put("warnings_can_show", notificationsOn)
             put("wipe_pending", store.wipeRequestedAtMs() > 0L || store.remoteWipeId() != null)
             put("remote_wipe_enabled", store.remoteWipeEnabled())
+            put("phone_wipe_enabled", store.phoneWipeEnabled())
+            put("phone_wipe_on_timer", store.phoneWipeOnTimer())
+        }
+    }
+
+    override fun setPhoneWipe(settings: com.victorious.launch.core.island.PhoneWipeSettings): JsonObject {
+        if (settings.enabled) {
+            val app = runCatching { com.victorious.launch.VictorLaunchApp.instance.settings }.getOrNull()
+            if (app == null || !app.isRootShellAllowed()) {
+                throw com.victorious.launch.core.bridge.GateException(
+                    ErrorCategory.NOT_AVAILABLE,
+                    "turn on Allow root in VictorLaunch's Dev panel first",
+                )
+            }
+            if (!com.victorious.launch.island.wipe.PhoneWiper.rootReady(context)) {
+                throw com.victorious.launch.core.bridge.GateException(ErrorCategory.NOT_AVAILABLE, "su didn't give VictorLaunch root")
+            }
+            if (settings.onTimer) requireProtectable()
+        }
+        com.victorious.launch.island.wipe.InactivityWipeStore(context).setPhoneWipe(settings)
+        return islandWipeTimer()
+    }
+
+    override fun wipePhoneRemotely(wipeId: String): JsonObject {
+        if (!com.victorious.launch.island.wipe.InactivityWipeStore(context).phoneWipeEnabled()) {
+            throw com.victorious.launch.core.bridge.GateException(ErrorCategory.CAPABILITY_OFF, "the whole-phone wipe is off on this phone")
+        }
+        val started = com.victorious.launch.island.wipe.InactivityWipeController.remotePhoneWipe(context, wipeId)
+        return buildJsonObject {
+            put("wipe_id", wipeId)
+            put(
+                "state",
+                when (started) {
+                    com.victorious.launch.island.wipe.InactivityWipeController.PhoneWipeStart.RESETTING -> "resetting"
+                    com.victorious.launch.island.wipe.InactivityWipeController.PhoneWipeStart.ISLAND_INSTEAD -> "island_instead"
+                    com.victorious.launch.island.wipe.InactivityWipeController.PhoneWipeStart.NOTHING_TO_ERASE -> "no_island"
+                },
+            )
         }
     }
 

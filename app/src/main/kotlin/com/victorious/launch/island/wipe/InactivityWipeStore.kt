@@ -37,6 +37,26 @@ class InactivityWipeStore(context: Context) {
         prefs.edit().putBoolean(KEY_REMOTE_ENABLED, enabled).commit()
     }
 
+    /** The rooted whole-phone wipe: off by default. While on, remote wipes factory-reset the phone. */
+    fun phoneWipeEnabled(): Boolean = prefs.getBoolean(KEY_PHONE_ENABLED, false)
+
+    /** While the whole-phone wipe is on, whether the inactivity timer resets the phone too (else it erases Island). */
+    fun phoneWipeOnTimer(): Boolean = phoneWipeEnabled() && prefs.getBoolean(KEY_PHONE_ON_TIMER, false)
+
+    fun setPhoneWipe(settings: com.victorious.launch.core.island.PhoneWipeSettings) {
+        prefs.edit().putBoolean(KEY_PHONE_ENABLED, settings.enabled).putBoolean(KEY_PHONE_ON_TIMER, settings.enabled && settings.onTimer).commit()
+    }
+
+    /**
+     * When a factory reset was last asked and the phone is evidently still here, or 0. A reset erases this file, so a
+     * value here means the reset didn't happen, and the next try erases Island instead.
+     */
+    fun phoneTriedAtMs(): Long = prefs.getLong(KEY_PHONE_TRIED, 0L)
+
+    fun markPhoneTried(atWallMs: Long) {
+        prefs.edit().putLong(KEY_PHONE_TRIED, atWallMs).commit()
+    }
+
     /** The remote wipe that was accepted and not yet seen done, or null. */
     fun remoteWipeId(): String? = prefs.getString(KEY_REMOTE_WIPE_ID, null)
 
@@ -94,6 +114,9 @@ class InactivityWipeStore(context: Context) {
         private const val KEY_REMOTE_ENABLED = "remote_wipe_enabled"
         private const val KEY_REMOTE_WIPE_ID = "remote_wipe_id"
         private const val KEY_REMOTE_WIPE_AT = "remote_wipe_at_ms"
+        private const val KEY_PHONE_ENABLED = "phone_wipe_enabled"
+        private const val KEY_PHONE_ON_TIMER = "phone_wipe_on_timer"
+        private const val KEY_PHONE_TRIED = "phone_wipe_tried_at_ms"
 
         fun now(context: Context): WipeClock =
             WipeClock(

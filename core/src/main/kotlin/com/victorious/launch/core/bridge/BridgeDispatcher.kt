@@ -88,6 +88,14 @@ interface LauncherHost {
     fun wipeIslandRemotely(wipeId: String): JsonObject =
         throw GateException(ErrorCategory.NOT_AVAILABLE, "the remote wipe isn't available here")
 
+    /** Turn the rooted whole-phone wipe on or off after the owner allowed it; return the state from [islandWipeTimer]. */
+    fun setPhoneWipe(settings: com.victorious.launch.core.island.PhoneWipeSettings): JsonObject =
+        throw GateException(ErrorCategory.NOT_AVAILABLE, "the whole-phone wipe isn't available here")
+
+    /** Factory-reset the phone for remote wipe [wipeId]; [ErrorCategory.CAPABILITY_OFF] while the whole-phone wipe is off. */
+    fun wipePhoneRemotely(wipeId: String): JsonObject =
+        throw GateException(ErrorCategory.NOT_AVAILABLE, "the whole-phone wipe isn't available here")
+
     /** The apps inside Island this launcher can see. A host without Island reports `available: false`. */
     fun islandApps(): JsonObject = buildJsonObject { put("available", false) }
 
@@ -420,6 +428,23 @@ class BridgeDispatcher(
                     ),
                 )
             }
+            if (env.op == Ops.PHONE_WIPE_SET && !isLocalUi) {
+                val settings =
+                    try {
+                        phoneWipeSettings(env)
+                    } catch (e: GateException) {
+                        return finish(env, sourceNodeRef, BridgeResponse.fail(env.requestId, e.category, e.message ?: e.category))
+                    }
+                audit.record(
+                    ActionAuditEvent(host.nowMs(), sourceNodeRef, env.op, env.requestId, env.nonce, false, "awaiting_confirm"),
+                )
+                return Outcome.NeedsConfirm(
+                    PendingConfirm(
+                        env, sourceNodeRef, externalControlEnabled, callerIsPinnedController, controllerFullControlEnabled,
+                        summary = com.victorious.launch.core.island.PhoneWipe.summary(settings),
+                    ),
+                )
+            }
             if ((env.op == Ops.ISLAND_APP_SET || env.op == Ops.ISLAND_APP_PERMISSION) && !isLocalUi) {
                 val change =
                     try {
@@ -575,6 +600,8 @@ class BridgeDispatcher(
                 Ops.ISLAND_WIPE_TIMER_SET -> wipeTimerSet(env)
                 Ops.ISLAND_REMOTE_WIPE_SET -> remoteWipeSet(env)
                 Ops.ISLAND_WIPE -> islandWipe(env)
+                Ops.PHONE_WIPE_SET -> phoneWipeSet(env)
+                Ops.PHONE_WIPE -> phoneWipe(env)
                 Ops.ISLAND_APPS_LIST -> host.islandApps()
                 Ops.ISLAND_APP_SET, Ops.ISLAND_APP_PERMISSION -> islandAppRun(env)
                 else -> return BridgeResponse.fail(env.requestId, ErrorCategory.UNSUPPORTED_OP, env.op)
@@ -740,6 +767,46 @@ class BridgeDispatcher(
             }
         }
         return host.wipeIslandRemotely(id)
+    }
+
+    /** `enabled` and optional `timer`, JSON booleans, nothing else. */
+    private fun phoneWipeSettings(env: Envelope): com.victorious.launch.core.island.PhoneWipeSettings {
+        fun bool(k: String) = (env.params[k] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBooleanStrictOrNull()
+        if (env.params.containsKey("timer") && bool("timer") == null) {
+            throw GateException(ErrorCategory.INVALID_PARAMETERS, "timer must be true or false")
+        }
+        return com.victorious.launch.core.island.PhoneWipe.parseSettings(bool("enabled"), bool("timer"), env.params.keys - setOf("enabled", "timer"))
+            .getOrElse { throw GateException(ErrorCategory.INVALID_PARAMETERS, it.message ?: "invalid settings") }
+    }
+
+    private fun phoneWipeSet(env: Envelope): JsonObject {
+        val settings = phoneWipeSettings(env)
+        if (env.dryRun) {
+            return buildJsonObject {
+                put("dryRun", true)
+                put("phone_wipe_enabled", settings.enabled)
+                put("phone_wipe_on_timer", settings.onTimer)
+            }
+        }
+        return host.setPhoneWipe(settings)
+    }
+
+    /** Same shape as [islandWipe]: `wipe_id` only, and `destructive: true` on the request. */
+    private fun phoneWipe(env: Envelope): JsonObject {
+        val extra = env.params.keys - setOf("wipe_id")
+        if (extra.isNotEmpty()) throw GateException(ErrorCategory.INVALID_PARAMETERS, "unknown parameter ${extra.first()}")
+        val id = (env.params["wipe_id"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (id == null || !wipeIdPattern.matches(id)) {
+            throw GateException(ErrorCategory.INVALID_PARAMETERS, "wipe_id must be 8 to 64 letters, digits or -")
+        }
+        if (!env.destructive) throw GateException(ErrorCategory.INVALID_PARAMETERS, "phone.wipe needs destructive: true")
+        if (env.dryRun) {
+            return buildJsonObject {
+                put("dryRun", true)
+                put("wipe_id", id)
+            }
+        }
+        return host.wipePhoneRemotely(id)
     }
 
     /** String-only params for the Island app ops; anything else is refused before a prompt. */

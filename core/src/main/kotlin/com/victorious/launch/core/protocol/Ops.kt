@@ -64,6 +64,18 @@ object Ops {
      */
     const val ISLAND_WIPE = "island.wipe"
 
+    /**
+     * Turn the rooted whole-phone wipe on or off (`enabled`, optional `timer`). Only DroidCommand AI may ask, the change
+     * waits for Allow on the phone, and turning it on needs root (Dev panel → Allow root, and `su` granting uid 0).
+     */
+    const val PHONE_WIPE_SET = "phone.wipe.set"
+
+    /**
+     * Factory-reset the whole phone now, for a remote wipe DroidCommand AI checked. Only DroidCommand AI may ask, the
+     * request must say `destructive: true`, and it is refused unless the owner turned the whole-phone wipe on.
+     */
+    const val PHONE_WIPE = "phone.wipe"
+
     /** The apps inside Island that the launcher can see. Only DroidCommand AI may ask. */
     const val ISLAND_APPS_LIST = "island.apps.list"
 
@@ -93,6 +105,8 @@ object Ops {
             OpDescriptor(ISLAND_WIPE_TIMER_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
             OpDescriptor(ISLAND_REMOTE_WIPE_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
             OpDescriptor(ISLAND_WIPE, OpKind.DESTRUCTIVE, remoteAllowed = true, requiresConfirm = false),
+            OpDescriptor(PHONE_WIPE_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
+            OpDescriptor(PHONE_WIPE, OpKind.DESTRUCTIVE, remoteAllowed = true, requiresConfirm = false),
             OpDescriptor(ISLAND_APPS_LIST, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
             OpDescriptor(ISLAND_APP_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
             OpDescriptor(ISLAND_APP_PERMISSION, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),

@@ -34,6 +34,9 @@ object InactivityWipeController {
     /** What [remoteWipe] did. */
     enum class RemoteWipeStart { STARTED, ALREADY_UNDER_WAY, NO_ISLAND }
 
+    /** What [remotePhoneWipe] did. */
+    enum class PhoneWipeStart { RESETTING, ISLAND_INSTEAD, NOTHING_TO_ERASE }
+
     /** Registers the unlock listener and checks once. Called from `VictorLaunchApp.onCreate`. */
     fun start(context: Context) {
         if (inWorkProfile(context)) return
@@ -106,7 +109,37 @@ object InactivityWipeController {
         return RemoteWipeStart.STARTED
     }
 
+    /**
+     * Factory-reset the whole phone for remote wipe [wipeId]; the caller checked that the whole-phone wipe is on. When
+     * root fails, Island is erased instead, which is less than the owner allowed. A reset that is asked but doesn't
+     * happen is caught by the next check, which then erases Island.
+     */
+    fun remotePhoneWipe(context: Context, wipeId: String): PhoneWipeStart {
+        val store = InactivityWipeStore(context)
+        if (store.phoneTriedAtMs() == 0L) {
+            store.markPhoneTried(System.currentTimeMillis())
+            if (PhoneWiper.factoryReset(context).ok) {
+                store.markRemoteWipe(wipeId, System.currentTimeMillis())
+                schedule(context, RETRY_MS)
+                return PhoneWipeStart.RESETTING
+            }
+        }
+        return when (remoteWipe(context, wipeId)) {
+            RemoteWipeStart.NO_ISLAND -> PhoneWipeStart.NOTHING_TO_ERASE
+            else -> PhoneWipeStart.ISLAND_INSTEAD
+        }
+    }
+
     private fun wipe(context: Context, store: InactivityWipeStore) {
+        // The owner chose the whole phone for the timer: try a factory reset once; if the phone is still here at the
+        // next try, erase Island as usual. A remote Island wipe under way is never turned into a reset.
+        if (store.phoneWipeOnTimer() && store.remoteWipeId() == null && store.phoneTriedAtMs() == 0L) {
+            store.markPhoneTried(System.currentTimeMillis())
+            if (PhoneWiper.factoryReset(context).ok) {
+                schedule(context, RETRY_MS)
+                return
+            }
+        }
         val island = IslandManager(context)
         if (!island.hasWorkProfile()) {
             // Nothing left to erase.

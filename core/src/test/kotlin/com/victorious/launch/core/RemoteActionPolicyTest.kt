@@ -61,23 +61,25 @@ class RemoteActionPolicyTest {
     }
 
     @Test
-    fun killSwitchOffTreatsControllerLikeOtherPeer() {
-        assertFalse(
-            RemoteActionPolicy.allowsAction(
-                Ops.PANEL_OPEN,
-                callerIsPinnedController = true,
-                controllerFullControlEnabled = false,
-                genericExternalControl = false,
-                isLocalUi = false,
-            ),
-        )
-        assertTrue(
-            RemoteActionPolicy.requiresConfirm(
-                Ops.LAYOUT_SET,
-                callerIsPinnedController = true,
-                controllerFullControlEnabled = false,
-            ),
-        )
+    fun askFirstLetsControllerAskButAlwaysConfirms() {
+        for (op in RemoteActionPolicy.FULL_CONTROL_OPS) {
+            assertTrue(
+                RemoteActionPolicy.allowsAction(
+                    op,
+                    callerIsPinnedController = true,
+                    controllerFullControlEnabled = false,
+                    genericExternalControl = false,
+                    isLocalUi = false,
+                ),
+            )
+            assertTrue(
+                RemoteActionPolicy.requiresConfirm(
+                    op,
+                    callerIsPinnedController = true,
+                    controllerFullControlEnabled = false,
+                ),
+            )
+        }
     }
 
     @Test

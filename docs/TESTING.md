@@ -315,6 +315,17 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
 4. **Cancel** in the notification. **Pass:** the download stops and the row shows **Update** again.
    Note the Android version and which route the notification named.
 
+## 18. Arcade, App stores and the fleet app list (PR #183)
+
+Open the drawer. **Pass:** an **Arcade** chip
+holds the arcade games you have installed (Dolphin-V, Vita3K, Ship of Harkinian, VictorLink64,
+Victor Zombies) and BOZ is not in it. **Pass:** an **App stores** chip holds Play Store and F-Droid
+(or whichever stores you have). Long-press any app → **Move to category**. **Pass:** Arcade and App
+stores are both offered. On the Fleet page, **Get more fleet apps** → **Edit list** → **Remove**
+one app. **Pass:** it leaves the card and the Install / Update screen. On Install / Update, **⋮**
+on a row → **Remove from this list**, then tap **Refresh list**. **Pass:** both removed apps come
+back.
+
 ## Also new since Dec 22 (no separate check needed)
 
 PRs #74 to #116 add folder and dock editing, Undo after removing items, a
@@ -356,6 +367,15 @@ The Dec 24 report: after a night on home the phone was black, the lock screen's 
 
 If the phone glitches again, before safe mode: `adb shell dumpsys meminfo`, `adb shell dumpsys activity processes`, `adb bugreport` while it is happening, then `adb uninstall com.victorious.launch` removes it without safe mode.
 
+## 17. DroidCommand AI asks first
+
+1. Fresh install, or update over a build that had full control on. Settings → **Fleet** →
+   **DroidCommand AI full control**. **Pass:** **Always allow without asking** is off.
+2. From DroidCommand AI, ask VictorLaunch to open an app. **Pass:** a prompt names the app with
+   **Allow**, **Deny** and **Always allow**. **Deny** opens nothing; **Allow** opens it.
+3. Ask again and tap **Always allow**. **Pass:** it opens, the Settings switch is now on, and the
+   next request runs without a prompt.
+
 ## Results
 
 | # | Check | Phone / Android | Date | Result | Notes |
@@ -375,6 +395,7 @@ If the phone glitches again, before safe mode: `adb shell dumpsys meminfo`, `adb
 | 13 | Low battery alert | | | not run | |
 | 14 | Ask DroidCommand about an app, DroidCommand Notes | | | not run | |
 | 17 | Overnight safety, someone else's Island left alone | | | not run | |
+| 18 | Arcade, App stores, fleet app list | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

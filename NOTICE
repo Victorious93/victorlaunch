@@ -8,18 +8,11 @@ the Free Software Foundation, either version 3 of the License, or
 
 ------------------------------------------------------------------------
 
-This project is designed to rebase onto Lawnchair, a GPLv3 home app
-built on Android Launcher3:
-
-  Lawnchair  https://github.com/LawnchairLauncher/lawnchair
-  License    GNU General Public License v3.0
-  Launcher3  Android Open Source Project, Apache License 2.0
-
-Lawnchair and AOSP Launcher3 source are NOT vendored in this
-repository. The home workspace implements Launcher3-lineage
-behaviour (paged workspace, dock, folders, AppWidgetHost, ADW/GO/Nova
-icon-pack intents, swipe gestures) under GPLv3. See
-docs/LAWNCHAIR_REBASE.md.
+VictorLaunch is its own code. No Lawnchair (GPLv3) or Android
+Launcher3 (AOSP, Apache 2.0) source or assets are in this repository.
+The home workspace (paged workspace, dock, folders, AppWidgetHost,
+icon-pack intents used by ADW/GO/Nova icon packs, swipe gestures) is
+written for VictorLaunch under GPLv3 on public Android APIs.
 
 Island-style work-profile isolation is implemented with public
 Android DevicePolicyManager / LauncherApps / UserManager APIs.

@@ -16,6 +16,9 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         vectorDrawables.useSupportLibrary = true
+        // Device tests (app/src/androidTest, docs/DEVICE_TESTS.md): StrictMode runs only inside
+        // the test process, so the debug APK people install is unchanged.
+        testInstrumentationRunner = "com.victorious.launch.test.VictorLaunchTestRunner"
         // Public client ID of the owner's GitHub OAuth app (device flow). Not a secret; empty
         // means "Sign in with GitHub" is hidden and a pasted token still works.
         val githubClientId = (project.findProperty("victorlaunch.githubClientId") as String?).orEmpty().trim()
@@ -109,6 +112,7 @@ android {
         }
     }
     testOptions {
+        animationsDisabled = true
         unitTests {
             isIncludeAndroidResources = true
         }
@@ -145,4 +149,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.uiautomator)
 }

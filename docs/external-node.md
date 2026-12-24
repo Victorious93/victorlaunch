@@ -111,6 +111,22 @@ When VictorLaunch **pulls the controller** it sends the controller’s
 outer BridgeRequest (`operation`, snake_case wrapper) with the frozen
 top-level fields inside `parameters` (`args`, not `params`).
 
+### DroidCommand AI's plain frame (`ControllerWire`, 24 Dec 2026)
+
+DroidCommand's `MessengerBridgeClient` sends `{protocol_major, request_id, target_node_id: "victorlaunch", operation,
+timeout_ms, parameters}` with the operation's own parameters directly in `parameters` and no nonce or time. Before this,
+VictorLaunch refused that frame (no nonce, unknown target) and DroidCommand refused VictorLaunch's replies (no `node_id`).
+Now, when `parameters` holds none of the envelope's own fields (`nonce`, `params`, `args`, `actionRef`, `targetNodeRef`,
+`op`, `timestampMs`):
+
+- `parameters` are the op's params, `target_node_id: "victorlaunch"` (DroidCommand's catalog id) names this launcher,
+  the nonce is the first 128 bits of SHA-256 of `request_id` (so the same frame twice is a `replay_detected`), the
+  time is VictorLaunch's own clock and the ttl is `timeout_ms`.
+- A plain frame can't say `destructive`, so it can't run `island.wipe`; DroidCommand sends that one wrapped.
+- Every reply now carries `node_id`: `victorlaunch` when the request named that, otherwise this launcher's node id.
+
+Who may call what is unchanged: pairing, the pinned-controller check and each op's own gate apply to both frames.
+
 ---
 
 ## Replay protection
@@ -153,6 +169,13 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
 | `layout.set` | action | false (true for pinned controller) | **true** (false for pinned controller) |
 | `panel.open` | action | false (true for pinned controller) | false |
 | `fleet.action.open` | action | pinned controller with full control on, or other peers with the switch on | **true for every caller** |
+| `island.wipe_timer.get` | read | **pinned controller only** | false |
+| `island.wipe_timer.set` | action | **pinned controller only** | **true for every caller** |
+| `island.remote_wipe.set` | action | **pinned controller only** | **true for every caller** |
+| `island.apps.list` | read | **pinned controller only** | false |
+| `island.app.set` | action | **pinned controller only** | **true for every caller** |
+| `island.app.permission` | action | **pinned controller only** | **true for every caller** |
+| `island.wipe` | destructive | **pinned controller only**, and only while the remote wipe is on | false (a lost phone can't answer) |
 
 ---
 
@@ -164,6 +187,54 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
   (`packageName`, `id`, `label`, `kind`: open, info, sendto, view, shortcut, explicit). Locked apps
   are left out. No intent data, shortcut ids or activity names are sent, and nothing runs.
 - `layout.get` — dock / workspace / grid. Real prefs, not samples.
+
+## island.wipe_timer.get / island.wipe_timer.set
+
+The Island inactivity wipe (`docs/INACTIVITY_WIPE.md`): DroidCommand AI is its control panel, and VictorLaunch counts
+down and erases the Island work profile. Both ops answer only the pinned controller (DroidCommand's package and
+signing certificate, checked by `BridgeService`) and VictorLaunch's own UI. Any other caller gets `unauthorized`, even
+with the external-control switch on.
+
+- `island.wipe_timer.get`, no params. Returns `available`, `enabled`, `timeout_hours`, `remaining_minutes` (when on),
+  `work_profile`, `screen_lock`, `default_home`, `warnings_can_show` (notifications allowed), `wipe_pending` (an
+  inactivity or remote wipe was asked and Island isn't gone yet) and `remote_wipe_enabled`.
+- `island.wipe_timer.set`, params `enabled` (JSON true or false) and optional `timeout_hours` (whole number, 2 to 720,
+  default 72). Anything else is `invalid_parameters` before any prompt. Every change, turning it off included, waits
+  for **Allow** on the phone. Turning it on needs an Island work profile and a screen lock, or it fails with
+  `not_available`. Turning it on, or changing the length, starts a full countdown. `dryRun` checks without applying.
+
+## island.remote_wipe.set / island.wipe
+
+Same callers as above: the pinned controller and VictorLaunch's own UI only.
+
+- `island.remote_wipe.set`, param `enabled` (JSON true or false) and nothing else. Every change waits for **Allow** on
+  the phone. Turning it on needs an Island work profile and a screen lock (`not_available` otherwise). Returns the
+  `island.wipe_timer.get` state.
+- `island.wipe`, param `wipe_id` (8 to 64 letters, digits or `-`) and nothing else, with `destructive: true` on the
+  envelope; anything else is `invalid_parameters`. Refused with `capability_off` while the remote wipe is off. No
+  prompt: it is for a phone its owner no longer has. Returns `wipe_id` and `state`: `wiping`, `already_wiping` (a wipe
+  is under way; nothing new starts) or `no_island`. `dryRun` checks without wiping. VictorLaunch does not check where
+  the wipe came from beyond the pinned controller; DroidCommand checks the coordinator's signature first.
+
+## island.apps.list / island.app.set / island.app.permission
+
+App control for apps **inside Island only**, through VictorLaunch's profile-owner powers, so no Shizuku or root is
+needed and it keeps working after a reboot. Your personal apps can't be reached this way. Same callers as the wipe ops:
+the pinned controller and VictorLaunch's own UI.
+
+- `island.apps.list`, no params: `available`, `work_profile`, `paused`, and `apps` (`package`, `label`, `suspended`)
+  for Island's launchable apps. Hidden apps aren't launchable, so they don't appear; a paused Island lists none.
+- `island.app.set`, params `package` and `action` (`freeze`, `unfreeze`, `hide`, `unhide`), strings only, nothing
+  else. Clone, offline mode and the wipe stay on VictorLaunch's own Island screen. VictorLaunch's own Island copy is
+  refused.
+- `island.app.permission`, params `package`, `permission` (the full `android.permission.` name of a runtime permission
+  on the same list as droidcommand-AI's `RuntimePermissions.ALLOWED`) and `state` (`granted`, `denied`, `default`).
+  `granted` and `denied` lock the permission so the app can't change it; `default` gives it back to the app's prompt.
+- Both changes wait for **Allow** on the phone every time, and fail with `not_available` when Island is missing or
+  paused. The reply is `state: "sent"`: the change is handed to Island's own copy of VictorLaunch, which doesn't
+  answer back, so read `island.apps.list` to check a freeze. `dryRun` checks without sending.
+- [Likely, not checked on a phone] Since Android 12, a work profile's owner can deny but not grant sensor permissions
+  (location, camera, microphone, body sensors); Android then ignores the grant.
 
 ## fleet.action.open
 

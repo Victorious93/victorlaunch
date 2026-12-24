@@ -32,8 +32,9 @@ Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2
 - `theme.FleetThemeProvider`: exported with no read permission so differently signed fleet apps can query; `query` checks the calling package and certificate. Writes need `READ_FLEET_THEME` and insert, update and delete are not offered.
 - `island.IslandAdminReceiver`: device admin (`BIND_DEVICE_ADMIN`) for the work profile.
 - Shizuku `ShizukuProvider`, about ten exported app widgets, `GitHubWidgetConfigureActivity`.
+- `network.NetworkTileService` (2026-12-24): Quick Settings tile, exported but bindable only by the system (`BIND_QUICK_SETTINGS_TILE`). A tap turns Network Monitor off, turns it on only when phone and location access are already granted, or opens Network Monitor (`core/network/NetworkTile`).
 - Permissions of note: `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACKAGES`, `REQUEST_DELETE_PACKAGES`, `READ_PHONE_STATE`, location, biometrics, Termux `RUN_COMMAND`. `WRITE_SECURE_SETTINGS` is granted out of band (adb, Shizuku or root).
-- Outbound network: `api.github.com` (widgets), VirusTotal (own key, on tap), is.gd, redirect expansion, the fleet feed on `victorious93.github.io` and release APKs from `github.com/Victorious93` (Install / Update, on open and on tap), and icons of fleet apps that aren't installed from `raw.githubusercontent.com/Victorious93/<repo>/<release tag>/` (Install / Update only, no redirects, cached; `core/fleet/FleetIcons`, 2026-12-24).
+- Outbound network: `api.github.com` (widgets), VirusTotal (own key, on tap), is.gd, redirect expansion, the fleet feed on `victorious93.github.io` and release APKs from `github.com/Victorious93` (Install / Update, on open and on tap), and icons of fleet apps that aren't installed from `raw.githubusercontent.com/Victorious93/<repo>/<release tag>/`, then the repo's fastlane store icon at `HEAD` (Install / Update only, no redirects, PNG/WebP only, cached; `core/fleet/FleetIcons`, 2026-12-24).
 - Files the user picks: a fleet APK is installed only if its SHA-256 matches the feed, its signer matches the pin and its package is the row's app; the installer session is also told the package (`FleetPlanner.packageMatchesRow`, 2026-12-22). A launcher backup is read through `ConfigBackupCodec.decodeWithNotes`, which drops home items outside pages 0..31, cells 0..11 or spans 1..6, skips damaged entries and lists them in the import preview (2026-12-22).
 - Backup contents (2026-12-23): besides dock, workspace, lists and grid, a backup carries drawer tabs, per-app icon and name edits and icon swipe actions (#119, #120). These three are nullable on `LauncherPreferences`: only `AppSettings.backupPreferences()` (Settings export and import) loads them, so the bridge and other readers of `launcherPreferences()` never overwrite them, and a file without them leaves the phone's copy alone. Per-app entries are arrays with the package as a value, because `ConfigBackupCodec.scan` checks field names (and token-shaped values) for secrets rather than every word (#116).
 
@@ -62,7 +63,7 @@ Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2
 
 [Certain] Folders and dock (PRs #101–#105): `WorkspacePages.removeFromFolder` takes one app out of a folder (a one-app folder turns back into that app's icon in place, an empty one is removed); `WorkspacePages.addToFolder` is wired from each app's drawer menu (Add to *folder*, locked folders left out, up to 6), and New folder makes a one-app folder named by `nextFolderTitle`. Dock edits go through `core/launcher/DockEdit`: `remove`, `move` (steps over stored entries the dock doesn't show) and `pin` (a full dock drops hidden or uninstalled entries first, then the oldest shown app, which the drawer names in a toast). `DockRow` re-reads settings when `editRev` changes. All of these are refused while the layout is locked.
 
-[Certain] Rearranging and search (PRs #107–#111): `core/launcher/HomeMoves` gives home apps and folders Move left / right (swap with the neighbour on the same page in list order) and Move to previous / next page (first free cell there, last in that page's list order); a folder keyed by its cell keeps that key as its `folderId`, so `FolderLock` and `SwipeFolders` keys survive the move. Widgets don't move. A home icon's menu also offers Move to *folder* (`WorkspacePages.addToFolder`). Dock removal gets the same 6 s Undo as home, via `DockEdit.restore`, which never pushes another app out of a full dock. `AppSearch.score` folds accents (`AppSearch.fold`, NFD minus combining marks) and splits words at inner capitals; contact, shortcut and settings search reuse it.
+[Certain] Rearranging and search (PRs #107–#111): `core/launcher/HomeMoves` gives home apps and folders Move left / right (swap with the neighbour on the same page in list order) and Move to previous / next page (first free cell there, last in that page's list order); a folder keyed by its cell keeps that key as its `folderId`, so `FolderLock` and `SwipeFolders` keys survive the move. Widgets move the same way since the widget edit PR; `core/launcher/WidgetEdit` adds resize (spans capped by the page's columns and rows, 6 rows at most) and drop-to-move (`moveTo`: same page, after a later item or before an earlier one). `core/launcher/WidgetStyle` holds a widget's look (font, bold, text size, title and text colours, card colour and opacity), saved per AppWidget id by `prefs/WidgetStyleStore`; `widgets/WidgetStyler` applies it to VictorLaunch's own RemoteViews (fonts as `TypefaceSpan`), and `launcher/WidgetSlot` draws a card behind other apps' widgets. Other apps' text can't be restyled from a launcher. A home icon's menu also offers Move to *folder* (`WorkspacePages.addToFolder`). Dock removal gets the same 6 s Undo as home, via `DockEdit.restore`, which never pushes another app out of a full dock. `AppSearch.score` folds accents (`AppSearch.fold`, NFD minus combining marks) and splits words at inner capitals; contact, shortcut and settings search reuse it.
 
 [Certain] Later edits (#113–#115): `WorkspacePages.moveInFolder` reorders a folder's apps (the first four are its preview), `DrawerModel.moveTab` / `renameTab` edit your own drawer tabs (Delete asks first), and dock icons take the same per-app swipe-up action as home icons.
 
@@ -82,3 +83,23 @@ Victorious Framework · written 2026-12-12 from the code at 4326053, refreshed 2
 
 [Certain] Everything in this section is unit-tested in `:core` where it is pure; the Compose and Android wiring is compiled by CI only, and none of it has been tried on a phone by this session.
 
+
+## Fleet apps working together (2026-12-24)
+
+One owner per feature. `core/fleet/FleetCapabilities` lists each feature that a fleet app and
+VictorLaunch both have, the fleet app that owns it, what VictorLaunch hands over, and what it
+does on its own. An owner takes over only when it is installed **and**, for a handoff that
+passes the user's words (the assistant question, a web search), its signing cert matches
+`FleetInstallPins` or one of the user's own pins for that same package. A handoff that only
+opens the app's own screen or shortcut needs the package to be installed. The Fleet page's
+"Working together" card shows the table live.
+
+| Feature | Owner | Handoff | Needs a pin |
+|---|---|---|---|
+| Assistant | DroidCommand | Ask DroidCommand (COMPANION_ASSIST, consent in DroidCommand) | Yes |
+| Web search | Victorious Browser | "Search the web" opens there | Yes (no release pin yet) |
+| PC keyboard & mouse | Victorious Keyboard | widget opens its pairing screen | No |
+| Mesh VPN / Router VPN | Victorious Mesh / VictorMango | their published on/off shortcuts | No |
+| Root modules | victorRoot | My modules → Manage in victorRoot | No |
+
+No new permission. `com.victorious.victorroot` was added to `<queries>`.

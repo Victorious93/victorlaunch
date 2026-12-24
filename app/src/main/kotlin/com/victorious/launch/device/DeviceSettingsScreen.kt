@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -26,6 +25,7 @@ import com.victorious.launch.core.device.DeviceCopy
 import com.victorious.launch.core.device.DeviceWidgetKind
 import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.theme.LocalFleetColors
+import com.victorious.launch.ui.pageInsets
 import com.victorious.launch.widgets.DeviceWidgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -60,7 +60,7 @@ fun DeviceSettingsScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .pageInsets()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
     ) {

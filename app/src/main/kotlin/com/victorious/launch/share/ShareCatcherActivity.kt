@@ -57,6 +57,16 @@ class ShareCatcherActivity : Activity() {
                 root.addView(btn)
             }
         }
+        // Android 15 draws this window edge to edge: keep the list clear of the status bar, the
+        // navigation buttons and a cutout (a no-op on Android 14 and older).
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars =
+                insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout(),
+                )
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
         setContentView(root)
     }
 

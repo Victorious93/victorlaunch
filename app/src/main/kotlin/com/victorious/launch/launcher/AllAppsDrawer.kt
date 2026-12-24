@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -78,6 +77,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
+import com.victorious.launch.ui.pageInsets
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -240,7 +240,7 @@ fun AllAppsDrawer(
         rev++
     }
     if (askDroidCommand) AskDroidCommandDialog(activity, initial = query, onDismiss = { askDroidCommand = false })
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().pageInsets().padding(16.dp)) {
         // Header: title, then the assistant, the store and Close, so the search field stays clear.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Apps", color = colors.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.weight(1f))

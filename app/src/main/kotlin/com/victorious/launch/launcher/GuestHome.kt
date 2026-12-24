@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -30,6 +29,7 @@ import com.victorious.launch.core.theme.FleetIconStyle
 import com.victorious.launch.lockdown.BiometricGate
 import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.theme.LocalFleetColors
+import com.victorious.launch.ui.pageInsets
 
 /**
  * Home while guest mode is on: only the allowed apps, opened with a tap. No long-press menus,
@@ -48,7 +48,7 @@ fun GuestHome(
     val hidden = settings.launcherPreferences().hiddenPackages.toSet()
     val shown = remember(guest, apps, hidden) { guest.visible(apps, hidden) { it.packageName } }
     BackHandler { /* Back stays on the guest home. */ }
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().pageInsets().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("Guest mode", color = colors.primary, fontSize = 22.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = {

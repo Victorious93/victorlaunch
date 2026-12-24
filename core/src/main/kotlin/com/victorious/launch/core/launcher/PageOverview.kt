@@ -84,6 +84,14 @@ object PageOverview {
     /** Pager index of a home page (the Fleet dashboard is pager page 0). */
     fun pagerIndex(homePage: Int): Int = homePage + 1
 
+    /**
+     * The line above the dock. Pager page 0 is the Fleet page, so "Home 1/2" used to mean the only
+     * home page; home pages are now counted on their own.
+     */
+    fun pagerLabel(pagerPage: Int, homePages: Int): String =
+        if (pagerPage == 0) "Fleet · swipe left for home"
+        else "Home $pagerPage of $homePages · tap for pages"
+
     // Keep the same total page count after a move: extras fill what the items no longer reach.
     private fun fixExtras(s: State, moved: List<WorkspaceItem>): State {
         val total = s.pageCount

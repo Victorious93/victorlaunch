@@ -48,6 +48,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -567,10 +568,21 @@ fun LawnchairWorkspace(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val label =
-                    if (pagerState.currentPage == 0) "Fleet · 1/$pages"
-                    else "Home ${pagerState.currentPage}/$pages"
-                Text(label, color = colors.muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                val label = com.victorious.launch.core.launcher.PageOverview.pagerLabel(pagerState.currentPage, workspacePages)
+                Text(
+                    label,
+                    color = colors.muted,
+                    fontSize = 11.sp,
+                    modifier = Modifier.weight(1f).clickable(onClickLabel = "Open page overview") { overviewOpen = true },
+                )
+                if (pagerState.currentPage == 0) {
+                    TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(mainPagerPage) } }) {
+                        Text("Back to home", color = colors.primary, fontSize = 12.sp)
+                    }
+                }
+                IconButton(onClick = { if (!refuseIfLayoutLocked(settings, activity)) overviewOpen = true }) {
+                    Icon(Icons.Outlined.ViewCarousel, contentDescription = "Add, remove or reorder home pages", tint = colors.secondary)
+                }
                 IconButton(onClick = { if (!refuseIfLayoutLocked(settings, activity)) picker = true }) {
                     Icon(Icons.Outlined.Widgets, contentDescription = "Add widget", tint = colors.secondary)
                 }

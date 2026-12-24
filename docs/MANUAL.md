@@ -485,7 +485,11 @@ app, so VictorLaunch has to be yours. Personal apps only; not for icon swipes or
 
 ### Page overview
 
-Set any home gesture (Settings → **Home gestures**), or the Home button, to **Page overview**.
+Open it from the line above the dock: tap **Home N of M · tap for pages**, or the pages button
+next to **Add widget**. From there you can add a page, delete an empty page (with Undo), reorder
+pages and pick the main page. You can also set a home gesture (Settings → **Home gestures**) or the
+Home button to **Page overview**.
+
 It lists every home page with how many items it holds, and lets you:
 - **Go** to a page.
 - **Move up** / **Move down** to swap a page with its neighbour. The main page follows its apps.
@@ -766,7 +770,7 @@ Long-press a fleet app (Mesh, Mango, Victorious Browser, VictorSMS, and the othe
 
 ### Fleet dashboard
 
-Swipe right from the first home page (the page indicator says **Fleet · 1/N**). This is a home-screen page, not a settings overlay.
+Swipe right from the first home page (the line above the dock says **Fleet · swipe left for home**). This is a home-screen page, not a settings overlay. To get back, swipe left, or tap **Back to home** on that line.
 
 For each known fleet app it shows:
 

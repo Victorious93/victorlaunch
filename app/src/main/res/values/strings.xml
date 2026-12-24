@@ -39,6 +39,8 @@
     <string name="widget_mesh_vpn_desc">Mesh and VPN status from the fleet tray</string>
     <string name="widget_messaging_desc">VictorSMS status from the fleet tray</string>
     <string name="widget_network_desc">Network type, signal and the latest Network Monitor alert</string>
+    <string name="battery_alert_channel">Low battery</string>
+    <string name="battery_alert_channel_description">One alert when the battery drops to the level you picked in VictorLaunch Settings, from 2 to 14 percent.</string>
 </resources>
 
 

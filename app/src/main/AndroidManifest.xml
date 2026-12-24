@@ -84,6 +84,9 @@
     <!-- Route voice search to a Bluetooth headset mic (SCO / communication device). -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
+    <!-- Low battery alert (Android 13+), asked only after its Settings switch is turned on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Command palette: run Termux scripts via RUN_COMMAND (user must also allow it in Termux + app permissions). -->
     <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
 

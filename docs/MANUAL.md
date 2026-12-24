@@ -170,8 +170,9 @@ Mods is a **gated** screen for four GPLv3 tools. VictorLaunch does **not** vendo
 4. Install the stock app if it is missing (**Download**, below), then use **Open**.
 
 Each tool is one card: its switch, an **Installed** pill, and either **Download** (not installed)
-or **Open** plus **Get latest** (installed), then three folding
-parts: **Compatibility** (LSPosed and LSPatch), **More actions** (the tool's own steps) and **How
+or **Open** plus **Get latest** (installed), then four folding
+parts: **What it does** (a plain explanation, what it's good for and what it needs; open by
+default until the tool is installed), **Compatibility** (LSPosed and LSPatch), **More actions** (the tool's own steps) and **How
 it works and risks**.
 
 **Download.** Reads the latest GitHub release of the source shown under the button and fetches

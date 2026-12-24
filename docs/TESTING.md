@@ -336,6 +336,17 @@ Needs the pinned DroidCommand AI from section 4, with a model set up.
     **Check connection**. **Pass:** it says *Connected* with a DroidCommand AI build that has the status
     bridge (droidcommand-AI PR #555), or says that the build doesn't answer status requests with an
     older one. With a build signed by another key, **Pair DroidCommand AI** asks before trusting it.
+## 17. Overnight safety: phone left on home with the screen off
+
+The Dec 24 report: after a night on home the phone was black, the lock screen's PIN pad didn't draw and the screen kept going off; only safe mode got the app off. [Likely] cause, from the code: every fleet status pull bound DroidCommand AI's bridge and only unbound when cancelled, so each answered pull (every 15 seconds from home, and every 15 seconds from the widget alarm, screen off too) left a binding open. Not proven on a phone.
+
+1. Install this build with DroidCommand AI installed and paired. Use home for a minute, then lock the phone and leave it for an hour or overnight.
+2. Wake it: the lock screen and PIN pad should draw normally.
+3. Over adb, `adb shell dumpsys activity services ai.droidcommand.app | grep -c "ConnectionRecord"` (or look for `com.victorious.launch` under the bridge's connections): at most 1, and 0 with home off screen.
+4. `adb logcat -s VictorLaunch/Pull` shows no pile-up; `adb shell dumpsys alarm | grep -A2 com.victorious.launch` shows no 15-second fleet-widget alarm unless a fleet widget is placed (then every 15 minutes).
+5. With a work profile made by the Island app (not VictorLaunch): Island screen says VictorLaunch leaves it alone; Clone, Freeze, Offline, Lockdown, Wipe and DroidCommand's Island app control change nothing there. Its apps still show and open.
+
+If the phone glitches again, before safe mode: `adb shell dumpsys meminfo`, `adb shell dumpsys activity processes`, `adb bugreport` while it is happening, then `adb uninstall com.victorious.launch` removes it without safe mode.
 
 ## Results
 
@@ -355,6 +366,7 @@ Needs the pinned DroidCommand AI from section 4, with a model set up.
 | 12 | Dec 24 feedback fixes | | | not run | |
 | 13 | Low battery alert | | | not run | |
 | 14 | Ask DroidCommand about an app, DroidCommand Notes | | | not run | |
+| 17 | Overnight safety, someone else's Island left alone | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

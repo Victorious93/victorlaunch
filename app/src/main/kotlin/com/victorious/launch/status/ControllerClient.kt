@@ -19,7 +19,10 @@ import com.victorious.launch.security.SafeExtras
 import com.victorious.launch.security.SigningCerts
 import java.security.SecureRandom
 import java.util.UUID
+import android.util.Log
+import com.victorious.launch.core.status.ControllerPull
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -34,6 +37,10 @@ class ControllerClient(
     private val settings: AppSettings,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+
+    private companion object {
+        const val TAG = "VictorLaunch/Pull"
+    }
 
     fun controllerInstalled(): Boolean {
         return try {
@@ -52,18 +59,47 @@ class ControllerClient(
     suspend fun pullSnapshots(): PullResult {
         if (!controllerInstalled()) return PullResult.MissingController
         if (!controllerCertMatches()) return PullResult.Unauthorized
-        return bindAndRequest()
+        // One pull at a time for the whole app: the home screen, the widget refresh and anything
+        // else share one gate, so a controller that is slow to answer can't pile up bindings.
+        if (!ControllerPull.gate.tryEnter()) return PullResult.Unreachable("a status pull is already running")
+        try {
+            return withTimeoutOrNull(ControllerPull.TIMEOUT_MS) { bindAndRequest() }
+                ?: PullResult.Unreachable("controller did not answer in ${ControllerPull.TIMEOUT_MS / 1000}s")
+        } finally {
+            ControllerPull.gate.leave()
+        }
     }
 
+    /**
+     * Binds the controller's bridge, sends one request and always unbinds again, whether the
+     * controller answered, failed or the caller gave up. Before 2026-12-24 only a cancel unbound,
+     * so every answered pull (4 a minute from home, 4 a minute from the widget alarm, screen off
+     * too) left a live binding to DroidCommand AI behind; overnight that was thousands.
+     */
     private suspend fun bindAndRequest(): PullResult =
         suspendCancellableCoroutine { cont ->
+            val unbound = java.util.concurrent.atomic.AtomicBoolean(false)
+            var connRef: ServiceConnection? = null
+            fun release() {
+                val c = connRef ?: return
+                if (!unbound.compareAndSet(false, true)) return
+                try {
+                    context.unbindService(c)
+                } catch (e: Exception) {
+                    Log.w(TAG, "unbind failed", e)
+                }
+            }
+            fun finish(result: PullResult) {
+                release()
+                if (cont.isActive) cont.resume(result)
+            }
             val reply =
                 Messenger(
                     object : Handler(Looper.getMainLooper()) {
                         override fun handleMessage(msg: Message) {
                             if (!cont.isActive) return
                             val raw = SafeExtras.string(msg.data, Protocol.KEY_RESPONSE)
-                            cont.resume(decode(raw))
+                            finish(decode(raw))
                         }
                     },
                 )
@@ -77,29 +113,35 @@ class ControllerClient(
                             msg.data = Bundle().apply { putString(Protocol.KEY_REQUEST, requestJson()) }
                             outgoing.send(msg)
                         } catch (e: Exception) {
-                            if (cont.isActive) cont.resume(PullResult.Unreachable(e.message ?: "send failed"))
+                            finish(PullResult.Unreachable(e.message ?: "send failed"))
                         }
                     }
 
-                    override fun onServiceDisconnected(name: ComponentName?) = Unit
+                    override fun onServiceDisconnected(name: ComponentName?) {
+                        finish(PullResult.Unreachable("controller disconnected"))
+                    }
+
+                    override fun onBindingDied(name: ComponentName?) {
+                        finish(PullResult.Unreachable("controller binding died"))
+                    }
+
+                    override fun onNullBinding(name: ComponentName?) {
+                        finish(PullResult.Unreachable("controller bridge returned no binder"))
+                    }
                 }
+            connRef = conn
             val intent = Intent(Protocol.CONTROLLER_BRIDGE_ACTION).setPackage(Protocol.CONTROLLER_PACKAGE)
+            cont.invokeOnCancellation { release() }
             val bound =
                 try {
                     context.bindService(intent, conn, Context.BIND_AUTO_CREATE)
                 } catch (e: Exception) {
-                    if (cont.isActive) cont.resume(PullResult.Unreachable(e.message ?: "bind failed"))
-                    false
+                    finish(PullResult.Unreachable(e.message ?: "bind failed"))
+                    return@suspendCancellableCoroutine
                 }
             if (!bound) {
-                if (cont.isActive) cont.resume(PullResult.Unreachable("controller bridge not exported"))
-                return@suspendCancellableCoroutine
-            }
-            cont.invokeOnCancellation {
-                try {
-                    context.unbindService(conn)
-                } catch (_: Exception) {
-                }
+                // A failed bindService still has to be unbound (Android docs).
+                finish(PullResult.Unreachable("controller bridge not exported"))
             }
         }
 

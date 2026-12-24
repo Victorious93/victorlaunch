@@ -82,6 +82,14 @@ class IslandCommandReceiver : BroadcastReceiver() {
 
     /** Island's copy says what happened, because it can't answer the personal profile. */
     private fun setWrongTries(context: Context, dpm: DevicePolicyManager, admin: android.content.ComponentName, tries: Int) {
+        // Without Island's own lock, Android counts wrong tries at the phone's main lock screen
+        // toward this limit (it still erases only Island). Only set a limit once Island has its own lock.
+        if (tries > 0 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P &&
+            runCatching { dpm.isUsingUnifiedPassword(admin) }.getOrDefault(true)
+        ) {
+            say(context, "Island: set Island's own lock first. Without it, wrong tries at the phone's lock screen would count.")
+            return
+        }
         try {
             dpm.setMaximumFailedPasswordsForWipe(admin, tries)
             say(context, if (tries == 0) "Island: wipe after wrong tries is off." else "Island: erased after $tries wrong tries at its lock.")

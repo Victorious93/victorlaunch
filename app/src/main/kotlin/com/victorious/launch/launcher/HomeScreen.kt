@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Apps
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.material.icons.outlined.CellTower
 import androidx.compose.material.icons.outlined.DeveloperMode
 import androidx.compose.material.icons.outlined.Extension
@@ -133,10 +134,15 @@ fun HomeScreen(
     val guest by GuestModeStore.state(settings).collectAsState()
     guest?.takeIf { it.enabled }?.let { g ->
         var guestApps by remember { mutableStateOf(catalog.personal()) }
-        LaunchedEffect(Unit) {
-            while (true) {
-                kotlinx.coroutines.delay(5_000)
-                guestApps = catalog.personal()
+        val guestOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        LaunchedEffect(guestOwner) {
+            // Only while guest home is on screen, and off the main thread.
+            guestOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                while (true) {
+                    kotlinx.coroutines.delay(5_000)
+                    val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { catalog.personal() }
+                    if (fresh != guestApps) guestApps = fresh
+                }
             }
         }
         GuestHome(g, settings, guestApps, catalog, biometric, activity)
@@ -287,11 +293,22 @@ fun HomeScreen(
     LaunchedEffect(CategoryEdits.rev) {
         if (CategoryEdits.rev > 0) apps = catalog.personal()
     }
-    LaunchedEffect(Unit) {
+    // Refresh apps and the fleet tray only while home is on screen. Before 2026-12-24 this loop ran
+    // every 15 seconds for as long as the launcher lived, screen off included, read every app's
+    // label on the main thread and left a binding to DroidCommand AI behind on each pass.
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
         while (true) {
-            apps = catalog.personal()
+            val hideIsland = settings.isIslandHidden()
+            val loaded =
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val all = catalog.allLaunchable()
+                    all.filterNot { it.isWorkProfile } to (if (hideIsland) emptyList() else all.filter { it.isWorkProfile })
+                }
+            if (loaded.first != apps) apps = loaded.first
+            if (loaded.second != islandApps) islandApps = loaded.second
             if (autoPlaceNewApps(settings, apps)) layoutRev++
-            islandApps = if (settings.isIslandHidden()) emptyList() else catalog.island()
             radio = localRadioTile(settings)
             when (val pull = controller.pullSnapshots()) {
                 is PullResult.Ok -> {
@@ -333,6 +350,7 @@ fun HomeScreen(
                 }
             }
             delay(StatusFreshness.PULL_INTERVAL_MS)
+        }
         }
     }
 

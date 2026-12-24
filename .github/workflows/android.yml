@@ -5,6 +5,15 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Run the device tests by hand, with a longer overnight soak (Actions → Android CI → Run workflow).
+  workflow_dispatch:
+    inputs:
+      soak_minutes:
+        description: Minutes the emulator stays locked in Doze for the idle soak
+        default: "60"
+      monkey_events:
+        description: Random monkey events
+        default: "10000"
 
 permissions:
   contents: read
@@ -12,8 +21,6 @@ permissions:
 jobs:
   assemble:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -77,12 +84,12 @@ jobs:
           printf '%s' "$VL_DEBUG_KEYSTORE_B64" | base64 -d > keystore/victorlaunch-debug.jks
           test -s keystore/victorlaunch-debug.jks
 
-      - name: Assemble debug APK
+      - name: Assemble debug APK and device-test APK
         env:
           VL_DEBUG_STORE_PASSWORD: ${{ secrets.VL_DEBUG_STORE_PASSWORD }}
           VL_DEBUG_KEY_ALIAS: ${{ secrets.VL_DEBUG_KEY_ALIAS }}
           VL_DEBUG_KEY_PASSWORD: ${{ secrets.VL_DEBUG_KEY_PASSWORD }}
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug assembleDebugAndroidTest --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -91,19 +98,137 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      # Signed with the same debug key as the app, so it can instrument it. Never published.
+      - name: Upload device-test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: victorlaunch-androidtest-apk
+          path: app/build/outputs/apk/androidTest/debug/*.apk
+          if-no-files-found: error
+
+  # Runs VictorLaunch on an Android emulator the way a phone does: smoke tests through the UI,
+  # an overnight-style idle soak locked with a PIN, and a monkey run (docs/DEVICE_TESTS.md).
+  device-tests:
+    name: Device tests (emulator)
+    needs: assemble
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: victorlaunch-debug-apk
+          path: build/device-apks/app
+
+      - name: Download device-test APK
+        uses: actions/download-artifact@v4
+        with:
+          name: victorlaunch-androidtest-apk
+          path: build/device-apks/androidTest
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Pick test lengths
+        id: lengths
+        run: |
+          case "${{ github.event_name }}" in
+            workflow_dispatch)
+              echo "soak=${{ inputs.soak_minutes }}" >> "$GITHUB_OUTPUT"
+              echo "monkey=${{ inputs.monkey_events }}" >> "$GITHUB_OUTPUT" ;;
+            push)
+              echo "soak=30" >> "$GITHUB_OUTPUT"
+              echo "monkey=8000" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "soak=15" >> "$GITHUB_OUTPUT"
+              echo "monkey=4000" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Cache emulator image
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api34-google_apis-x86_64-pixel_6-v1
+
+      - name: Create emulator snapshot for the cache
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          heap-size: 576M
+          disk-size: 6000M
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: echo "Emulator snapshot made for the cache."
+
+      - name: Run device tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SOAK_MINUTES: ${{ steps.lengths.outputs.soak }}
+          MONKEY_EVENTS: ${{ steps.lengths.outputs.monkey }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          heap-size: 576M
+          disk-size: 6000M
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash scripts/emulator/run-device-tests.sh build/device-apks build/device-test-results
+
+      - name: Upload device test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: victorlaunch-device-test-results
+          path: build/device-test-results
+          if-no-files-found: warn
+
+  # debug-latest goes out only after the build passed the device tests.
+  publish-debug-latest:
+    name: Publish debug-latest
+    needs: [assemble, device-tests]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: victorlaunch-debug-apk
+          path: build/apk
+
       - name: Publish debug-latest pre-release
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          APK=$(ls -1 app/build/outputs/apk/debug/*.apk | head -n1)
+          APK=$(ls -1 build/apk/*.apk | head -n1)
           gh release delete debug-latest --yes --cleanup-tag || true
           gh release create debug-latest "$APK" \
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Debug latest (${GITHUB_SHA::7})" \
-            --notes "Debug build of ${GITHUB_SHA} from main. Private repo: sign in to GitHub to download."
+            --notes "Debug build of ${GITHUB_SHA} from main, passed the emulator device tests."
 
   root-module:
     name: Package root module

@@ -41,8 +41,12 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_EXTERNAL, enabled).apply()
     }
 
-    /** Kill switch for Victorious's pinned-controller full control. Default ON. */
-    fun isControllerFullControlEnabled(): Boolean = prefs.getBoolean(KEY_CONTROLLER_FULL, true)
+    /**
+     * "Always allow" for the pinned controller's app.launch / layout.set / panel.open.
+     * Default OFF: DroidCommand AI asks on the phone first. Stored under a new key, so an
+     * install that had the old ON-by-default switch also starts at ask first (2026-12-24).
+     */
+    fun isControllerFullControlEnabled(): Boolean = prefs.getBoolean(KEY_CONTROLLER_FULL, false)
 
     fun setControllerFullControlEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_CONTROLLER_FULL, enabled).apply()
@@ -664,6 +668,14 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_SWIPE_FOLDERS, com.victorious.launch.core.launcher.SwipeFolders.encode(keys)).apply()
     }
 
+    /** Fleet apps the user removed from the install lists, by package; see [com.victorious.launch.core.fleet.FleetListHides]. */
+    fun fleetListHidden(): Set<String> =
+        com.victorious.launch.core.fleet.FleetListHides.decode(prefs.getString(KEY_FLEET_LIST_HIDDEN, null))
+
+    fun setFleetListHidden(packages: Set<String>) {
+        prefs.edit().putString(KEY_FLEET_LIST_HIDDEN, com.victorious.launch.core.fleet.FleetListHides.encode(packages)).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -696,7 +708,8 @@ class AppSettings(context: Context) {
         private const val PAIRING = "pairing"
         private const val KEY_NODE_ID = "node_id"
         private const val KEY_EXTERNAL = "external_control_enabled"
-        private const val KEY_CONTROLLER_FULL = "controller_full_control"
+        // Was "controller_full_control" (default ON) before ask-first; the old key is ignored on purpose.
+        private const val KEY_CONTROLLER_FULL = "controller_always_allow"
         private const val KEY_SHIZUKU = "shizuku_enabled"
         private const val KEY_MODS_MASTER = "mods_master_enabled"
         private const val KEY_NET_MONITOR = "network_monitor_enabled"
@@ -731,6 +744,7 @@ class AppSettings(context: Context) {
         private const val KEY_ICON_STYLE = "fleet_icon_style"
         private const val KEY_THEME_UPDATED = "fleet_theme_updated_at"
         private const val KEY_FLEET_MANIFEST = "fleet_manifest_json"
+        private const val KEY_FLEET_LIST_HIDDEN = "fleet_list_hidden"
         private const val KEY_NOTIF_BADGES = "notification_badges_enabled"
         private const val KEY_SEARCH_SHORTCUTS = "search_shortcuts_enabled"
         private const val KEY_RANK_BY_USE = "search_rank_by_use"

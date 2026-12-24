@@ -89,4 +89,42 @@ class AppClassifierTest {
         )
         assertEquals(emptyMap<String, AppCategory>(), DrawerModel.decodeOverrides("not json"))
     }
+
+    @Test
+    fun arcadeHoldsTheUsersGamesButNotBoz() {
+        listOf(
+            "org.dolphinemu.dolphinemu" to "Dolphin",
+            "org.vita3k.emulator" to "Vita3K",
+            "com.linkzenic.soh" to "Ship of Harkinian",
+            "org.victoriousframework.victorlink64" to "VictorLink64",
+            "com.victorious.zombie" to "Victor Zombies",
+        ).forEach { (pkg, label) -> assertEquals(pkg, AppCategory.ARCADE, cat(pkg, label, game)) }
+        // The user asked to keep BOZ out of the Arcade folder.
+        assertTrue(AppCategory.ARCADE != cat("com.teamvictorious.boz108.diag", "BOZ Diagnostic", game))
+        // Arcade wins even if a feed ever lists one of these as a fleet app.
+        assertEquals(AppCategory.ARCADE, AppClassifier.categorize("com.victorious.zombie", fleetPackages = setOf("com.victorious.zombie")))
+        // Other games stay in Games.
+        assertEquals(AppCategory.GAMES, cat("org.ppsspp.ppsspp", "PPSSPP"))
+    }
+
+    @Test
+    fun appStoresGetTheirOwnCategory() {
+        assertEquals(AppCategory.APP_STORES, cat("org.fdroid.fdroid", "F-Droid"))
+        assertEquals(AppCategory.APP_STORES, cat("com.looker.droidify", "Droid-ify"))
+        assertEquals(AppCategory.APP_STORES, cat("com.aurora.store", "Aurora Store"))
+        assertEquals(AppCategory.APP_STORES, cat("dev.imranr.obtainium", "Obtainium"))
+        assertEquals(AppCategory.APP_STORES, cat("com.android.vending", "Google Play Store", system = true))
+        assertEquals(AppCategory.APP_STORES, cat("app.accrescent.client", "Accrescent"))
+        // An unknown store found by Android's app-market screen.
+        assertEquals(
+            AppCategory.APP_STORES,
+            AppClassifier.categorize("com.example.repo", "Repo Hub", fleetPackages = emptySet(), marketPackages = setOf("com.example.repo")),
+        )
+        // A store word in the label.
+        assertEquals(AppCategory.APP_STORES, cat("com.example.x", "Neo Store"))
+        // An app's own F-Droid build is not a store.
+        assertTrue(AppCategory.APP_STORES != cat("org.example.notes.fdroid", "Notes"))
+        // Shopping apps stay in Shopping.
+        assertEquals(AppCategory.SHOPPING, cat("com.walmart.android", "Walmart"))
+    }
 }

@@ -223,6 +223,7 @@ fun FleetDashboardPage(
                                     }?.name?.lowercase(),
                                 ).joinToString(" · ")
                             if (detail.isNotEmpty()) Text(detail, color = colors.muted, fontSize = 12.sp)
+                            fleetUpdatedLabel(row.publishedAt)?.let { Text(it, color = colors.muted, fontSize = 11.sp) }
                         }
                         if (row.install == DashboardInstall.UPDATE_AVAILABLE) {
                             OutlinedButton(onClick = onOpenInstall) { Text("Update") }
@@ -270,6 +271,7 @@ fun FleetDashboardPage(
                         Column(Modifier.weight(1f)) {
                             Text(row.name, color = colors.onBackground, fontSize = 15.sp)
                             row.manifestVersionName?.let { Text(it, color = colors.muted, fontSize = 12.sp) }
+                            fleetUpdatedLabel(row.publishedAt)?.let { Text(it, color = colors.muted, fontSize = 11.sp) }
                         }
                         if (canInstall) {
                             Button(onClick = {

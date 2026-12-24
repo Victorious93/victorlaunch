@@ -76,6 +76,8 @@ data class FleetDashboardRow(
      * Coming soon then hid the way to Install / Update.
      */
     val comingSoon: Boolean = false,
+    /** When the feed's release for this app was published, for "Updated Dec 23". */
+    val publishedAt: String? = null,
 )
 
 data class FleetDashboard(
@@ -242,6 +244,7 @@ object FleetDashboardFactory {
                             plan.state != FleetRowState.UP_TO_DATE,
                     repo = knownApp?.repo ?: manifestApp?.repo,
                     comingSoon = manifest != null && install == DashboardInstall.NOT_INSTALLED && manifestApp == null,
+                    publishedAt = manifestApp?.publishedAt ?: plan?.app?.publishedAt,
                 )
         }
 

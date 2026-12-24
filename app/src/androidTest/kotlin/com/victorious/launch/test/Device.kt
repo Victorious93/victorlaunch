@@ -1,0 +1,209 @@
+package com.victorious.launch.test
+
+import android.content.res.Resources
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Rect
+import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import java.io.File
+
+/** Shared steps for the device tests: drive the phone the way a person does, through UiAutomator. */
+object Device {
+    const val PKG = "com.victorious.launch"
+    const val HOME = "$PKG/.launcher.HomeActivity"
+    private const val WAIT = 10_000L
+
+    val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    val ui: UiDevice get() = UiDevice.getInstance(instrumentation)
+
+    /** Runs a shell command as the shell user and returns its output. */
+    fun shell(command: String): String = ui.executeShellCommand(command)
+
+    /** Makes VictorLaunch the default Home app, as a person would in Settings → Default apps. */
+    fun makeDefaultHome() {
+        shell("cmd package set-home-activity $HOME")
+        // Lets the widget picker bind widgets without the one-time Android dialog.
+        shell("appwidget grantbind --package $PKG --user 0")
+    }
+
+    /** Presses Home and waits for the home screen, skipping the first-run guide if it opens. */
+    fun goHome(): Boolean {
+        ui.pressHome()
+        ui.waitForIdle()
+        var sawSetup = false
+        if (ui.wait(Until.hasObject(By.text("Set up VictorLaunch")), 3_000)) {
+            sawSetup = true
+            TestArtifacts.note("First-run setup guide opened by itself")
+            clickText("Skip setup") || clickText("Later")
+        }
+        // A Home press while another app is in front only brings VictorLaunch back; an open
+        // drawer or screen closes on the next press, as on a phone.
+        var presses = 1
+        while (!has(By.desc("Settings"), 3_000) && presses < 3) {
+            ui.pressHome()
+            ui.waitForIdle()
+            presses++
+        }
+        if (presses > 1) TestArtifacts.note("Home needed $presses presses to show the home screen (window: ${focusedWindow()})")
+        waitFor(By.desc("Settings"), "the home screen toolbar (Settings button)")
+        return sawSetup
+    }
+
+    fun waitFor(
+        selector: BySelector,
+        what: String,
+        timeoutMs: Long = WAIT,
+    ): UiObject2 {
+        val obj = ui.wait(Until.findObject(selector), timeoutMs)
+        if (obj == null) {
+            screenshot("missing-" + what.filter { it.isLetterOrDigit() }.take(40))
+            fail("Timed out waiting for $what. Window: ${focusedWindow()}. On screen: ${visibleTexts()}")
+        }
+        return obj!!
+    }
+
+    /** Text and content descriptions on screen, for failure messages. */
+    fun visibleTexts(): String =
+        runCatching {
+            val nodes = ui.findObjects(By.text(java.util.regex.Pattern.compile(".+"))) + ui.findObjects(By.desc(java.util.regex.Pattern.compile(".+")))
+            nodes.mapNotNull { it.text ?: it.contentDescription }.distinct().take(40).joinToString(" | ") { it.take(40) }
+        }.getOrDefault("(could not read)")
+
+    fun has(
+        selector: BySelector,
+        timeoutMs: Long = 3_000,
+    ): Boolean = ui.wait(Until.hasObject(selector), timeoutMs) == true
+
+    fun clickText(text: String): Boolean {
+        val obj = ui.findObject(By.text(text)) ?: return false
+        obj.click()
+        ui.waitForIdle()
+        return true
+    }
+
+    fun clickDesc(desc: String) {
+        waitFor(By.desc(desc), "\"$desc\" button").click()
+        ui.waitForIdle()
+    }
+
+    /**
+     * Scrolls the first scrollable container down, then up, until [text] shows, then returns it.
+     * (A Settings page can open part-way down: it keeps the scroll position of the page before.)
+     */
+    fun scrollTo(
+        text: String,
+        maxSwipes: Int = 25,
+    ): UiObject2 {
+        for (direction in listOf(androidx.test.uiautomator.Direction.DOWN, androidx.test.uiautomator.Direction.UP)) {
+            for (i in 0 until maxSwipes) {
+                ui.findObject(By.text(text))?.let { return it }
+                val area = ui.findObject(By.scrollable(true))
+                val moved =
+                    if (area != null) {
+                        area.scroll(direction, 0.8f)
+                    } else {
+                        val (from, to) = if (direction == androidx.test.uiautomator.Direction.DOWN) 3 to 1 else 1 to 3
+                        ui.swipe(ui.displayWidth / 2, ui.displayHeight * from / 4, ui.displayWidth / 2, ui.displayHeight * to / 4, 20)
+                        true
+                    }
+                ui.waitForIdle()
+                if (!moved) break
+            }
+            ui.findObject(By.text(text))?.let { return it }
+        }
+        return waitFor(By.text(text), "\"$text\" after scrolling both ways", 2_000)
+    }
+
+    fun focusedWindow(): String =
+        shell("dumpsys window").lineSequence().firstOrNull { it.contains("mCurrentFocus") }?.trim().orEmpty()
+
+    fun pid(): String = shell("pidof $PKG").trim()
+
+    /** Asserts VictorLaunch is on screen and has focus (not crashed, not covered by an error dialog). */
+    fun assertHomeFocused(context: String) {
+        val deadline = SystemClock.uptimeMillis() + WAIT
+        var focus = focusedWindow()
+        while (!focus.contains(PKG) && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(250)
+            focus = focusedWindow()
+        }
+        if (!focus.contains(PKG)) screenshot("not-focused-" + context.filter { it.isLetterOrDigit() })
+        assertTrue("$context: VictorLaunch should have focus, window was: $focus", focus.contains(PKG))
+    }
+
+    /** Saves a screenshot to test-artifacts and returns it, or null if the device refused. */
+    fun screenshot(name: String): Bitmap? {
+        val bmp = instrumentation.uiAutomation.takeScreenshot() ?: return null
+        TestArtifacts.file("$name.png")?.let { f ->
+            runCatching { f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+        }
+        return bmp
+    }
+
+    /**
+     * Fails when the screen is (nearly) one flat colour, the way a blacked-out phone looks.
+     * Samples a grid of pixels and needs a few distinct colours and some non-black pixels.
+     */
+    fun assertNotBlank(name: String) {
+        ui.waitForIdle()
+        val bmp = screenshot(name) ?: return
+        val colours = HashSet<Int>()
+        var bright = 0
+        var total = 0
+        val step = 24
+        var y = step / 2
+        while (y < bmp.height) {
+            var x = step / 2
+            while (x < bmp.width) {
+                val c = bmp.getPixel(x, y)
+                colours += c and 0xF0F0F0
+                if (Color.red(c) + Color.green(c) + Color.blue(c) > 60) bright++
+                total++
+                x += step
+            }
+            y += step
+        }
+        assertTrue("$name looks blank: ${colours.size} colours, $bright of $total pixels lit", colours.size >= 8 && bright * 100 >= total)
+    }
+
+    /** Height of the system navigation bar, or 0 if Android reports none. */
+    fun navBarHeight(): Int {
+        val res = Resources.getSystem()
+        val id = res.getIdentifier("navigation_bar_height", "dimen", "android")
+        return if (id > 0) res.getDimensionPixelSize(id) else 0
+    }
+
+    fun screenRect(): Rect = Rect(0, 0, ui.displayWidth, ui.displayHeight)
+
+    fun saveText(
+        name: String,
+        text: String,
+    ) {
+        runCatching { TestArtifacts.file(name)?.writeText(text) }
+    }
+
+    fun artifactsDir(): File? = TestArtifacts.dir
+
+    /**
+     * Live Activity objects in VictorLaunch's process after a forced garbage collection, from the
+     * "Objects" block of `dumpsys meminfo`. More than the Activities on screen means one leaked.
+     */
+    fun activityCount(): Int {
+        repeat(3) {
+            Runtime.getRuntime().gc()
+            System.runFinalization()
+            SystemClock.sleep(300)
+        }
+        val meminfo = shell("dumpsys meminfo $PKG")
+        saveText("meminfo-activities.txt", meminfo)
+        return Regex("Activities:\\s+(\\d+)").find(meminfo)?.groupValues?.get(1)?.toInt() ?: -1
+    }
+}

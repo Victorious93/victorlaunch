@@ -99,7 +99,10 @@ opens the app's own screen or shortcut needs the package to be installed. The Fl
 | Assistant | DroidCommand | Ask DroidCommand (COMPANION_ASSIST, consent in DroidCommand) | Yes |
 | Web search | Victorious Browser | "Search the web" opens there | Yes (no release pin yet) |
 | PC keyboard & mouse | Victorious Keyboard | widget opens its pairing screen | No |
-| Mesh VPN / Router VPN | Victorious Mesh / VictorMango | their published on/off shortcuts | No |
+| Mesh VPN | Victorious Mesh | its published on/off shortcuts | No |
+| Router controls | Victorious Mesh (once it declares `com.victorious.fleet.action.ROUTER_CONTROL`), else VictorMango | the VPN tile's menu opens the owner's router controls; VictorMango's router VPN on/off stays | Yes |
 | Root modules | VictorRoot | My modules → Manage in VictorRoot | No |
 
 No new permission. `com.victorious.victorroot` was added to `<queries>`.
+
+Router control is a contract, not one app: any pinned fleet app with an exported activity for `com.victorious.fleet.action.ROUTER_CONTROL` can own it, Victorious Mesh first. That is the hook for Mesh's planned OpenWrt router dashboard.

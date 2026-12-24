@@ -57,10 +57,36 @@ class FleetCapabilitiesTest {
     }
 
     @Test
-    fun dataHandoffsAreTheAssistantAndWebOnly() {
+    fun pinnedHandoffsAreTheAssistantWebAndRouter() {
         assertEquals(
-            setOf(FleetFeature.ASSISTANT, FleetFeature.WEB),
-            FleetCapabilities.OWNERS.filter { it.sendsData }.map { it.feature }.toSet(),
+            setOf(FleetFeature.ASSISTANT, FleetFeature.WEB, FleetFeature.ROUTER_CONTROL),
+            FleetCapabilities.OWNERS.filter { it.needsPin }.map { it.feature }.toSet(),
         )
+    }
+
+    private val meshCert = FleetInstallPins.INSTALL.getValue("com.victorious.mesh").first()
+    private val mangoCert = FleetInstallPins.INSTALL.getValue("com.victorious.mango").first()
+
+    @Test
+    fun routerControlIsNotTiedToVictorMango() {
+        val both = mapOf("com.victorious.mesh" to listOf(meshCert), "com.victorious.mango" to listOf(mangoCert))
+        // Mesh with a router dashboard comes first.
+        val meshFirst = FleetCapabilities.status(FleetFeature.ROUTER_CONTROL, both)
+        assertEquals("com.victorious.mesh", meshFirst.packageName)
+        assertTrue(meshFirst.line().startsWith("Victorious Mesh handles this"))
+        // Mesh without router controls yet: VictorMango serves it.
+        val mango = FleetCapabilities.status(FleetFeature.ROUTER_CONTROL, both) { it == "com.victorious.mango" }
+        assertEquals("com.victorious.mango", mango.packageName)
+        assertTrue(mango.line().startsWith("VictorMango handles this"))
+        // Neither offers it: nothing is handed off, and the text names no single app as the only way.
+        val none = FleetCapabilities.status(FleetFeature.ROUTER_CONTROL, both) { false }
+        assertEquals(OwnerState.NOT_INSTALLED, none.state)
+        assertTrue(none.line().contains("such as Victorious Mesh or VictorMango"))
+    }
+
+    @Test
+    fun routerControlNeedsAPinnedProvider() {
+        val s = FleetCapabilities.status(FleetFeature.ROUTER_CONTROL, mapOf("com.victorious.mango" to listOf(strangerCert)))
+        assertEquals(OwnerState.UNVERIFIED, s.state)
     }
 }

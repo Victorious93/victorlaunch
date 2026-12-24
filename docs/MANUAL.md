@@ -1220,7 +1220,8 @@ When a fleet app does a job VictorLaunch also does, the fleet app takes it over.
 - **DroidCommand Notes:** type "notes" or "memo" in drawer search to open DroidCommand's Notes screen.
 - **Web search:** a pinned Victorious Browser takes "Search the web". It has no release pin yet, so until you pin its signature it stays on your default browser.
 - **Root modules:** with VictorRoot installed, My modules shows **Manage in VictorRoot**.
-- **PC keyboard & mouse, Mesh VPN, Router VPN:** already handed to Victorious Keyboard, Victorious Mesh and VictorMango.
+- **PC keyboard & mouse, Mesh VPN:** already handed to Victorious Keyboard and Victorious Mesh.
+- **Router controls:** not tied to one app. A pinned Victorious Mesh that declares router controls takes them first (for its planned router dashboard), then VictorMango. The Fleet page's VPN tile menu then shows **Open router controls**.
 
 [Certain] Unit tests cover the owner table and DroidCommand's request and answer format. [Guessing] Not tried on a phone with DroidCommand yet.
 

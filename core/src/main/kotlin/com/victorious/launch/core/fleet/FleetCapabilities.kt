@@ -113,9 +113,9 @@ object FleetCapabilities {
             ),
             FeatureOwner(
                 FleetFeature.ROOT_MODULES,
-                "victorRoot",
+                "VictorRoot",
                 listOf(VICTORROOT),
-                "My modules gets a Manage in victorRoot button; VictorLaunch only lists.",
+                "My modules gets a Manage in VictorRoot button; VictorLaunch only lists.",
                 "My modules lists your modules and can't change them.",
                 sendsData = false,
             ),

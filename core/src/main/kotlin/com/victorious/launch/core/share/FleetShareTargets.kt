@@ -38,7 +38,7 @@ object FleetShareCatalog {
             ),
             ShareTargetSpec(
                 id = "filemanager",
-                label = "File Manager",
+                label = "VictorFiles",
                 packageNames = listOf("ai.victorious.filemanager", "ai.victorious.filemanager.debug"),
                 pins = emptySet(),
             ),

@@ -84,7 +84,8 @@ echo "Focus after: $(adb shell dumpsys window | tr -d '\r' | grep -m2 -E 'mCurre
 
 # A work profile VictorLaunch did not make, like one made by the Island app.
 if [ "${WORK_PROFILE:-1}" = "1" ]; then
-  WORK=$(adb shell pm create-user --profileOf 0 --managed VLTestWork 2>&1 | tr -d '\r' | grep -oE 'id [0-9]+' | grep -oE '[0-9]+')
+  MADE=$(adb shell pm create-user --profileOf 0 --managed VLTestWork 2>&1 | tr -d '\r')
+  WORK=$(echo "$MADE" | grep -oE 'id [0-9]+' | grep -oE '[0-9]+')
   if [ -n "$WORK" ]; then
     adb shell am start-user -w "$WORK" >/dev/null 2>&1
     for p in com.android.settings com.android.contacts com.google.android.contacts com.android.deskclock com.google.android.deskclock com.android.chrome; do
@@ -93,7 +94,8 @@ if [ "${WORK_PROFILE:-1}" = "1" ]; then
     log "work profile user $WORK"
     echo "Work profile: user $WORK (made by the test, not by VictorLaunch)." >> "$SUMMARY"
   else
-    log "could not make a work profile; the Island launch test will skip"
+    log "could not make a work profile; the Island launch test will skip. pm said: $(echo "$MADE" | head -c 300)"
+    log "users now: $(adb shell pm list users 2>&1 | tr -d '\r' | tr '\n' ' ')"
     echo "Work profile: could not be made, the Island launch test skipped." >> "$SUMMARY"
   fi
   echo >> "$SUMMARY"

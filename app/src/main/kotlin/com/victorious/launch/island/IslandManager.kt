@@ -115,7 +115,7 @@ class IslandManager(private val context: Context) {
             IslandCommand.HIDE -> ops.hide(request.packageName, true, user)
             IslandCommand.UNHIDE -> ops.hide(request.packageName, false, user)
             IslandCommand.OFFLINE, IslandCommand.WIPE, IslandCommand.PERMISSION,
-            IslandCommand.LOCK_SETUP, IslandCommand.WRONG_TRIES,
+            IslandCommand.LOCK_SETUP, IslandCommand.WRONG_TRIES, IslandCommand.VAULT,
             -> PrivilegedResult(false, "not a Shizuku command")
         }
     }
@@ -165,6 +165,9 @@ class IslandManager(private val context: Context) {
             "Island lockdown off: unfroze ${packages.size} app(s) and resumed the profile."
         }
     }
+
+    /** Opens the Island vault in Island's copy, which also turns on Save to Island vault there. */
+    fun openVault() = sendCommand(IslandCommandReceiver.CMD_VAULT, "")
 
     /** Opens Android's screen for Island's own lock, in Island. */
     fun openIslandLockSetup() = sendCommand(IslandCommandReceiver.CMD_LOCK_SETUP, "")

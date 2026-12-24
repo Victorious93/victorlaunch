@@ -43,6 +43,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.victorious.launch.core.inspect.AppInspect
 import com.victorious.launch.security.SigningCerts
 import com.victorious.launch.theme.LocalFleetColors
+import com.victorious.launch.ui.pageInsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -171,6 +172,7 @@ fun AppInspectorDialog(packageName: String, label: String, onDismiss: () -> Unit
         Column(
             Modifier
                 .fillMaxSize()
+                .pageInsets()
                 .padding(16.dp)
                 .background(colors.tile, RoundedCornerShape(16.dp))
                 .padding(16.dp),

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -27,6 +26,7 @@ import com.victorious.launch.core.launcher.HomeGesture
 import com.victorious.launch.audio.HeadsetButtonService
 import com.victorious.launch.launcher.LaunchableApp
 import androidx.compose.runtime.collectAsState
+import com.victorious.launch.ui.pageInsets
 import java.text.DateFormat
 import java.util.Date
 import com.victorious.launch.launcher.LockScreenAccessibilityService
@@ -60,7 +60,7 @@ fun GestureSettingsScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().padding(16.dp).verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize().pageInsets().padding(16.dp).verticalScroll(rememberScrollState()),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Home gestures", color = colors.primary, fontSize = 22.sp, modifier = Modifier.weight(1f))

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -52,6 +51,7 @@ import com.victorious.launch.core.dev.Logcat
 import com.victorious.launch.core.dev.RouteDecision
 import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.theme.LocalFleetColors
+import com.victorious.launch.ui.pageInsets
 import java.net.Inet4Address
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -130,7 +130,7 @@ fun DevPanelScreen(
     val filter = LogFilter(tag, level, pids, text)
     val shown = remember(lines, filter) { lines.filter(filter::matches).takeLast(1500) }
 
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 16.dp)) {
+    LazyColumn(Modifier.fillMaxSize().pageInsets().padding(horizontal = 16.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 16.dp)) {
                 Text("Developer panel", color = colors.primary, fontSize = 22.sp, modifier = Modifier.weight(1f))

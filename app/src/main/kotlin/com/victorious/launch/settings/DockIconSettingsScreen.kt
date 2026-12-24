@@ -11,7 +11,6 @@ import com.victorious.launch.launcher.toComposeShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.victorious.launch.core.launcher.HomeLayoutConfig
 import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.theme.LocalFleetColors
+import com.victorious.launch.ui.pageInsets
 
 /** Dock, icon and grid customization. Changes apply when you close this screen. */
 @Composable
@@ -74,7 +74,7 @@ fun DockIconSettingsScreen(
         Text(text, color = colors.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().pageInsets().padding(16.dp).verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Dock & icons", color = colors.primary, fontSize = 22.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = onClose) { Text("Close", color = colors.primary) }

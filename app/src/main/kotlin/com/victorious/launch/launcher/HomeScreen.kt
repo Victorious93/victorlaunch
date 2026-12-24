@@ -150,6 +150,7 @@ fun HomeScreen(
     }
     var drawerTab by remember { mutableStateOf(0) }
     var searchFocused by remember { mutableStateOf(false) }
+    var drawerVoice by remember { mutableStateOf(false) }
     var layoutRev by remember { mutableStateOf(0) }
     var apps by remember { mutableStateOf(catalog.personal()) }
     var islandApps by remember { mutableStateOf(catalog.island()) }
@@ -385,6 +386,11 @@ fun HomeScreen(
                     searchFocused = true
                     overlay = Overlay.DRAWER
                 },
+                onOpenVoice = {
+                    searchFocused = true
+                    drawerVoice = true
+                    overlay = Overlay.DRAWER
+                },
                 tray = tray,
                 trayNote = trayNote,
                 onOpenFleet = { overlay = Overlay.FLEET },
@@ -403,6 +409,8 @@ fun HomeScreen(
                         tab = drawerTab,
                         islandLocked = settings.launcherPreferences().islandTabLocked,
                         searchFocused = searchFocused,
+                        startWithVoice = drawerVoice,
+                        onVoiceStarted = { drawerVoice = false },
                         catalog = catalog,
                         iconPack = iconPack,
                         iconPackPackage = settings.iconPackPackage(),

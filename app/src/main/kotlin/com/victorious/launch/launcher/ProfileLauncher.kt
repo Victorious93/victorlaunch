@@ -129,25 +129,63 @@ internal object ProfileLauncher {
     private fun showIgnored(activity: FragmentActivity, app: LaunchableApp) {
         val privileged = runCatching { VictorLaunchApp.instance.privileged }.getOrNull()
         val shizukuReady = privileged?.isReady() == true
-        val text =
-            buildString {
-                append("Android didn't start this work-profile app and gave no reason.")
-                if (shizukuReady) {
-                    append(" You can try opening it with Shizuku.")
-                } else {
-                    append(" Turning on Shizuku in Settings adds an \"Open with Shizuku\" button here.")
-                }
-            }
+        val cause = ignoredCause(activity, app)
+        Log.w(TAG, "launch of ${app.component} ignored, cause=$cause")
         val builder =
             AlertDialog.Builder(activity)
                 .setTitle("${app.label} didn't open")
-                .setMessage(text)
+                .setMessage(WorkLaunch.ignoredMessage(app.label, cause, shizukuReady))
                 .setNegativeButton("Close", null)
-                .setNeutralButton("App info") { _, _ -> AppActions.appInfo(activity, app) }
-        if (shizukuReady) {
+        when (cause) {
+            WorkLaunch.IgnoredCause.NOT_DEFAULT_HOME ->
+                builder.setNeutralButton("Default apps") { _, _ ->
+                    runCatching {
+                        activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+                    }.onFailure { runCatching { activity.startActivity(android.content.Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) } }
+                }
+            WorkLaunch.IgnoredCause.APP_GONE -> Unit
+            else -> builder.setNeutralButton("App info") { _, _ -> AppActions.appInfo(activity, app) }
+        }
+        if (shizukuReady && cause != WorkLaunch.IgnoredCause.APP_GONE && cause != WorkLaunch.IgnoredCause.FROZEN) {
             builder.setPositiveButton("Open with Shizuku") { _, _ -> openWithShizuku(activity, app) }
         }
         runCatching { builder.show() }
+    }
+
+    /** Reads what the phone can say about why a work launch was dropped. Each read may fail: null. */
+    private fun ignoredCause(context: Context, app: LaunchableApp): WorkLaunch.IgnoredCause {
+        val launcherApps = context.getSystemService(LauncherApps::class.java)
+        val userManager = context.getSystemService(UserManager::class.java)
+        val cn = ComponentName.unflattenFromString(app.component)
+        val appEnabled =
+            runCatching {
+                launcherApps.isPackageEnabled(app.packageName, app.user) &&
+                    (cn == null || launcherApps.isActivityEnabled(cn, app.user))
+            }.getOrNull()
+        val suspended =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                runCatching {
+                    val info = launcherApps.getApplicationInfo(app.packageName, 0, app.user)
+                    info != null && (info.flags and android.content.pm.ApplicationInfo.FLAG_SUSPENDED) != 0
+                }.getOrNull()
+            } else {
+                null
+            }
+        val unlocked = runCatching { userManager.isUserUnlocked(app.user) }.getOrNull()
+        val isHome = runCatching { isDefaultHome(context) }.getOrNull()
+        return WorkLaunch.ignoredCause(isHome, unlocked, suspended, appEnabled)
+    }
+
+    private fun isDefaultHome(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roles = context.getSystemService(android.app.role.RoleManager::class.java)
+            if (roles != null && roles.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                return roles.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
+            }
+        }
+        val home = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+        val resolved = context.packageManager.resolveActivity(home, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+        return resolved?.activityInfo?.packageName == context.packageName
     }
 
     /** Runs `am start --user N -n component` through Shizuku, off the main thread. Only after a tap. */

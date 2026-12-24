@@ -9,6 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.layout.Column
@@ -63,8 +66,20 @@ fun FleetDashboardPage(
     onOpenInstall: () -> Unit,
 ) {
     val colors = LocalFleetColors.current
+    // Read the fleet feed here too, so the page knows what can be installed without a visit to
+    // Install / Update first. Only when no feed is saved yet; Install / Update refreshes it.
+    var feedRev by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        if (settings.lastFleetManifestJson() == null) {
+            val text = withContext(Dispatchers.IO) { runCatching { FleetDownloader.fetchFeed() }.getOrNull() }
+            if (text != null && runCatching { com.victorious.launch.core.fleet.FleetManifestCodec.parse(text) }.isSuccess) {
+                settings.setLastFleetManifestJson(text)
+                feedRev++
+            }
+        }
+    }
     val dash =
-        remember(tray, trayNote, settings.lastFleetManifestJson()) {
+        remember(tray, trayNote, settings.lastFleetManifestJson(), feedRev) {
             FleetDashboardFactory.build(
                 manifest = FleetApps.loadManifest(settings),
                 installed = FleetApps.installedMap(activity.packageManager),
@@ -221,11 +236,63 @@ fun FleetDashboardPage(
                 }
             }
         }
+        // Apps with a build in the feed: each gets its own Install button, like Install / Update.
+        if (missing.isNotEmpty()) {
+            val abis = remember { android.os.Build.SUPPORTED_ABIS.toList() }
+            val plans =
+                remember(settings.lastFleetManifestJson(), feedRev) {
+                    FleetApps.loadManifest(settings)?.let { m ->
+                        com.victorious.launch.core.fleet.FleetPlanner
+                            .plan(m, FleetApps.installedMap(activity.packageManager), FleetApps.extraPins(settings))
+                            .associateBy { it.app.applicationId }
+                    }.orEmpty()
+                }
+            GlassCard(padding = 8.dp) {
+                Text(
+                    "Ready to install",
+                    color = colors.onBackground,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+                missing.forEach { row ->
+                    val plan = row.packages.firstNotNullOfOrNull { plans[it] }
+                    val canInstall =
+                        plan != null && plan.trusted &&
+                            com.victorious.launch.core.fleet.FleetDirectInstall.pickAsset(plan.app, abis) != null
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (plan != null) FleetAppIcon(plan.app, installed = false, size = 40.dp) else PackageIcon(row.packageName, row.name, size = 40.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(row.name, color = colors.onBackground, fontSize = 15.sp)
+                            row.manifestVersionName?.let { Text(it, color = colors.muted, fontSize = 12.sp) }
+                        }
+                        if (canInstall) {
+                            Button(onClick = {
+                                if (android.os.Build.VERSION.SDK_INT >= 26 && !activity.packageManager.canRequestPackageInstalls()) {
+                                    // Install / Update walks through allowing installs from VictorLaunch.
+                                    onOpenInstall()
+                                } else {
+                                    FleetUpdates.enqueue(activity, plan!!)
+                                    android.widget.Toast.makeText(activity, "${row.name}: downloading. A notification shows how it ends.", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }) { Text("Install") }
+                        } else {
+                            OutlinedButton(onClick = onOpenInstall) { Text("Details") }
+                        }
+                        FleetRepoMenu(activity, row.name, row.repo)
+                    }
+                }
+            }
+        }
         if (missing.isNotEmpty() || removedCount > 0) {
             GlassCard(onClick = onOpenInstall) {
-                Text("Get more fleet apps", color = colors.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text("Install / Update", color = colors.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 Text(
-                    if (missing.isEmpty()) "You removed every app from this list." else missing.joinToString(", ") { it.name },
+                    if (missing.isEmpty()) "You removed every app from this list." else "Every download, update and its checks, in one place.",
                     color = colors.muted,
                     fontSize = 13.sp,
                     maxLines = 3,

@@ -3,12 +3,17 @@ package com.victorious.launch.shizuku
 import android.content.ComponentName
 import android.content.Context
 import android.content.ServiceConnection
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import com.victorious.launch.mods.ModsGate
 import com.victorious.launch.mods.ModsTool
 import com.victorious.launch.mods.RootModuleKind
 import com.victorious.launch.prefs.AppSettings
 import rikka.shizuku.Shizuku
+import java.io.File
 
 data class PrivilegedResult(val ok: Boolean, val detail: String)
 
@@ -35,7 +40,7 @@ class PrivilegedOps(
             .daemon(false)
             .processNameSuffix("priv")
             .debuggable(false)
-            .version(6)
+            .version(7)
 
     private val connection =
         object : ServiceConnection {
@@ -77,6 +82,24 @@ class PrivilegedOps(
      * user tap; the bridge has no path to this.
      */
     fun exec(argv: List<String>): PrivilegedResult = call("exec") { it.exec(argv.toTypedArray()) }
+
+    /**
+     * Installs a fleet APK that the update job has already verified (checksum, pinned signer,
+     * package name). Waits up to [bindTimeoutMs] for the service to bind, so call it off the main
+     * thread.
+     */
+    fun installApk(apk: File, bindTimeoutMs: Long = 5_000): PrivilegedResult {
+        if (isReady() && service == null) {
+            Handler(Looper.getMainLooper()).post { refreshBinding() }
+            val end = SystemClock.uptimeMillis() + bindTimeoutMs
+            while (service == null && SystemClock.uptimeMillis() < end) Thread.sleep(100)
+        }
+        return call("install") { svc ->
+            ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                svc.installApk(pfd, apk.length(), context.packageName)
+            }
+        }
+    }
 
     fun freeze(packageName: String, frozen: Boolean, userId: Int = 0): PrivilegedResult =
         call("freeze") { it.freeze(packageName, frozen, userId) }

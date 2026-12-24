@@ -60,6 +60,8 @@ data class LauncherPreferences(
     val customShortcuts: List<com.victorious.launch.core.search.CustomShortcut>? = null,
     /** Dock, icon, label, drawer and page settings. Null means not loaded, like [drawerTabs]. */
     val homeLook: com.victorious.launch.core.launcher.HomeLayoutConfig? = null,
+    /** Drawer categories you picked per app (package to category). Null means not loaded, like [drawerTabs]. */
+    val categoryOverrides: Map<String, com.victorious.launch.core.launcher.AppCategory>? = null,
 ) {
     companion object {
         const val SCHEMA_VERSION = 1
@@ -220,6 +222,19 @@ object ConfigBackupCodec {
                     ),
                 )
             }
+            prefs.categoryOverrides?.let { all ->
+                put(
+                    "categoryOverrides",
+                    JsonArray(
+                        all.toSortedMap().filterKeys { PACKAGE_NAME.matches(it) }.map { (pkg, c) ->
+                            buildJsonObject {
+                                put("package", pkg)
+                                put("category", c.name)
+                            }
+                        },
+                    ),
+                )
+            }
             prefs.iconSwipes?.let { all ->
                 put(
                     "iconSwipes",
@@ -313,6 +328,7 @@ object ConfigBackupCodec {
             gestures = if (obj.containsKey("gestures")) gestureMap(obj["gestures"], notes) else null,
             customShortcuts = if (obj.containsKey("customShortcuts")) shortcutList(obj["customShortcuts"], notes) else null,
             homeLook = if (obj.containsKey("homeLook")) homeLook(obj["homeLook"], notes) else null,
+            categoryOverrides = if (obj.containsKey("categoryOverrides")) categoryOverrideMap(obj["categoryOverrides"], notes) else null,
         )
     }
 
@@ -345,6 +361,7 @@ object ConfigBackupCodec {
                         gestures = live.gestures?.let { mine -> mine.ifEmpty { incoming.gestures ?: mine } },
                         customShortcuts = live.customShortcuts?.let { mine -> mine.ifEmpty { incoming.customShortcuts ?: mine } },
                         homeLook = live.homeLook,
+                        categoryOverrides = live.categoryOverrides?.let { mine -> mine.ifEmpty { incoming.categoryOverrides ?: mine } },
                     )
                 BackupConflictPolicy.OVERWRITE ->
                     incoming.copy(
@@ -355,6 +372,7 @@ object ConfigBackupCodec {
                         gestures = live.gestures?.let { mine -> incoming.gestures ?: mine },
                         customShortcuts = live.customShortcuts?.let { mine -> incoming.customShortcuts ?: mine },
                         homeLook = live.homeLook?.let { mine -> incoming.homeLook ?: mine },
+                        categoryOverrides = live.categoryOverrides?.let { mine -> incoming.categoryOverrides ?: mine },
                     )
                 BackupConflictPolicy.MERGE_BY_ID ->
                     live.copy(
@@ -383,6 +401,8 @@ object ConfigBackupCodec {
                             },
                         // Like grid columns, merge keeps how your home looks.
                         homeLook = live.homeLook,
+                        // Yours win; the file only fills apps you haven't sorted.
+                        categoryOverrides = live.categoryOverrides?.let { mine -> incoming.categoryOverrides.orEmpty() + mine },
                     )
             }.let { out ->
                 // A file never locks or unlocks your home layout; that switch stays in Settings.
@@ -487,6 +507,25 @@ object ConfigBackupCodec {
     }
 
     /** Icon and name edits from a backup, cleaned the way the editor cleans them; up to [MAX_PACKAGE_LIST]. */
+    /** Category picks from a backup: app names and known categories only; a repeat keeps the first. */
+    private fun categoryOverrideMap(el: JsonElement?, notes: MutableList<String>): Map<String, com.victorious.launch.core.launcher.AppCategory> {
+        if (el !is JsonArray) return emptyMap()
+        var dropped = 0
+        val out = LinkedHashMap<String, com.victorious.launch.core.launcher.AppCategory>()
+        el.forEach { item ->
+            val obj = item as? JsonObject
+            val pkg = primitive(obj?.get("package"))?.trim()
+            val cat = com.victorious.launch.core.launcher.AppCategory.entries.firstOrNull { it.name == primitive(obj?.get("category")) }
+            if (pkg.isNullOrEmpty() || !PACKAGE_NAME.matches(pkg) || cat == null || out.containsKey(pkg) || out.size >= MAX_PACKAGE_LIST) {
+                dropped++
+            } else {
+                out[pkg] = cat
+            }
+        }
+        if (dropped > 0) notes.add("categoryOverrides: skipped $dropped entries with an unknown category, a repeat or not an app name")
+        return out
+    }
+
     private fun iconOverrideMap(el: JsonElement?, notes: MutableList<String>): Map<String, com.victorious.launch.core.launcher.IconOverride> {
         if (el !is JsonArray) return emptyMap()
         var dropped = 0

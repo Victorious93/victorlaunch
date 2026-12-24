@@ -307,6 +307,17 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
 4. **Cancel** in the notification. **Pass:** the download stops and the row shows **Update** again.
    Note the Android version and which route the notification named.
 
+## 18. Arcade, App stores and the fleet app list (PR #183)
+
+Open the drawer. **Pass:** an **Arcade** chip
+holds the arcade games you have installed (Dolphin-V, Vita3K, Ship of Harkinian, VictorLink64,
+Victor Zombies) and BOZ is not in it. **Pass:** an **App stores** chip holds Play Store and F-Droid
+(or whichever stores you have). Long-press any app → **Move to category**. **Pass:** Arcade and App
+stores are both offered. On the Fleet page, **Get more fleet apps** → **Edit list** → **Remove**
+one app. **Pass:** it leaves the card and the Install / Update screen. On Install / Update, **⋮**
+on a row → **Remove from this list**, then tap **Refresh list**. **Pass:** both removed apps come
+back.
+
 ## Also new since Dec 22 (no separate check needed)
 
 PRs #74 to #116 add folder and dock editing, Undo after removing items, a
@@ -376,6 +387,7 @@ If the phone glitches again, before safe mode: `adb shell dumpsys meminfo`, `adb
 | 13 | Low battery alert | | | not run | |
 | 14 | Ask DroidCommand about an app, DroidCommand Notes | | | not run | |
 | 17 | Overnight safety, someone else's Island left alone | | | not run | |
+| 18 | Arcade, App stores, fleet app list | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

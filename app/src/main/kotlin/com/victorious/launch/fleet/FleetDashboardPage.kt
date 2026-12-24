@@ -7,6 +7,7 @@ import com.victorious.launch.core.fleet.FleetVpnToggles
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
@@ -35,12 +36,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.victorious.launch.core.fleet.DashboardInstall
 import com.victorious.launch.core.fleet.FleetDashboardFactory
+import com.victorious.launch.core.fleet.FleetListHides
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import com.victorious.launch.core.status.Freshness
 import com.victorious.launch.core.status.PublishedTray
 import com.victorious.launch.core.status.StatusTrayState
 import com.victorious.launch.launcher.AppCatalog
 import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.theme.LocalFleetColors
+
+/** Bumped when the user removes apps from, or refreshes, the fleet app list, so both screens read it again. */
+object FleetListEdits {
+    var rev by mutableIntStateOf(0)
+}
 
 @Composable
 fun FleetDashboardPage(
@@ -72,8 +82,13 @@ fun FleetDashboardPage(
             Freshness.EXPIRED -> PillTone.NEUTRAL
         }
     val installed = dash.rows.filter { it.install != DashboardInstall.NOT_INSTALLED }
-    val missing = dash.rows.filter { it.install == DashboardInstall.NOT_INSTALLED && !it.comingSoon }
-    val comingSoon = dash.rows.filter { it.comingSoon }
+    var hiddenFromList by remember(FleetListEdits.rev) { mutableStateOf(settings.fleetListHidden()) }
+    var editList by remember { mutableStateOf(false) }
+    val allMissing = dash.rows.filter { it.install == DashboardInstall.NOT_INSTALLED && !it.comingSoon }
+    val missing = allMissing.filterNot { FleetListHides.isHidden(hiddenFromList, it.packages) }
+    val allComingSoon = dash.rows.filter { it.comingSoon }
+    val comingSoon = allComingSoon.filterNot { FleetListHides.isHidden(hiddenFromList, it.packages) }
+    val removedCount = (allMissing.size - missing.size) + (allComingSoon.size - comingSoon.size)
     val updates = installed.count { it.install == DashboardInstall.UPDATE_AVAILABLE }
     Column(
         Modifier
@@ -201,22 +216,71 @@ fun FleetDashboardPage(
                         FleetRepoMenu(activity, row.name, row.repo)
                     }
                 }
+                TextButton(onClick = { editList = true }, modifier = Modifier.padding(horizontal = 4.dp)) {
+                    Text("Edit list", color = colors.primary)
+                }
             }
         }
-        if (missing.isNotEmpty()) {
+        if (missing.isNotEmpty() || removedCount > 0) {
             GlassCard(onClick = onOpenInstall) {
                 Text("Get more fleet apps", color = colors.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 Text(
-                    missing.joinToString(", ") { it.name },
+                    if (missing.isEmpty()) "You removed every app from this list." else missing.joinToString(", ") { it.name },
                     color = colors.muted,
                     fontSize = 13.sp,
                     maxLines = 3,
                     modifier = Modifier.padding(top = 4.dp),
                 )
-                Button(onClick = onOpenInstall, modifier = Modifier.padding(top = 10.dp)) {
-                    Text("Open Install / Update")
+                Row(
+                    Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(onClick = onOpenInstall) { Text("Open Install / Update") }
+                    if (missing.isNotEmpty() || comingSoon.isNotEmpty()) {
+                        TextButton(onClick = { editList = true }) { Text("Edit list", color = colors.primary) }
+                    }
+                    if (removedCount > 0) {
+                        TextButton(onClick = {
+                            hiddenFromList = FleetListHides.restoreAll()
+                            settings.setFleetListHidden(hiddenFromList)
+                            FleetListEdits.rev++
+                        }) { Text("Refresh list ($removedCount removed)", color = colors.primary) }
+                    }
                 }
             }
+        }
+        if (editList) {
+            AlertDialog(
+                onDismissRequest = { editList = false },
+                title = { Text("Edit the fleet app list") },
+                text = {
+                    Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                        Text(
+                            "Removed apps leave this list and Install / Update. Tap Refresh list to bring them back.",
+                            color = colors.muted,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                        val editable = missing + comingSoon
+                        if (editable.isEmpty()) Text("Nothing left to remove.", color = colors.muted, fontSize = 13.sp)
+                        editable.forEach { row ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(row.name, color = colors.onBackground, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                                TextButton(onClick = {
+                                    hiddenFromList = FleetListHides.hide(hiddenFromList, row.packages)
+                                    settings.setFleetListHidden(hiddenFromList)
+                                    FleetListEdits.rev++
+                                }) { Text("Remove", color = colors.secondary) }
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { editList = false }) { Text("Done", color = colors.primary) } },
+                containerColor = colors.surface,
+                titleContentColor = colors.onBackground,
+                textContentColor = colors.onBackground,
+            )
         }
         if (comingSoon.isNotEmpty()) {
             GlassCard(padding = 8.dp) {

@@ -124,8 +124,13 @@ fun ModsScreen(
     val colors = LocalFleetColors.current
     val scope = rememberCoroutineScope()
     var scan by remember { mutableStateOf<XposedScan?>(null) }
-    LaunchedEffect(Unit) {
-        scan = withContext(Dispatchers.IO) { runCatching { XposedScanner.scan(activity.packageManager, activity.packageName) }.getOrNull() }
+    var scanFailed by remember { mutableStateOf(false) }
+    var scanRun by remember { mutableStateOf(0) }
+    LaunchedEffect(scanRun) {
+        scanFailed = false
+        val result = withContext(Dispatchers.IO) { runCatching { XposedScanner.scan(activity.packageManager, activity.packageName) } }
+        scan = result.getOrNull()
+        scanFailed = result.isFailure
     }
     var progress by remember { mutableStateOf<Map<ModsTool, String>>(emptyMap()) }
     var savedZip by remember { mutableStateOf<java.io.File?>(null) }
@@ -180,7 +185,7 @@ fun ModsScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ScreenHeader(title = "Mods", subtitle = "LSPosed, LSPatch, Geto and MMRL", onBack = onClose)
+        ScreenHeader(title = "Mods", subtitle = "Vector-V, LSPatch-V, Geto and MMRL", onBack = onClose)
         GlassCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -212,6 +217,8 @@ fun ModsScreen(
                 catalog = catalog,
                 activity = activity,
                 scan = scan,
+                scanFailed = scanFailed,
+                onRetryScan = { scanRun++ },
                 progress = progress[spec.tool],
                 rootZipReady = spec.tool == ModsTool.LSPOSED && savedZip != null,
                 onDownload = { startDownload(it) },
@@ -332,6 +339,8 @@ private fun ToolCard(
     catalog: AppCatalog,
     activity: Activity,
     scan: XposedScan?,
+    scanFailed: Boolean,
+    onRetryScan: () -> Unit,
     progress: String?,
     rootZipReady: Boolean,
     onDownload: (ModsSource) -> Unit,
@@ -363,21 +372,29 @@ private fun ToolCard(
             StatusPill(if (installed) "Installed" else "Not installed", if (installed) PillTone.GOOD else PillTone.NEUTRAL)
             if (spec.tool == ModsTool.LSPOSED || spec.tool == ModsTool.LSPATCH) {
                 val count = scan?.modules?.size
-                StatusPill(if (count == null) "Checking modules" else "$count module" + (if (count == 1) "" else "s"), PillTone.INFO)
+                StatusPill(ModsScanLabel.pill(count, scanFailed), if (scanFailed) PillTone.WARN else PillTone.INFO)
             }
         }
+        if (scanFailed && (spec.tool == ModsTool.LSPOSED || spec.tool == ModsTool.LSPATCH)) {
+            TextButton(onClick = onRetryScan) { Text("Check modules again", color = colors.primary, fontSize = 13.sp) }
+        }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { onDownload(source) }) {
-                Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(if (source.kind == ModsAssetKind.APK) "  Download" else "  Download zip")
-            }
             if (installed) {
-                OutlinedButton(
+                Button(
                     onClick = {
                         val launch = ModsIntents.firstInstalledLauncher(activity, spec.tool)
-                        if (launch != null) activity.startActivity(launch) else onNote("${spec.tool.title} has no screen to open")
+                        if (launch != null) activity.startActivity(launch) else onNote("${cardTitle(spec.tool)} has no screen to open")
                     },
                 ) { Text("Open") }
+                OutlinedButton(onClick = { onDownload(source) }) {
+                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("  Get latest")
+                }
+            } else {
+                Button(onClick = { onDownload(source) }) {
+                    Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(if (source.kind == ModsAssetKind.APK) "  Download" else "  Download zip")
+                }
             }
         }
         if (sources.size > 1) {
@@ -401,7 +418,7 @@ private fun ToolCard(
         }
         if (spec.tool == ModsTool.LSPOSED || spec.tool == ModsTool.LSPATCH) {
             Expander("Compatibility", showCompat) { showCompat = !showCompat }
-            if (showCompat) CompatibilityList(spec.tool, scan)
+            if (showCompat) CompatibilityList(spec.tool, scan, scanFailed)
         }
         Expander("More actions", showActions) { showActions = !showActions }
         if (showActions) {
@@ -570,10 +587,10 @@ private fun Expander(label: String, open: Boolean, onToggle: () -> Unit) {
 
 /** Which modules and apps work with LSPosed or LSPatch on this phone. */
 @Composable
-private fun CompatibilityList(tool: ModsTool, scan: XposedScan?) {
+private fun CompatibilityList(tool: ModsTool, scan: XposedScan?, failed: Boolean) {
     val colors = LocalFleetColors.current
     if (scan == null) {
-        Text("Checking installed apps…", color = colors.muted, fontSize = 13.sp)
+        Text(if (failed) "Could not read your installed apps. Tap Check modules again." else "Checking installed apps…", color = colors.muted, fontSize = 13.sp)
         return
     }
     val fits = scan.modules.associateWith { XposedCompat.moduleFit(it, scan.systemPackages) }
@@ -656,7 +673,12 @@ private fun toolIcon(tool: ModsTool): ImageVector =
     }
 
 /** The card's name. LSPosed shows as the user's fork name, Vector-V. */
-private fun cardTitle(tool: ModsTool): String = if (tool == ModsTool.LSPOSED) "Vector-V (LSPosed)" else tool.title
+private fun cardTitle(tool: ModsTool): String =
+    when (tool) {
+        ModsTool.LSPOSED -> "Vector-V (LSPosed)"
+        ModsTool.LSPATCH -> "LSPatch-V"
+        else -> tool.title
+    }
 
 private fun toolTagline(tool: ModsTool): String =
     when (tool) {

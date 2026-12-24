@@ -30,6 +30,20 @@ class InactivityWipeStore(context: Context) {
     /** When a wipe was asked of the work-profile copy and not yet seen done, or 0. */
     fun wipeRequestedAtMs(): Long = prefs.getLong(KEY_WIPE_REQUESTED, 0L)
 
+    /** Whether DroidCommand AI may erase Island for a remote wipe without asking on the phone. Off by default. */
+    fun remoteWipeEnabled(): Boolean = prefs.getBoolean(KEY_REMOTE_ENABLED, false)
+
+    fun setRemoteWipeEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_REMOTE_ENABLED, enabled).commit()
+    }
+
+    /** The remote wipe that was accepted and not yet seen done, or null. */
+    fun remoteWipeId(): String? = prefs.getString(KEY_REMOTE_WIPE_ID, null)
+
+    fun markRemoteWipe(wipeId: String, atWallMs: Long) {
+        prefs.edit().putString(KEY_REMOTE_WIPE_ID, wipeId).putLong(KEY_REMOTE_WIPE_AT, atWallMs).commit()
+    }
+
     /** New settings. Turning the wipe on, or changing its length, counts as an unlock, so the countdown starts full. */
     fun setSettings(settings: InactivityWipeSettings, now: WipeClock) {
         val edit = prefs.edit().putBoolean(KEY_ENABLED, settings.enabled).putLong(KEY_TIMEOUT, settings.timeoutMs)
@@ -55,7 +69,10 @@ class InactivityWipeStore(context: Context) {
         prefs.edit().putLong(KEY_WIPE_REQUESTED, atWallMs).commit()
     }
 
-    /** After the work profile is gone: the feature turns itself off, so nothing is left counting. */
+    /**
+     * After the work profile is gone: the inactivity wipe and the remote wipe both turn themselves off, so nothing is
+     * left counting and a new Island doesn't inherit either switch.
+     */
     fun clearAfterWipe() {
         prefs.edit().clear().commit()
     }
@@ -74,6 +91,9 @@ class InactivityWipeStore(context: Context) {
         private const val KEY_BOOT = "unlock_boot_count"
         private const val KEY_WARNED = "warned_thresholds"
         private const val KEY_WIPE_REQUESTED = "wipe_requested_at_ms"
+        private const val KEY_REMOTE_ENABLED = "remote_wipe_enabled"
+        private const val KEY_REMOTE_WIPE_ID = "remote_wipe_id"
+        private const val KEY_REMOTE_WIPE_AT = "remote_wipe_at_ms"
 
         fun now(context: Context): WipeClock =
             WipeClock(

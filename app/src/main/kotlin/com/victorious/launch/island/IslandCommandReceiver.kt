@@ -24,6 +24,8 @@ class IslandCommandReceiver : BroadcastReceiver() {
                 intent.getStringExtra(EXTRA_PACKAGE),
                 intent.getBooleanExtra(EXTRA_ENABLED, false),
                 intent.getBooleanExtra(EXTRA_CONFIRMED, false),
+                intent.getStringExtra(EXTRA_PERMISSION),
+                intent.getStringExtra(EXTRA_GRANT_STATE),
             ) ?: return
         if (IslandCommands.check(request) != null) return
         val pkg = request.packageName
@@ -35,6 +37,17 @@ class IslandCommandReceiver : BroadcastReceiver() {
             IslandCommand.UNFREEZE -> dpm.setPackagesSuspended(admin, arrayOf(pkg), false)
             IslandCommand.HIDE -> dpm.setApplicationHidden(admin, pkg, true)
             IslandCommand.UNHIDE -> dpm.setApplicationHidden(admin, pkg, false)
+            IslandCommand.PERMISSION ->
+                dpm.setPermissionGrantState(
+                    admin,
+                    pkg,
+                    request.permission,
+                    when (request.grantState) {
+                        "granted" -> DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED
+                        "denied" -> DevicePolicyManager.PERMISSION_GRANT_STATE_DENIED
+                        else -> DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT
+                    },
+                )
         }
     }
 
@@ -50,6 +63,8 @@ class IslandCommandReceiver : BroadcastReceiver() {
         const val EXTRA_PACKAGE = "package"
         const val EXTRA_ENABLED = "enabled"
         const val EXTRA_CONFIRMED = "confirmed"
+        const val EXTRA_PERMISSION = "permission"
+        const val EXTRA_GRANT_STATE = "grant_state"
         val CMD_CLONE = IslandCommand.CLONE.wire
         val CMD_FREEZE = IslandCommand.FREEZE.wire
         val CMD_UNFREEZE = IslandCommand.UNFREEZE.wire

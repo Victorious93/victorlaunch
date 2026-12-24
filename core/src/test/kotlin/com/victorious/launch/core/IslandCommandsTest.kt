@@ -15,7 +15,7 @@ class IslandCommandsTest {
     fun wireNamesAreStable() {
         // The personal and work-profile copies can run different builds, so these strings must not change.
         assertEquals(
-            listOf("clone", "freeze", "unfreeze", "hide", "unhide", "offline", "wipe"),
+            listOf("clone", "freeze", "unfreeze", "hide", "unhide", "offline", "wipe", "permission"),
             IslandCommand.entries.map { it.wire },
         )
         assertEquals(IslandCommand.FREEZE, IslandCommand.freeze(true))

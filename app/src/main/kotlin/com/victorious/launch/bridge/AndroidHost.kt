@@ -222,6 +222,59 @@ class AndroidHost(
         }
     }
 
+    override fun islandApps(): JsonObject {
+        val island = com.victorious.launch.island.IslandManager(context)
+        val user = island.workProfile()
+        return buildJsonObject {
+            put("available", true)
+            put("work_profile", user != null)
+            put("paused", user != null && island.isQuietMode())
+            put(
+                "apps",
+                kotlinx.serialization.json.buildJsonArray {
+                    if (user != null && !island.isQuietMode()) {
+                        val apps = context.getSystemService(android.content.pm.LauncherApps::class.java)
+                        runCatching { apps?.getActivityList(null, user).orEmpty() }.getOrDefault(emptyList())
+                            .distinctBy { it.applicationInfo.packageName }
+                            .sortedBy { it.label.toString().lowercase() }
+                            .forEach { a ->
+                                add(
+                                    buildJsonObject {
+                                        put("package", a.applicationInfo.packageName)
+                                        put("label", a.label.toString().take(80))
+                                        put(
+                                            "suspended",
+                                            (a.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SUSPENDED) != 0,
+                                        )
+                                    },
+                                )
+                            }
+                    }
+                },
+            )
+        }
+    }
+
+    override fun changeIslandApp(change: com.victorious.launch.core.island.IslandAppChange): JsonObject {
+        val island = com.victorious.launch.island.IslandManager(context)
+        if (!island.hasWorkProfile()) {
+            throw com.victorious.launch.core.bridge.GateException(ErrorCategory.NOT_AVAILABLE, "there is no Island work profile")
+        }
+        if (island.isQuietMode()) {
+            throw com.victorious.launch.core.bridge.GateException(ErrorCategory.NOT_AVAILABLE, "Island is paused; resume it first")
+        }
+        island.sendCommand(change.command.wire, change.packageName) {
+            putExtra(com.victorious.launch.island.IslandCommandReceiver.EXTRA_PERMISSION, change.permission)
+            putExtra(com.victorious.launch.island.IslandCommandReceiver.EXTRA_GRANT_STATE, change.grantState)
+        }
+        return buildJsonObject {
+            put("package", change.packageName)
+            put("command", change.command.wire)
+            // Handed to Island's own copy of VictorLaunch; it doesn't answer back, so read island.apps.list to check.
+            put("state", "sent")
+        }
+    }
+
     private fun requireProtectable() {
         if (!com.victorious.launch.island.IslandManager(context).hasWorkProfile()) {
             throw com.victorious.launch.core.bridge.GateException(ErrorCategory.NOT_AVAILABLE, "there is no Island work profile to protect")

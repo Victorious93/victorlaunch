@@ -50,9 +50,12 @@ the 24 h and 1 h warnings, a short timer, and settings checks.
    background (see the last row of the facts table), and that a paused Island is erased once it is resumed.
    Robolectric tests (`app/src/test/.../InactivityWipeWiringTest.kt`) cover what is exported, the store, an unlock
    before and after the deadline, and an overdue check with no work profile.
-2. **Settings from DroidCommand:** bridge ops to read and set the timer, accepted only from DroidCommand's pinned
-   package and signing certificate. Turning it on also needs a confirm on VictorLaunch's own screen. Tests cover a
-   request from any other app or certificate being refused.
+2. **Settings from DroidCommand** (built 24 Dec 2026): bridge ops `island.wipe_timer.get` and `island.wipe_timer.set`
+   (`docs/external-node.md`), answered only for DroidCommand's pinned package and signing certificate and for
+   VictorLaunch's own UI. Every change, turning it off included, waits for Allow on the phone. Turning it on needs an
+   Island work profile and a screen lock. `core/src/test/.../BridgeIslandWipeTimerTest.kt` covers another paired app
+   being refused with external control on, a request that claims to be DroidCommand without the verified
+   certificate being refused, the Allow and Deny paths, bad settings refused before any prompt, and dry run.
 3. **droidcommand-AI:** the settings screen, the logs, and later the signed remote wipe.
 
 Nothing here has run on a phone.

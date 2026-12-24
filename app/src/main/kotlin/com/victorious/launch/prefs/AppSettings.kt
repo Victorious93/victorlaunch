@@ -119,6 +119,7 @@ class AppSettings(context: Context) {
             gestures = gestureBindings(),
             customShortcuts = customShortcuts(),
             homeLook = homeLayout(),
+            categoryOverrides = categoryOverrides(),
         )
 
     fun applyPreferences(incoming: LauncherPreferences) {
@@ -131,6 +132,9 @@ class AppSettings(context: Context) {
         forced.gestures?.let { prefs.edit().putString(KEY_GESTURES, GestureMap.encode(it)).apply() }
         forced.customShortcuts?.let { setCustomShortcuts(it) }
         forced.homeLook?.let { setHomeLayout(it) }
+        forced.categoryOverrides?.let {
+            prefs.edit().putString(KEY_CATEGORY_OVERRIDES, DrawerModel.encodeOverrides(it)).apply()
+        }
         forced.iconSwipes?.let {
             prefs.edit().putString(KEY_ICON_SWIPES, com.victorious.launch.core.launcher.IconSwipes.encode(it)).apply()
         }

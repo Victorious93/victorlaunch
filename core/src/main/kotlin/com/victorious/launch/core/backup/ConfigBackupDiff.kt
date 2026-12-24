@@ -57,6 +57,18 @@ object ConfigBackupDiff {
                     ),
                 )
             }
+        val categories =
+            if (live.categoryOverrides == null && wouldApply.categoryOverrides == null) {
+                emptyList()
+            } else {
+                listOf(
+                    mapChange(
+                        "Drawer category picks",
+                        live.categoryOverrides.orEmpty().mapValues { it.value.name },
+                        wouldApply.categoryOverrides.orEmpty().mapValues { it.value.name },
+                    ),
+                )
+            }
         val look =
             if (live.homeLook == null && wouldApply.homeLook == null) {
                 emptyList()
@@ -76,7 +88,7 @@ object ConfigBackupDiff {
                 "off (never enabled by backup)",
                 "off (never enabled by backup)",
             ).copy(changed = false, summary = "stays off (backup cannot enable remote.command)"),
-        ) + tabs + icons + swipes + gestures + shortcuts + look
+        ) + tabs + icons + swipes + gestures + shortcuts + categories + look
     }
 
     /** Which home look settings would change, by name. */

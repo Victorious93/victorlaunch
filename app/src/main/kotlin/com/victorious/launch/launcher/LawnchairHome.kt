@@ -100,6 +100,7 @@ fun LawnchairWorkspace(
     unlock: (String, () -> Unit) -> Unit = { _, onOk -> onOk() },
     onOpenDrawer: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenVoice: () -> Unit = onOpenSearch,
     tray: com.victorious.launch.core.status.PublishedTray? = null,
     trayNote: String = "",
     onOpenFleet: () -> Unit = {},
@@ -563,6 +564,15 @@ fun LawnchairWorkspace(
                         }) { Text("Undo", color = colors.primary) }
                     }
                 }
+            }
+            if (look.homeSearchBar) {
+                HomeSearchBar(
+                    activity = activity,
+                    settings = settings,
+                    onSearch = onOpenSearch,
+                    onVoice = onOpenVoice,
+                    onNote = { android.widget.Toast.makeText(activity, it, android.widget.Toast.LENGTH_SHORT).show() },
+                )
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),

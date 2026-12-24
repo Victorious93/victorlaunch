@@ -574,6 +574,22 @@ content, but Android's consent screen still lists key filtering.
   accessibility services see it; if "Last button press seen" never changes, this feature can't
   work on that phone.
 
+### Search bar
+
+A search bar sits above the dock (Settings → **Dock & icons** → **Search bar above the dock** turns
+it off). From left to right:
+- **Search**: opens the drawer with the search field ready.
+- **Mic**: opens the drawer and starts voice search straight away.
+- **Assistant**: opens your phone's assistant (whatever Android has set as the default).
+- **Store**: opens an app store. If you have one store, it opens. If you have several (Play Store,
+  F-Droid, Aurora, Galaxy Store, Obtainium and so on), VictorLaunch asks which, with **Always use
+  this store**. Long-press the store button to forget that choice and pick again.
+- Today's date.
+
+The drawer's search field has the same store button next to its mic. Stores are found from
+Android's app-market category, apps that open `market://` links, and a short list of well-known
+stores that are installed. Only the package list is read; nothing is sent.
+
 ### Dock
 
 - Up to five apps plus the drawer button.

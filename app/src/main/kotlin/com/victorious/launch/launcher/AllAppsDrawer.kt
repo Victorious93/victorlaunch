@@ -85,6 +85,9 @@ fun AllAppsDrawer(
     tab: Int,
     islandLocked: Boolean,
     searchFocused: Boolean,
+    /** Start voice search as soon as the drawer opens (the search bar's mic). */
+    startWithVoice: Boolean = false,
+    onVoiceStarted: () -> Unit = {},
     catalog: AppCatalog,
     iconPack: IconPackManager,
     iconPackPackage: String?,
@@ -160,6 +163,18 @@ fun AllAppsDrawer(
             dismissButton = { TextButton(onClick = { askMic = false }) { Text("Not now") } },
         )
     }
+    LaunchedEffect(startWithVoice) {
+        if (startWithVoice) {
+            onVoiceStarted()
+            onMicTap()
+        }
+    }
+    val storeTap =
+        if (settings != null) {
+            rememberStoreButton(activity, settings) { Toast.makeText(activity, it, Toast.LENGTH_SHORT).show() }
+        } else {
+            null
+        }
     LaunchedEffect(searchFocused) {
         if (searchFocused) {
             try {
@@ -230,6 +245,13 @@ fun AllAppsDrawer(
             placeholder = { Text("Search apps, math, web (> for commands)", color = colors.muted) },
             singleLine = true,
             trailingIcon = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                if (storeTap != null && settings != null) {
+                    StoreIconButton(onTap = storeTap, onLongPress = {
+                        settings.setDefaultAppStore(null)
+                        storeTap()
+                    })
+                }
                 // Tap: voice search here. Long-press: open DroidCommand's chat (nothing is passed to it).
                 androidx.compose.foundation.layout.Box(
                     Modifier
@@ -250,6 +272,7 @@ fun AllAppsDrawer(
                         contentDescription = if (voiceState is VoiceState.Listening) "Stop voice search" else "Voice search",
                         tint = if (voiceState is VoiceState.Listening) colors.secondary else colors.muted,
                     )
+                }
                 }
             },
             colors =

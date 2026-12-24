@@ -47,6 +47,8 @@ data class HomeLayoutConfig(
     val drawerRememberPosition: Boolean = false,
     /** Close the drawer once an app opens from it. */
     val drawerCloseAfterLaunch: Boolean = false,
+    /** A search bar above the dock: search, voice, assistant, app store and today's date. */
+    val homeSearchBar: Boolean = true,
     /** Hide the status bar while VictorLaunch is in front (a swipe from the top still shows it). */
     val hideStatusBar: Boolean = false,
     /** Dark status bar icons, for light wallpapers. */
@@ -110,7 +112,7 @@ data class HomeLayoutConfig(
             "dockLabels=$dockLabels", "dockWidgetDp=$dockWidgetDp", "iconShape=${iconShape.name}",
             "scrollEffect=${scrollEffect.name}", "infiniteScroll=$infiniteScroll", "layoutLocked=$layoutLocked", "drawerMostUsed=$drawerMostUsed",
             "drawerFastScroll=$drawerFastScroll", "drawerRememberPosition=$drawerRememberPosition",
-            "drawerCloseAfterLaunch=$drawerCloseAfterLaunch", "hideStatusBar=$hideStatusBar",
+            "drawerCloseAfterLaunch=$drawerCloseAfterLaunch", "homeSearchBar=$homeSearchBar", "hideStatusBar=$hideStatusBar",
             "darkStatusIcons=$darkStatusIcons", "openAnimation=${openAnimation.name}", "wallpaperScroll=$wallpaperScroll",
             "folderStyle=${folderStyle.name}", "folderShape=${folderShape.name}",
             "mainPage=$mainPage", "extraPages=$extraPages",
@@ -161,6 +163,7 @@ data class HomeLayoutConfig(
                 drawerFastScroll = b("drawerFastScroll", d.drawerFastScroll),
                 drawerRememberPosition = b("drawerRememberPosition", d.drawerRememberPosition),
                 drawerCloseAfterLaunch = b("drawerCloseAfterLaunch", d.drawerCloseAfterLaunch),
+                homeSearchBar = b("homeSearchBar", d.homeSearchBar),
                 hideStatusBar = b("hideStatusBar", d.hideStatusBar),
                 darkStatusIcons = b("darkStatusIcons", d.darkStatusIcons),
                 wallpaperScroll = b("wallpaperScroll", d.wallpaperScroll),

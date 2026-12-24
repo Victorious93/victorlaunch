@@ -89,6 +89,7 @@ fun DockIconSettingsScreen(
             autoAdd = it
         }
         Header("Dock")
+        Toggle("Search bar above the dock (search, voice, assistant, app store, date)", cfg.homeSearchBar) { save(cfg.copy(homeSearchBar = it)) }
         Stepper("Icons per row", cfg.dockIcons, HomeLayoutConfig.DOCK_ICONS) { save(cfg.copy(dockIcons = it)) }
         Stepper("Rows", cfg.dockRows, HomeLayoutConfig.DOCK_ROWS) { save(cfg.copy(dockRows = it)) }
         Toggle("Swipe-up dock (hidden behind a handle)", cfg.dockSwipeUp) { save(cfg.copy(dockSwipeUp = it)) }

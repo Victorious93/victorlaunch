@@ -54,6 +54,13 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_SHIZUKU, enabled).apply()
     }
 
+    /** The app store the search bar's store button opens without asking; null means ask. */
+    fun defaultAppStore(): String? = prefs.getString("default_app_store", null)
+
+    fun setDefaultAppStore(packageName: String?) {
+        prefs.edit().apply { if (packageName == null) remove("default_app_store") else putString("default_app_store", packageName) }.apply()
+    }
+
     /** Opt-in: allow VictorLaunch to run `su` for dev tools. Off by default; su is never run otherwise. */
     fun isRootShellAllowed(): Boolean = prefs.getBoolean("root_shell_allowed", false)
 

@@ -100,6 +100,6 @@ opens the app's own screen or shortcut needs the package to be installed. The Fl
 | Web search | Victorious Browser | "Search the web" opens there | Yes (no release pin yet) |
 | PC keyboard & mouse | Victorious Keyboard | widget opens its pairing screen | No |
 | Mesh VPN / Router VPN | Victorious Mesh / VictorMango | their published on/off shortcuts | No |
-| Root modules | victorRoot | My modules → Manage in victorRoot | No |
+| Root modules | VictorRoot | My modules → Manage in VictorRoot | No |
 
 No new permission. `com.victorious.victorroot` was added to `<queries>`.

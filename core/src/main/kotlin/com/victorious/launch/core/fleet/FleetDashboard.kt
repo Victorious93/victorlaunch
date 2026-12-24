@@ -89,34 +89,34 @@ data class FleetDashboard(
 object KnownFleetApps {
     val ALL: List<KnownFleetApp> =
         listOf(
-            KnownFleetApp("mesh", "Mesh", listOf("com.victorious.mesh"), FleetKind.MESH, "Victorious93/victorious-mesh"),
-            KnownFleetApp("mango", "Mango", listOf("com.victorious.mango"), FleetKind.OTHER, "Victorious93/victormango"),
+            KnownFleetApp("mesh", "Victorious Mesh", listOf("com.victorious.mesh"), FleetKind.MESH, "Victorious93/victorious-mesh"),
+            KnownFleetApp("mango", "VictorMango", listOf("com.victorious.mango"), FleetKind.OTHER, "Victorious93/victormango"),
             KnownFleetApp("browser", "Victorious Browser", listOf("com.victorious.browser"), FleetKind.BROWSER, "Victorious93/victorious-browser"),
             KnownFleetApp("sms", "VictorSMS", listOf("com.victorious.sms"), FleetKind.MESSAGING, "Victorious93/victorsms"),
             KnownFleetApp("controller", "DroidCommand AI", listOf("ai.droidcommand.app"), FleetKind.CONTROLLER, "Victorious93/droidcommand-AI"),
-            KnownFleetApp("filemanager", "File Manager", listOf("ai.victorious.filemanager", "ai.victorious.filemanager.debug"), FleetKind.OTHER, "Victorious93/VictorFiles"),
-            KnownFleetApp("cam", "Victorious Cam", listOf("com.victorious.cam"), FleetKind.OTHER, "Victorious93/victorcam"),
-            KnownFleetApp("hackerai", "HackerAI", listOf("ai.hackerai.companion"), FleetKind.OTHER, "Victorious93/HackerAI-Commander"),
-            KnownFleetApp("pentestswarm", "PentestSwarm", listOf("ai.pentestswarm.companion"), FleetKind.OTHER, "Victorious93/Pentest-Swarm-AI"),
+            KnownFleetApp("filemanager", "VictorFiles", listOf("ai.victorious.filemanager", "ai.victorious.filemanager.debug"), FleetKind.OTHER, "Victorious93/VictorFiles"),
+            KnownFleetApp("cam", "VictorCam", listOf("com.victorious.cam"), FleetKind.OTHER, "Victorious93/victorcam"),
+            KnownFleetApp("hackerai", "HackerAI Companion", listOf("ai.hackerai.companion"), FleetKind.OTHER, "Victorious93/HackerAI-Commander"),
+            KnownFleetApp("pentestswarm", "Pentest Swarm", listOf("ai.pentestswarm.companion"), FleetKind.OTHER, "Victorious93/Pentest-Swarm-AI"),
             KnownFleetApp("edlcommander", "EDL Commander", listOf("ai.edlcommander.companion"), FleetKind.OTHER, "Victorious93/EDL-Commander"),
-            KnownFleetApp("taskbar", "Taskbar", listOf("com.victorious.taskbar"), FleetKind.OTHER, "Victorious93/victortaskbar"),
-            KnownFleetApp("rootforge", "RootForge", listOf("ai.rootforge.os.debug"), FleetKind.OTHER, "Victorious93/rootforge-os"),
+            KnownFleetApp("taskbar", "VictorTaskbar", listOf("com.victorious.taskbar"), FleetKind.OTHER, "Victorious93/victortaskbar"),
+            KnownFleetApp("rootforge", "RootForge OS", listOf("ai.rootforge.os", "ai.rootforge.os.debug"), FleetKind.OTHER, "Victorious93/rootforge-os"),
             KnownFleetApp("identityshield", "IdentityShield", listOf("com.identityshield.companion"), FleetKind.OTHER, "Victorious93/KYC-AuditLab"),
-            KnownFleetApp("keyboard", "Keyboard", listOf("com.victorious.keyboard.debug"), FleetKind.OTHER, "Victorious93/Victorious-Keyboard"),
-            KnownFleetApp("spoof", "Spoof", listOf("com.victorious.spoof"), FleetKind.OTHER, "Victorious93/victorspoof"),
+            KnownFleetApp("keyboard", "Victorious Keyboard", listOf("com.victorious.keyboard", "com.victorious.keyboard.debug"), FleetKind.OTHER, "Victorious93/Victorious-Keyboard"),
+            KnownFleetApp("spoof", "VictorSpoof", listOf("com.victorious.spoof"), FleetKind.OTHER, "Victorious93/victorspoof"),
             KnownFleetApp("victorbots", "VictorBots", listOf("com.victorious.bots"), FleetKind.OTHER, "Victorious93/VictorBots"),
-            KnownFleetApp("termux", "Termux", listOf("com.termux"), FleetKind.OTHER, "Victorious93/VictorSuite"),
+            KnownFleetApp("victorsuite", "VictorSuite", listOf("com.termux"), FleetKind.OTHER, "Victorious93/VictorSuite"),
             KnownFleetApp("shizukuv", "ShizukuV", listOf("com.victorious.shizukuv"), FleetKind.OTHER, "Victorious93/ShizukuV"),
             // Added Dec 24, 2026 at Victorious's pick. Each shows as Coming soon until the feed has a download.
             KnownFleetApp("victorroot", "VictorRoot", listOf("com.victorious.victorroot"), FleetKind.OTHER, "Victorious93/VictorRoot"),
             KnownFleetApp("academy", "Victorious Academy", listOf("framework.victorious.networking.v2"), FleetKind.OTHER, "Victorious93/Victorious-Academy"),
             KnownFleetApp("notes", "VictorNotes", listOf("ai.victorious.notes", "ai.victorious.notes.debug"), FleetKind.OTHER, "Victorious93/VictorNotes"),
             KnownFleetApp("store", "Victorious Store", listOf("com.victorious.store", "com.victorious.store.debug"), FleetKind.OTHER, "Victorious93/VictoriousStore"),
-            KnownFleetApp("tether", "VictorTether", listOf("com.victorious.tether"), FleetKind.OTHER, "Victorious93/VictorTether"),
+            KnownFleetApp("tether", "Victorious Tether", listOf("com.victorious.tether"), FleetKind.OTHER, "Victorious93/VictorTether"),
             KnownFleetApp("victorauth", "VictorAuth", listOf("com.victorious.victorauth", "com.victorious.victorauth.debug"), FleetKind.OTHER, "Victorious93/VictorAuth"),
             KnownFleetApp("rustdeskv", "RustDeskV", listOf("com.victorious.rustdeskv"), FleetKind.OTHER, "Victorious93/rustdeskV"),
             KnownFleetApp("victordrax", "VictorDrax", listOf("com.victorious.victordrax"), FleetKind.OTHER, "Victorious93/victordrax"),
-            KnownFleetApp("recovery", "VictorRecovery Companion", listOf("com.victorious.recovery"), FleetKind.OTHER, "Victorious93/VictorRecovery-Companion"),
+            KnownFleetApp("recovery", "VictorRecovery", listOf("com.victorious.recovery"), FleetKind.OTHER, "Victorious93/VictorRecovery-Companion"),
             KnownFleetApp("fleetguide", "Fleet Guide", listOf("ai.victorious.fleetguide"), FleetKind.OTHER, "Victorious93/Fleet-Guide"),
             KnownFleetApp("victorbase", "VictorBase", listOf("com.victorious.victorbase"), FleetKind.OTHER, "Victorious93/VictorBase"),
             KnownFleetApp("victorsignal", "VictorSignal", listOf("com.victorious.victorsignal"), FleetKind.OTHER, "Victorious93/VictorSignal"),
@@ -155,6 +155,8 @@ object FleetDashboardFactory {
         nowMs: Long,
         trayNote: String = "",
         known: List<KnownFleetApp> = KnownFleetApps.ALL,
+        /** The installed app's own label, per package. It wins over the names in this file. */
+        labels: Map<String, String> = emptyMap(),
     ): FleetDashboard {
         val trayFreshness =
             if (tray == null) Freshness.EXPIRED else StatusFreshness.of(tray.pulledAtMs, nowMs)
@@ -218,7 +220,7 @@ object FleetDashboardFactory {
             rows +=
                 FleetDashboardRow(
                     id = knownApp?.id ?: manifestApp?.id ?: pkg,
-                    name = knownApp?.name ?: manifestApp?.name ?: pkg,
+                    name = installedPkg?.let { labels[it]?.trim()?.takeIf { l -> l.isNotEmpty() } } ?: knownApp?.name ?: manifestApp?.name ?: pkg,
                     packageName = pkg,
                     packages = packages,
                     kind = kind,

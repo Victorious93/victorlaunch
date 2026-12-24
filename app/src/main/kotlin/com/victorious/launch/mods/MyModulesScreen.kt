@@ -133,7 +133,7 @@ fun MyModulesScreen(
                 color = colors.muted,
                 fontSize = 12.sp,
             )
-            // victorRoot owns root modules: VictorLaunch only lists them and hands managing over.
+            // VictorRoot owns root modules: VictorLaunch only lists them and hands managing over.
             val victorRoot = remember {
                 com.victorious.launch.fleet.FleetCapabilityResolver
                     .handoffPackage(activity, com.victorious.launch.core.fleet.FleetFeature.ROOT_MODULES)
@@ -143,7 +143,7 @@ fun MyModulesScreen(
                     activity.packageManager.getLaunchIntentForPackage(victorRoot)?.let {
                         runCatching { activity.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
-                }) { Text("Manage in victorRoot", color = colors.primary) }
+                }) { Text("Manage in VictorRoot", color = colors.primary) }
             }
             val roots = rootModules
             if (roots != null) {

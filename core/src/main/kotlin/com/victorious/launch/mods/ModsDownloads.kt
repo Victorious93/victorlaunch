@@ -42,9 +42,9 @@ object ModsDownloads {
      */
     val SOURCES: List<ModsSource> =
         listOf(
-            ModsSource(ModsTool.LSPOSED, "JingMatrix", "Vector", "Vector, maintained LSPosed (JingMatrix)", true, ModsAssetKind.MODULE_ZIP),
+            ModsSource(ModsTool.LSPOSED, "JingMatrix", "Vector", "JingMatrix Vector builds (Vector-V has no release yet)", true, ModsAssetKind.MODULE_ZIP),
             ModsSource(ModsTool.LSPOSED, "LSPosed", "LSPosed", "Original (archived)", false, ModsAssetKind.MODULE_ZIP),
-            ModsSource(ModsTool.LSPATCH, "JingMatrix", "LSPatch", "LSPatch, maintained (JingMatrix)", true, ModsAssetKind.APK),
+            ModsSource(ModsTool.LSPATCH, "JingMatrix", "LSPatch", "JingMatrix LSPatch builds (LSPatch-V has no release yet)", true, ModsAssetKind.APK),
             ModsSource(ModsTool.LSPATCH, "LSPosed", "LSPatch", "Original (archived)", false, ModsAssetKind.APK),
             ModsSource(ModsTool.GETO, "JackEblan", "Geto", "Geto releases", true, ModsAssetKind.APK),
             ModsSource(ModsTool.MMRL, "MMRLApp", "MMRL", "MMRL releases", true, ModsAssetKind.APK),

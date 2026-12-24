@@ -471,12 +471,12 @@ fun SettingsScreen(
         }
         Section("DroidCommand AI full control") {
             Text(
-                "Victorious's choice: the pinned debug controller (ai.droidcommand.app + the debug SHA-256) may run app.launch, layout.set and panel.open with no on-device confirmation. This is ON by default and is a kill switch — turn it off to revoke that privilege. It is not granted to any other peer. Backup import cannot turn it on. This deviates from the fleet rule that destructive ops stay gated.",
+                "When DroidCommand AI wants to open an app, change your home screen or open a panel, VictorLaunch asks you on the phone first. Its test signing key is public, so another app could be signed to look like it. Turn this on only if you want it to skip the question. Other apps never get this, and a backup import can't turn it on.",
                 color = Muted,
                 fontSize = 13.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Allow controller full control", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Always allow without asking", color = Cyan, modifier = Modifier.weight(1f))
                 Switch(
                     checked = controllerFull,
                     onCheckedChange = {

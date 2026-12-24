@@ -131,11 +131,11 @@ class BridgeDispatcherTest {
     }
 
     @Test
-    fun killSwitchRevokesPinnedControllerActions() {
+    fun askFirstHoldsPinnedControllerActionsForConfirmation() {
         val d = BridgeDispatcher(host())
         val resp =
             d.handle(
-                envelope("layout.set", "dddddddddddddddddddddddddddddddd"),
+                envelope("layout.set", "dddddddddddddddddddddddddddddddd", extra = "\"gridColumns\":5"),
                 sourceNodeRef = "ai.droidcommand.app",
                 callerPaired = true,
                 externalControlEnabled = false,
@@ -144,7 +144,7 @@ class BridgeDispatcherTest {
                 controllerFullControlEnabled = false,
             )
         assertFalse(resp.ok)
-        assertEquals(ErrorCategory.EXTERNAL_CONTROL_DISABLED, resp.error?.category)
+        assertEquals(ErrorCategory.CONFIRMATION_REQUIRED, resp.error?.category)
     }
 
     @Test

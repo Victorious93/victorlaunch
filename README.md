@@ -10,7 +10,7 @@
 
 # VictorLaunch
 
-Nova-class, Lawnchair-lineage home-screen launcher for the Victorious fleet.
+VictorLaunch is the Victorious fleet's own home-screen launcher, written from scratch in Kotlin and Jetpack Compose.
 
 **VictorLaunch works as a standalone launcher; no other fleet apps are required.** Fleet
 features (status tray, fleet dashboard, fleet long-press actions, share targets) light up
@@ -54,9 +54,9 @@ step-by-step version.
 | **Notification badges** | Opt-in icon dots and long-press previews via a notification listener. Content stays in memory only. Off until you enable it and grant notification access. |
 | **URL tools** | Offline safety check, optional VirusTotal scan (your own key, only on tap), redirect expand, is.gd shorten, tracking-parameter cleaner, QR code. Also a share / Open-with target. |
 | **Smarter search** | Drawer search also does math (`2*(3+4)`, `sqrt(81)`) and unit conversion (`5 km to mi`, `70 f to c`) on the phone, plus a "Search the web" row that opens your words on DuckDuckGo, Brave, Startpage, Google, Bing, Ecosia, Kagi, Wikipedia, the phone's search app or a custom engine, only when tapped. Settings → Search. |
-| **Icon shapes** | Circle, squircle, rounded square, square or teardrop for every app icon, Nova style. |
-| **Swipe-to-open folders** | A home folder can act like its first app: tap opens the app, swipe up opens the folder, Nova style. |
-| **Page scroll effects** | Slide, cube, fade or zoom between home pages, Nova style. |
+| **Icon shapes** | Circle, squircle, rounded square, square or teardrop for every app icon. |
+| **Swipe-to-open folders** | A home folder can act like its first app: tap opens the app, swipe up opens the folder. |
+| **Page scroll effects** | Slide, cube, fade or zoom between home pages. |
 | **Dock widgets and style** | Long-press the dock to put a widget above its icons. Dock & icons sets the dock background on or off, its corner radius and opacity, and dock labels. |
 | **Per-app icons and labels** | Long-press an app → Edit icon and label: rename it, or pick its icon from any installed icon pack, searchable by name. Applies on home, dock, drawer and folders; Reset undoes it. |
 | **Icon swipe actions** | Long-press a home-screen app → Swipe-up action: a swipe up on that icon opens another app, the drawer, search, notifications, the fleet tray or locks the screen, while a tap still opens the app. |
@@ -94,25 +94,25 @@ VictorLaunch is part of the [Victorious Framework](https://victorious-framework.
 Issues and pull requests are welcome. Keep changes focused, match the existing code style, never commit secrets or release keys, and keep fleet integrations optional. Open a PR against the default branch and wait for CI to pass.
 
 
-## Lineage and license
+## License and credits
 
 VictorLaunch is licensed under the **GNU GPL v3.0** (see [`LICENSE`](LICENSE),
 [`NOTICE`](NOTICE), [`THIRD_PARTY.md`](THIRD_PARTY.md)).
 
-It is a **Lawnchair-lineage** Kotlin launcher: [Lawnchair](https://github.com/LawnchairLauncher/lawnchair)
-(GPL-3.0) is the intended base, built on Android Launcher3 (AOSP, Apache-2.0). Lawnchair and
-Launcher3 source are **not vendored** in this tree; the workspace is a Kotlin implementation of
-Launcher3-style behaviour. The Island work-profile UX is credited to
-[Island](https://github.com/oasisfeng/island) (GPL-3.0); no Island source is included. See
-[`docs/LAWNCHAIR_REBASE.md`](docs/LAWNCHAIR_REBASE.md).
+VictorLaunch is its own code. No Lawnchair, Launcher3 or Nova Launcher source or assets are in
+this repository, and its git history shows none were ever added. It uses Android's public launcher APIs (`LauncherApps`,
+`AppWidgetHost`, `UserManager`) and reads icon packs through the public intents that icon packs
+made for ADW, GO and Nova launchers publish, so those packs work here too. The Island work-profile
+idea is credited to [Island](https://github.com/oasisfeng/island) (GPL-3.0); no Island source is
+included. Libraries it really uses, such as AndroidX and Shizuku-API, are listed in
+[`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 ## Honesty
 
-This is a **Lawnchair-lineage Kotlin launcher** (paged workspace,
-folders, AppWidgetHost widgets, ADW/GO/Nova icon packs, swipe
-gestures), **not** a vendored Lawnchair AOSP tree. Quickstep recents
-and the full Lawnchair 14/15/16 import are still outstanding — see
-`docs/LAWNCHAIR_REBASE.md`. Nothing here was tested on a phone.
+VictorLaunch's paged home, folders, widgets, icon-pack support and
+gestures are its own Kotlin code. A system recents screen (Android's
+Quickstep) is not part of it. Nothing here was tested on a phone by the
+sessions that wrote it.
 
 Shizuku: this tree ships an **embed skeleton** (`shizuku-embed/`) plus a
 **client of the stock Shizuku app**. The native starter, pairing UI, and
@@ -180,7 +180,7 @@ the APK.
 - `docs/fleet-manifest.md` — local fleet update manifest (schema v1)
 - `docs/external-node.md` — Messenger bridge v1.1
 - `docs/ROOT_MODULE.md` — optional Magisk / KernelSU / APatch module that installs VictorLaunch as a privileged system app (not required)
-- `docs/LAWNCHAIR_REBASE.md` — why Lawnchair is not vendored yet
+- `docs/LAWNCHAIR_REBASE.md` — an older plan to rebase onto Lawnchair; not done, and nothing from Lawnchair is in the tree
 - `shizuku-embed/README.md` — Shizuku client fallback + embed plan
 - `mods-embed/README.md` — LSPosed / LSPatch / Geto / MMRL skeletons + plan
 - `docs/specs` live upstream in [droidcommand-AI](https://github.com/Victorious93/droidcommand-AI)

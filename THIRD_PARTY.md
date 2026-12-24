@@ -1,14 +1,13 @@
 # Third-party licenses
 
-VictorLaunch is GNU GPL v3.0. Combined work with Lawnchair (when
-rebased) remains GPL v3.0.
+VictorLaunch is GNU GPL v3.0.
 
-## Intended base (not vendored)
+## Not used (listed so nobody assumes otherwise)
 
 | Project | License | Notes |
 |---|---|---|
-| [Lawnchair](https://github.com/LawnchairLauncher/lawnchair) | GPL-3.0 | Intended rebase. Not copied. This tree ships a Launcher3-lineage workspace (pages, folders, AppWidgetHost, icon-pack intents, gestures) instead. |
-| Android Launcher3 (AOSP) | Apache-2.0 | Lawnchair’s upstream. Not copied. Public `AppWidgetHost` / `LauncherApps` APIs only. |
+| [Lawnchair](https://github.com/LawnchairLauncher/lawnchair) | GPL-3.0 | No source or assets copied. VictorLaunch's workspace (pages, folders, AppWidgetHost, icon-pack intents, gestures) is its own code. |
+| Android Launcher3 (AOSP) | Apache-2.0 | Not copied. Public `AppWidgetHost` / `LauncherApps` APIs only. |
 
 ## Concept credit (no source copied)
 

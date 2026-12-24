@@ -102,13 +102,19 @@ object Device {
         text: String,
         maxSwipes: Int = 25,
     ): UiObject2 {
+        val tried = mutableListOf<String>()
         for (direction in listOf(androidx.test.uiautomator.Direction.DOWN, androidx.test.uiautomator.Direction.UP)) {
             for (i in 0 until maxSwipes) {
                 ui.findObject(By.text(text))?.let { return it }
                 val area = ui.findObject(By.scrollable(true))
                 val moved =
                     if (area != null) {
-                        area.scroll(direction, 0.8f)
+                        area.scroll(direction, 0.8f).also {
+                            if (tried.size < 6) {
+                                val texts = ui.findObjects(By.text(java.util.regex.Pattern.compile(".+"))).mapNotNull { o -> runCatching { o.text?.take(30) }.getOrNull() }
+                                tried += "$direction ${runCatching { area.visibleBounds }.getOrNull()}=$it, now shows ${texts.size}: ${texts.takeLast(4)}"
+                            }
+                        }
                     } else {
                         val (from, to) = if (direction == androidx.test.uiautomator.Direction.DOWN) 3 to 1 else 1 to 3
                         ui.swipe(ui.displayWidth / 2, ui.displayHeight * from / 4, ui.displayWidth / 2, ui.displayHeight * to / 4, 20)
@@ -119,7 +125,9 @@ object Device {
             }
             ui.findObject(By.text(text))?.let { return it }
         }
-        return waitFor(By.text(text), "\"$text\" after scrolling both ways", 2_000)
+        val scrollables =
+            runCatching { ui.findObjects(By.scrollable(true)).joinToString { "${it.className}@${it.visibleBounds}" } }.getOrDefault("?")
+        return waitFor(By.text(text), "\"$text\" after scrolling both ways (scrolls: $tried; scrollable now: $scrollables)", 2_000)
     }
 
     fun focusedWindow(): String =

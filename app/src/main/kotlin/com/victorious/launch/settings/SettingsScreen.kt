@@ -1243,19 +1243,13 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     val view = LocalSettingsView.current
     val section = SettingsCatalog.section(title)
     if (!SettingsCatalog.shows(section, view.page, view.query)) return
-    val colors = LocalFleetColors.current
-    GlassCard(modifier = Modifier.padding(top = 12.dp)) {
-        if (view.query.isNotBlank()) {
-            Text(section.page.title.uppercase(), color = colors.muted, fontSize = 11.sp, letterSpacing = 1.sp)
-        }
-        Text(
-            section.title,
-            color = colors.onBackground,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
-        content()
+    com.victorious.launch.ui.GroupLabel(
+        if (view.query.isNotBlank()) "${section.page.title} · ${section.title}" else section.title,
+    )
+    GlassCard(padding = 16.dp) {
+        androidx.compose.foundation.layout.Column(
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+        ) { content() }
     }
 }
 

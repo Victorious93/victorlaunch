@@ -86,6 +86,34 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_NET_MONITOR, enabled).apply()
     }
 
+    /** Low battery alert. Off by default; on Android 13+ it also needs the notification permission. */
+    fun isBatteryAlertEnabled(): Boolean = prefs.getBoolean(KEY_BATTERY_ALERT, false)
+
+    fun setBatteryAlertEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_BATTERY_ALERT, enabled).putBoolean(KEY_BATTERY_ALERT_ARMED, true).commit()
+    }
+
+    /** The level the alert fires at, 2 to 14 percent. */
+    fun batteryAlertPct(): Int =
+        com.victorious.launch.core.battery.BatteryAlert.clamp(
+            prefs.getInt(KEY_BATTERY_ALERT_PCT, com.victorious.launch.core.battery.BatteryAlert.DEFAULT_PCT),
+        )
+
+    /** A new level arms the alert again, so the next drop to it is announced. */
+    fun setBatteryAlertPct(pct: Int) {
+        prefs.edit()
+            .putInt(KEY_BATTERY_ALERT_PCT, com.victorious.launch.core.battery.BatteryAlert.clamp(pct))
+            .putBoolean(KEY_BATTERY_ALERT_ARMED, true)
+            .commit()
+    }
+
+    /** False after the alert fired, until the phone charges. Written with commit so two readers can't both fire. */
+    fun isBatteryAlertArmed(): Boolean = prefs.getBoolean(KEY_BATTERY_ALERT_ARMED, true)
+
+    fun setBatteryAlertArmed(armed: Boolean) {
+        prefs.edit().putBoolean(KEY_BATTERY_ALERT_ARMED, armed).commit()
+    }
+
     fun isNetworkBlock2g(): Boolean = prefs.getBoolean(KEY_NET_BLOCK_2G, false)
 
     fun setNetworkBlock2g(enabled: Boolean) {
@@ -651,6 +679,9 @@ class AppSettings(context: Context) {
         private const val KEY_NET_BLOCK_2G = "network_block_2g"
         private const val KEY_NET_LOCK_LTE_NR = "network_lock_lte_nr"
         private const val KEY_NET_AUTO_RECOVER = "network_auto_recover"
+        private const val KEY_BATTERY_ALERT = "battery_alert_enabled"
+        private const val KEY_BATTERY_ALERT_PCT = "battery_alert_pct"
+        private const val KEY_BATTERY_ALERT_ARMED = "battery_alert_armed"
 
         private fun modKey(tool: ModsTool): String = "mods_tool_${tool.id}"
         private const val KEY_GESTURES = "home_gestures"

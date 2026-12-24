@@ -18,7 +18,10 @@ data class LaunchableApp(
     val category: com.victorious.launch.core.launcher.AppCategory = com.victorious.launch.core.launcher.AppCategory.OTHER,
     /** When the package was first installed on this phone, from LauncherActivityInfo; 0 if unknown. */
     val firstInstallMs: Long = 0L,
-)
+) {
+    /** What a home or dock pin stores for this app (see [com.victorious.launch.core.launcher.PinIds]). */
+    val pinId: String get() = com.victorious.launch.core.launcher.PinIds.of(packageName, isWorkProfile, userSerial)
+}
 
 class AppCatalog(private val context: Context) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)

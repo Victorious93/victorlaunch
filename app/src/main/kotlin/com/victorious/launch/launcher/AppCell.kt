@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shop
 import androidx.compose.material.icons.filled.VerticalSplit
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -67,6 +66,7 @@ import com.victorious.launch.core.theme.FleetIconStyle
 import com.victorious.launch.theme.LocalFleetColors
 import com.victorious.launch.notify.LocalNotificationBadges
 import com.victorious.launch.core.notify.NotificationBadges
+import com.victorious.launch.ui.FitDropdownMenu
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -208,7 +208,7 @@ fun AppCell(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        FitDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             val close = { menu = false }
             Text(
                 app.label + if (app.isWorkProfile) "  · Island" else "",

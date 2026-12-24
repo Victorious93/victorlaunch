@@ -35,6 +35,16 @@ class DroidCommandAssistTest {
     }
 
     @Test
+    fun aboutAppNamesOnlyTheApp() {
+        val p = DroidCommandAssist.aboutAppPrompt("Signal", "org.thoughtcrime.securesms")
+        org.junit.Assert.assertTrue(p.contains("\"Signal\""))
+        org.junit.Assert.assertTrue(p.contains("org.thoughtcrime.securesms"))
+        org.junit.Assert.assertTrue(DroidCommandAssist.aboutAppPrompt("  ", "com.example").contains("\"com.example\""))
+        // The prompt fits DroidCommand's limit, so the dialog can always send it.
+        org.junit.Assert.assertNotNull(DroidCommandAssist.request(DroidCommandAssist.aboutAppPrompt("x".repeat(500), "com.example")))
+    }
+
+    @Test
     fun cancelIsDeclined() {
         assertEquals(Outcome.Declined, DroidCommandAssist.parse(false, null))
     }

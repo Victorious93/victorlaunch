@@ -46,7 +46,8 @@
 
     <!--
       Island inactivity wipe (docs/INACTIVITY_WIPE.md), off by default: BOOT_COMPLETED re-checks the deadline after a
-      reboot, and POST_NOTIFICATIONS shows the 24 h and 1 h warnings.
+      reboot, and POST_NOTIFICATIONS shows the 24 h and 1 h warnings
+      and the opt-in low battery alert (Android 13+), asked only after its Settings switch is on.
     -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

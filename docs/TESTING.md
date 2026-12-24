@@ -11,6 +11,14 @@ a pass looks like. Results go in the table at the bottom.
 `main` on every merge (PRs #67, #70, #73 and #94 to #97 are all older than
 `3f3bfe7`). [Guessing] None of it has been seen working on a phone.
 
+## Automated emulator tests (run before every build is published)
+
+Since Dec 24 every pull request and every push to `main` also runs VictorLaunch on an Android
+emulator: UI smoke tests, a locked overnight-style idle soak with a PIN, and a monkey stress run.
+`debug-latest` is published only when they pass. What they cover, how to read the results and how
+to run them yourself (`scripts/emulator/run-device-tests.sh`): [DEVICE_TESTS.md](DEVICE_TESTS.md).
+They do not replace the phone checks below: an emulator is not your phone.
+
 ## Before you start
 
 - **Phone:** one you control, with USB debugging on if you want the helper script.

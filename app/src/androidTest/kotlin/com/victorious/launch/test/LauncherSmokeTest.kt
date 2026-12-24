@@ -1,0 +1,257 @@
+package com.victorious.launch.test
+
+import android.graphics.Rect
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiObject2
+import leakcanary.DetectLeaksAfterTestSuccess
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Drives VictorLaunch as the phone's Home app, the way a person does: home, drawer, search,
+ * long-press menus, Settings, the setup guide, the Fleet page, widgets and the toolbar screens.
+ *
+ * A crash anywhere fails the run (the test process is VictorLaunch's process). LeakCanary fails a
+ * test that leaves an Activity, Fragment, ViewModel or View retained after it finished.
+ */
+@RunWith(AndroidJUnit4::class)
+class LauncherSmokeTest {
+    @get:Rule
+    val leaks = DetectLeaksAfterTestSuccess()
+
+    @Before
+    fun setUp() {
+        Device.makeDefaultHome()
+        Device.ui.setOrientationNatural()
+        Device.goHome()
+    }
+
+    @Test
+    fun home_showsAndIsNotBlank() {
+        Device.assertHomeFocused("home")
+        Device.assertNotBlank("home")
+        Device.waitFor(By.desc("App drawer"), "the dock's App drawer button")
+        Device.waitFor(By.desc("Add widget"), "the Add widget button")
+    }
+
+    @Test
+    fun homeButton_whileHomeShows_staysOnHome() {
+        val pid = Device.pid()
+        repeat(5) {
+            Device.ui.pressHome()
+            Device.ui.waitForIdle()
+        }
+        Device.assertHomeFocused("after 5 Home presses")
+        assertEquals("VictorLaunch restarted while Home was pressed", pid, Device.pid())
+    }
+
+    @Test
+    fun drawer_opensSearchesAndLongPressMenuFitsOnScreen() {
+        openDrawer()
+        Device.assertNotBlank("drawer")
+        val app = firstSystemApp()
+        val name = app.text
+        app.longClick()
+        val info = Device.waitFor(By.text("App info"), "the long-press menu (App info) for $name")
+        Device.screenshot("drawer-long-press")
+        assertFitsAboveNavBar("long-press menu for $name", menuBottom(info))
+        Device.ui.pressBack()
+        Device.ui.waitForIdle()
+
+        // Search: the field filters the list to the app typed.
+        val field = Device.waitFor(By.clazz("android.widget.EditText"), "the drawer search field")
+        field.text = name
+        Device.ui.waitForIdle()
+        Device.waitFor(By.text(name), "$name in search results")
+        Device.screenshot("drawer-search")
+        Device.ui.pressBack()
+        Device.ui.pressBack()
+        Device.goHome()
+        Device.assertHomeFocused("after closing the drawer")
+    }
+
+    @Test
+    fun settings_everyHubPageOpensAndScrollsToTheEnd() {
+        val pages =
+            listOf(
+                "Look & feel", "Home screen", "Search", "Fleet", "Accounts & widgets",
+                "Privacy & security", "Power tools", "Setup & backup", "Help",
+            )
+        val pid = Device.pid()
+        for (page in pages) {
+            openSettings()
+            val row = Device.ui.findObject(By.text(page)) ?: runCatching { Device.scrollTo(page) }.getOrNull()
+            if (row == null) {
+                TestArtifacts.note("Settings hub page not found: $page")
+                continue
+            }
+            row.click()
+            Device.ui.waitForIdle()
+            // Every section on the page composes as it scrolls into view; a crash in any fails here.
+            repeat(15) {
+                Device.ui.findObject(By.scrollable(true))?.scroll(androidx.test.uiautomator.Direction.DOWN, 1f)
+            }
+            Device.ui.waitForIdle()
+            Device.screenshot("settings-" + page.filter { it.isLetterOrDigit() })
+            Device.assertHomeFocused("Settings → $page")
+            Device.goHome()
+        }
+        assertEquals("VictorLaunch restarted while going through Settings", pid, Device.pid())
+    }
+
+    @Test
+    fun setupGuide_opensFromSettingsAndCloses() {
+        searchSettings("setup guide")
+        Device.scrollTo("Open setup guide").click()
+        Device.waitFor(By.text("Set up VictorLaunch"), "the setup guide")
+        Device.assertNotBlank("setup-guide")
+        Device.waitFor(By.text("Later"), "the guide's Later button").click()
+        Device.goHome()
+        Device.assertHomeFocused("after closing the setup guide")
+    }
+
+    @Test
+    fun fleetPage_opensFromHomeSwipe() {
+        // The Fleet dashboard is the page left of the main page.
+        val ui = Device.ui
+        ui.swipe(ui.displayWidth / 6, ui.displayHeight / 2, ui.displayWidth * 5 / 6, ui.displayHeight / 2, 15)
+        ui.waitForIdle()
+        Device.waitFor(By.text("Fleet"), "the Fleet page title")
+        Device.assertNotBlank("fleet-page")
+        Device.waitFor(By.text("Back to home"), "Back to home on the Fleet page").click()
+        Device.assertHomeFocused("after leaving the Fleet page")
+    }
+
+    @Test
+    fun fleetInstallScreen_opensFromSettings() {
+        searchSettings("fleet apps")
+        Device.scrollTo("Install / Update fleet apps").click()
+        SystemClock.sleep(3_000) // reads the public fleet feed
+        Device.screenshot("fleet-install")
+        Device.assertHomeFocused("Install / Update screen")
+        Device.goHome()
+    }
+
+    @Test
+    fun widgets_pickerOpensAndAddsDeviceInfo() {
+        Device.clickDesc("Add widget")
+        Device.waitFor(By.text("Widgets"), "the widget picker")
+        Device.screenshot("widget-picker")
+        val deviceInfo = Device.ui.findObject(By.text("Device info"))
+        if (deviceInfo != null) {
+            deviceInfo.click()
+            Device.ui.waitForIdle()
+            // Android's one-time "allow widgets" sheet, in case grantbind did not stick.
+            Device.ui.findObject(By.text("Create"))?.click()
+            SystemClock.sleep(1_500)
+        } else {
+            Device.clickText("Close")
+            TestArtifacts.note("Widget picker had no Device info row")
+        }
+        Device.goHome()
+        Device.assertHomeFocused("after adding a widget")
+        Device.assertNotBlank("home-with-widget")
+    }
+
+    @Test
+    fun toolbarScreens_openAndCloseWithoutCrashing() {
+        val pid = Device.pid()
+        for (label in listOf("Help", "Mods", "My modules", "Network Monitor", "Developer panel", "Island")) {
+            if (!Device.has(By.desc(label), 2_000)) {
+                TestArtifacts.note("Toolbar button not shown: $label")
+                continue
+            }
+            Device.clickDesc(label)
+            SystemClock.sleep(1_500)
+            Device.screenshot("screen-" + label.filter { it.isLetterOrDigit() })
+            Device.assertHomeFocused("$label screen")
+            Device.ui.pressBack()
+            Device.goHome()
+        }
+        assertEquals("VictorLaunch restarted while opening toolbar screens", pid, Device.pid())
+    }
+
+    @Test
+    fun rotation_homeAndDrawerSurvive() {
+        val ui = Device.ui
+        ui.setOrientationLeft()
+        SystemClock.sleep(1_000)
+        Device.assertHomeFocused("home, landscape")
+        Device.assertNotBlank("home-landscape")
+        openDrawer()
+        ui.setOrientationNatural()
+        SystemClock.sleep(1_000)
+        Device.assertHomeFocused("drawer, back to portrait")
+        ui.pressBack()
+        Device.goHome()
+    }
+
+    @Test
+    fun screenOffAndOn_homeComesBack() {
+        val ui = Device.ui
+        val pid = Device.pid()
+        ui.sleep()
+        SystemClock.sleep(3_000)
+        ui.wakeUp()
+        Device.shell("wm dismiss-keyguard")
+        SystemClock.sleep(1_500)
+        Device.goHome()
+        Device.assertHomeFocused("after screen off and on")
+        Device.assertNotBlank("home-after-wake")
+        assertEquals("VictorLaunch restarted over a screen off", pid, Device.pid())
+    }
+
+    private fun openSettings() {
+        Device.clickDesc("Settings")
+        Device.waitFor(By.text("Search settings"), "the Settings hub search field")
+    }
+
+    private fun searchSettings(query: String) {
+        openSettings()
+        val field = Device.waitFor(By.clazz("android.widget.EditText"), "the Settings search field")
+        field.text = query
+        Device.ui.waitForIdle()
+    }
+
+    private fun openDrawer() {
+        Device.clickDesc("App drawer")
+        Device.waitFor(By.text("Apps"), "the app drawer")
+    }
+
+    /** First stock app found in the drawer, so the test needs nothing installed. */
+    private fun firstSystemApp(): UiObject2 {
+        for (name in listOf("Clock", "Contacts", "Files", "Camera", "Phone", "Calendar", "Chrome", "Messages")) {
+            Device.ui.findObject(By.text(name))?.let { return it }
+        }
+        return Device.scrollTo("Settings")
+    }
+
+    /** Lowest edge of the popup that holds [item]: climbs to the outermost parent in its window. */
+    private fun menuBottom(item: UiObject2): Int {
+        var node: UiObject2 = item
+        var bottom = item.visibleBounds.bottom
+        while (true) {
+            val parent = node.parent ?: break
+            val b: Rect = parent.visibleBounds
+            // Stop at the full-screen root of the popup window.
+            if (b.height() >= Device.ui.displayHeight - 4) break
+            bottom = maxOf(bottom, b.bottom)
+            node = parent
+        }
+        return bottom
+    }
+
+    private fun assertFitsAboveNavBar(
+        what: String,
+        bottom: Int,
+    ) {
+        val limit = Device.ui.displayHeight - Device.navBarHeight()
+        assertTrue("$what ends at y=$bottom, below the navigation bar top y=$limit", bottom <= limit)
+    }
+}

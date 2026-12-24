@@ -348,6 +348,15 @@ The Dec 24 report: after a night on home the phone was black, the lock screen's 
 
 If the phone glitches again, before safe mode: `adb shell dumpsys meminfo`, `adb shell dumpsys activity processes`, `adb bugreport` while it is happening, then `adb uninstall com.victorious.launch` removes it without safe mode.
 
+## 17. DroidCommand AI asks first
+
+1. Fresh install, or update over a build that had full control on. Settings → **Fleet** →
+   **DroidCommand AI full control**. **Pass:** **Always allow without asking** is off.
+2. From DroidCommand AI, ask VictorLaunch to open an app. **Pass:** a prompt names the app with
+   **Allow**, **Deny** and **Always allow**. **Deny** opens nothing; **Allow** opens it.
+3. Ask again and tap **Always allow**. **Pass:** it opens, the Settings switch is now on, and the
+   next request runs without a prompt.
+
 ## Results
 
 | # | Check | Phone / Android | Date | Result | Notes |

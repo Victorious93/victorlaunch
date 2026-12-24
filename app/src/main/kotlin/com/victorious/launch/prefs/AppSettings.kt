@@ -41,8 +41,12 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_EXTERNAL, enabled).apply()
     }
 
-    /** Kill switch for Victorious's pinned-controller full control. Default ON. */
-    fun isControllerFullControlEnabled(): Boolean = prefs.getBoolean(KEY_CONTROLLER_FULL, true)
+    /**
+     * "Always allow" for the pinned controller's app.launch / layout.set / panel.open.
+     * Default OFF: DroidCommand AI asks on the phone first. Stored under a new key, so an
+     * install that had the old ON-by-default switch also starts at ask first (2026-12-24).
+     */
+    fun isControllerFullControlEnabled(): Boolean = prefs.getBoolean(KEY_CONTROLLER_FULL, false)
 
     fun setControllerFullControlEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_CONTROLLER_FULL, enabled).apply()
@@ -696,7 +700,8 @@ class AppSettings(context: Context) {
         private const val PAIRING = "pairing"
         private const val KEY_NODE_ID = "node_id"
         private const val KEY_EXTERNAL = "external_control_enabled"
-        private const val KEY_CONTROLLER_FULL = "controller_full_control"
+        // Was "controller_full_control" (default ON) before ask-first; the old key is ignored on purpose.
+        private const val KEY_CONTROLLER_FULL = "controller_always_allow"
         private const val KEY_SHIZUKU = "shizuku_enabled"
         private const val KEY_MODS_MASTER = "mods_master_enabled"
         private const val KEY_NET_MONITOR = "network_monitor_enabled"

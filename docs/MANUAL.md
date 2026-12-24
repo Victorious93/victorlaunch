@@ -1133,6 +1133,17 @@ Wallpaper is shown with `windowShowWallpaper`. VictorLaunch does not need `SET_W
 
 Generic `remote.command` / other-peer external control is never auto-enabled, including after backup import. The controller kill switch is also not set by backup.
 
+### Fleet apps working together
+
+When a fleet app does a job VictorLaunch also does, the fleet app takes it over. The Fleet page's **Working together** card shows who handles each one right now.
+
+- **Ask DroidCommand:** with a DroidCommand whose signature matches the pin installed, the assistant button on the home search bar and in the drawer opens **Ask DroidCommand**. In the drawer, it starts with what you typed. Tap **Ask**: DroidCommand shows its own Allow or Deny screen, answers with the model you set up there, and the answer comes back to VictorLaunch with **Copy**. Nothing is sent before you tap Ask and then Allow. VictorLaunch has no AI code, key or network access for this, and this path never runs tools or commands. Without a pinned DroidCommand, the button opens the phone's own assistant as before.
+- **Web search:** a pinned Victorious Browser takes "Search the web". It has no release pin yet, so until you pin its signature it stays on your default browser.
+- **Root modules:** with victorRoot installed, My modules shows **Manage in victorRoot**.
+- **PC keyboard & mouse, Mesh VPN, Router VPN:** already handed to Victorious Keyboard, Victorious Mesh and VictorMango.
+
+[Certain] Unit tests cover the owner table and DroidCommand's request and answer format. [Guessing] Not tried on a phone with DroidCommand yet.
+
 ---
 
 ## Troubleshooting and FAQ

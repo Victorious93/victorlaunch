@@ -93,6 +93,7 @@ fun SettingsScreen(
     var shizukuOn by remember { mutableStateOf(settings.isShizukuEnabled()) }
     var confirmShizuku by remember { mutableStateOf(false) }
     var islandLocked by remember { mutableStateOf(settings.launcherPreferences().islandTabLocked) }
+    var islandHidden by remember { mutableStateOf(settings.isIslandHidden()) }
     var note by remember { mutableStateOf<String?>(null) }
     var notifBadges by remember { mutableStateOf(settings.isNotificationBadgesEnabled()) }
     var glanceOn by remember { mutableStateOf(settings.isGlanceEnabled()) }
@@ -527,6 +528,29 @@ fun SettingsScreen(
                     },
                 )
             }
+            Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Hide Island", color = Cyan, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = islandHidden,
+                    onCheckedChange = { on ->
+                        val apply: () -> Unit = {
+                            islandHidden = on
+                            settings.setIslandHidden(on)
+                            if (on && island.hasWorkProfile()) {
+                                note = if (island.pauseWorkProfile()) "Island is hidden and paused." else "Island is hidden. Pause it here to stop its apps."
+                            }
+                        }
+                        // Showing Island again asks for biometrics, or anyone holding the phone could.
+                        if (on) apply() else unlock("Show Island again", apply)
+                    },
+                )
+            }
+            Text(
+                "Pauses Island and hides its tab, its button and its apps from the home screen, dock, drawer and search. " +
+                    "This screen still shows Island, and so do Android's own Settings and its work-apps switch.",
+                color = Muted,
+                fontSize = 12.sp,
+            )
             if (!island.hasWorkProfile()) {
                 Button(onClick = { activity.startActivity(island.provisionIntent()) }) {
                     Text("Create work profile")

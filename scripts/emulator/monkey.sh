@@ -20,7 +20,7 @@ sleep 3
 START_PID=$(adb shell pidof "$PKG" | tr -d '\r' | awk '{print $1}')
 log "seed $SEED, $EVENTS events, pid $START_PID"
 adb logcat -c -b all >/dev/null 2>&1 || true
-adb shell monkey -p "$PKG" -s "$SEED" --throttle 120 \
+timeout "${MONKEY_TIMEOUT:-1200}" adb shell monkey -p "$PKG" -s "$SEED" --throttle 120 \
   --pct-syskeys 0 --pct-appswitch 0 --pct-anyevent 0 \
   --monitor-native-crashes -v -v "$EVENTS" > "$OUT/monkey.txt" 2>&1
 RC=$?

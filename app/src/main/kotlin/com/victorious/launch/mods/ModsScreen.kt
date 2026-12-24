@@ -434,7 +434,7 @@ private fun ToolCard(
                 OutlinedButton(onClick = onRootInstall) { Text("Install with root") }
             }
         }
-        Expander("What it does", showWhat) { showWhat = !showWhat }
+        Expander("About, needs and risks", showWhat) { showWhat = !showWhat }
         if (showWhat) {
             Text(spec.about, color = colors.onBackground, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             if (spec.goodFor.isNotEmpty()) {
@@ -447,6 +447,16 @@ private fun ToolCard(
                 Text("Needs", color = colors.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
                 Text(spec.needs, color = colors.onBackground, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
             }
+            Text("Risks", color = colors.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+            Text(spec.risks, color = colors.stale, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+            TextButton(onClick = { showAbout = !showAbout }) {
+                Text(if (showAbout) "Hide how VictorLaunch uses it" else "How VictorLaunch uses it", color = colors.primary, fontSize = 12.sp)
+            }
+            if (showAbout) {
+                Text("With root: ${spec.rootPath}", color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                Text("Without root: ${spec.nonRootPath}", color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+            Text("${spec.tool.license} · ${spec.tool.upstream}", color = colors.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
         }
         if (spec.tool == ModsTool.LSPOSED || spec.tool == ModsTool.LSPATCH) {
             Expander("Compatibility", showCompat) { showCompat = !showCompat }
@@ -455,13 +465,6 @@ private fun ToolCard(
         Expander("More actions", showActions) { showActions = !showActions }
         if (showActions) {
             ToolActions(spec, gated, catalog, activity, onNote, onPickPatchedApk, onPickRootZip)
-        }
-        Expander("How it works and risks", showAbout) { showAbout = !showAbout }
-        if (showAbout) {
-            Text("With root: ${spec.rootPath}", color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-            Text("Without root: ${spec.nonRootPath}", color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-            Text("Risks: ${spec.risks}", color = colors.stale, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-            Text("${spec.tool.license} · ${spec.tool.upstream}", color = colors.muted, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.Assistant
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.DisposableEffect
 import androidx.core.content.ContextCompat
@@ -246,6 +247,11 @@ fun AllAppsDrawer(
             singleLine = true,
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.IconButton(onClick = {
+                    if (!openAssistant(activity)) Toast.makeText(activity, "No assistant is set up on this phone", Toast.LENGTH_SHORT).show()
+                }) {
+                    Icon(androidx.compose.material.icons.Icons.Outlined.Assistant, contentDescription = "Assistant", tint = colors.muted)
+                }
                 if (storeTap != null && settings != null) {
                     StoreIconButton(onTap = storeTap, onLongPress = {
                         settings.setDefaultAppStore(null)

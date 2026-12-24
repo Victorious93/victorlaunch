@@ -265,6 +265,18 @@ See `mods-embed/README.md` for the later-PR embed plan.
 
 ## Features, step by step
 
+#### My modules
+
+Home → **My modules** (box icon, next to Mods) lists every Xposed module installed on the phone.
+Your own modules (packages under `com.victorious.`, `ai.victorious.` or `ai.droidcommand.`) come
+first with a **Yours** pill; tap **Yours** to see only those. Each row shows the module's own
+description, the apps it hooks and **Open** (its screen, or its App info). Turning a module on
+still happens in Vector-V or LSPatch-V.
+
+**List root modules** shows the folders in `/data/adb/modules` (Magisk, KernelSU, APatch). That
+folder needs root to read, and the listing needs Mods and Vector-V turned on; otherwise the card
+says why it couldn't list them.
+
 ### Home workspace
 
 VictorLaunch’s home is a **Lawnchair-lineage** workspace (Launcher3

@@ -1062,6 +1062,10 @@ Settings → Help (or the `?` on home) shows this manual from app assets.
 
 Settings → **Device widgets**, or add the **Device info**, **Root status**, or **CPU, RAM and battery** widgets to the home screen. They refresh about once a minute and when you tap Refresh.
 
+**Network Monitor tile.** Edit your Quick Settings and add **Network Monitor**. A tap turns the
+monitor off, or on if you have already allowed phone and location access; otherwise it opens
+Network Monitor so Android can ask. The tile's subtitle shows Off, Waiting or the network type.
+
 **Network Monitor widget.** Shows the network type (for example **4G LTE**), the signal in dBm
 with a rough word (strong, good, weak, very weak), and the latest alert from the last 30 minutes
 or the cell ID. Red means no service or an unexpected 2G alert; amber means another recent alert

@@ -140,7 +140,7 @@ The debug controller is **pre-pinned**:
 
 The release cert slot is **TBD** and does not authorize.
 
-**Risk:** Victorious chose that this pinned debug controller has **full control** of VictorLaunch (`app.launch`, `layout.set`, `panel.open`, no confirmation). That **deviates** from the fleet rule “destructive ops always gated”. Revoke it with Settings → **Allow controller full control**. Other peers stay off and still need confirmation.
+**Ask first:** when DroidCommand AI wants to open an app, change the home layout or open a panel, VictorLaunch asks on the phone first. The prompt has **Allow**, **Deny** and **Always allow**. Settings → **DroidCommand AI full control** → **Always allow without asking** is off by default; turn it on only if you accept that DroidCommand's test key is public, so another app could be signed to look like it. Other peers stay off and never get Always allow.
 
 1. Install DroidCommand AI (debug build) on the same phone.
 2. If that APK’s cert matches the pin, VictorLaunch binds its bridge every 15 seconds and sends `node.status.get` targeted at `controller`. No Settings tap is required.

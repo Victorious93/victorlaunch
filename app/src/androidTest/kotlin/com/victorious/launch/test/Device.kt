@@ -44,6 +44,15 @@ object Device {
             TestArtifacts.note("First-run setup guide opened by itself")
             clickText("Skip setup") || clickText("Later")
         }
+        // A Home press while another app is in front only brings VictorLaunch back; an open
+        // drawer or screen closes on the next press, as on a phone.
+        var presses = 1
+        while (!has(By.desc("Settings"), 3_000) && presses < 3) {
+            ui.pressHome()
+            ui.waitForIdle()
+            presses++
+        }
+        if (presses > 1) TestArtifacts.note("Home needed $presses presses to show the home screen (window: ${focusedWindow()})")
         waitFor(By.desc("Settings"), "the home screen toolbar (Settings button)")
         return sawSetup
     }
@@ -56,10 +65,17 @@ object Device {
         val obj = ui.wait(Until.findObject(selector), timeoutMs)
         if (obj == null) {
             screenshot("missing-" + what.filter { it.isLetterOrDigit() }.take(40))
-            fail("Timed out waiting for $what. Window: ${focusedWindow()}")
+            fail("Timed out waiting for $what. Window: ${focusedWindow()}. On screen: ${visibleTexts()}")
         }
         return obj!!
     }
+
+    /** Text and content descriptions on screen, for failure messages. */
+    fun visibleTexts(): String =
+        runCatching {
+            val nodes = ui.findObjects(By.text(java.util.regex.Pattern.compile(".+"))) + ui.findObjects(By.desc(java.util.regex.Pattern.compile(".+")))
+            nodes.mapNotNull { it.text ?: it.contentDescription }.distinct().take(40).joinToString(" | ") { it.take(40) }
+        }.getOrDefault("(could not read)")
 
     fun has(
         selector: BySelector,

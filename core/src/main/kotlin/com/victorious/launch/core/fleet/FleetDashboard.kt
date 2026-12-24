@@ -99,6 +99,7 @@ object KnownFleetApps {
             KnownFleetApp("spoof", "Spoof", listOf("com.victorious.spoof"), FleetKind.OTHER),
             KnownFleetApp("victorbots", "VictorBots", listOf("com.victorious.bots"), FleetKind.OTHER),
             KnownFleetApp("termux", "Termux", listOf("com.termux"), FleetKind.OTHER),
+            KnownFleetApp("shizukuv", "ShizukuV", listOf("com.victorious.shizukuv"), FleetKind.OTHER),
         )
 
     fun kindForPackage(packageName: String): FleetKind =

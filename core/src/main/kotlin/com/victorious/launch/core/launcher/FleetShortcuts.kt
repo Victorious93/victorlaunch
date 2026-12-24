@@ -35,6 +35,13 @@ enum class FleetShortcut(
         intentAction = "ai.droidcommand.app.action.OPEN_CHAT",
         keywords = listOf("assistant", "ask", "chat", "droidcommand", "ai"),
     ),
+    NOTES(
+        title = "Notes",
+        appName = "DroidCommand",
+        packageName = "ai.droidcommand.app",
+        intentAction = "ai.droidcommand.app.action.OPEN_NOTES",
+        keywords = listOf("notes", "note", "memo", "droidcommand"),
+    ),
     ;
 
     val label: String get() = "$appName $title"

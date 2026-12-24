@@ -27,6 +27,8 @@ data class FleetApp(
     val releaseTag: String,
     val certSha256: String?,
     val assets: List<FleetAsset>,
+    /** When the release was published on GitHub (ISO-8601, UTC), from the feed's `publishedAt`. */
+    val publishedAt: String? = null,
 )
 
 data class FleetManifest(
@@ -85,6 +87,7 @@ object FleetManifestCodec {
                                 sha256 = ao["sha256"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                             )
                         }.orEmpty(),
+                    publishedAt = o["publishedAt"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() && it != "null" },
                 )
             }.orEmpty()
         return FleetManifest(schema, generatedAt, apps)

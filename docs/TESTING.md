@@ -279,6 +279,17 @@ to #155 also add infinite scroll, the drawer A to Z bar, a dark-theme schedule,
 the DroidCommand gesture and drawer mic long-press, and the terminal shortcut. If
 anything there looks wrong while you test, add a line to the table.
 
+## 13. Ask DroidCommand about an app, DroidCommand Notes (ROADMAP W6)
+
+Needs the pinned DroidCommand AI from section 4, with a model set up.
+
+1. Long-press any app → **Ask DroidCommand about this app**. **Pass:** the Ask DroidCommand card
+   opens with a question naming that app and its package. Tap **Ask**, then **Allow** in DroidCommand.
+   **Pass:** the answer shows in the card.
+2. Lock an app, then long-press it. **Pass:** the menu has no Ask DroidCommand item.
+3. Type "notes" in drawer search. **Pass:** **Open DroidCommand Notes** opens DroidCommand's Notes.
+4. On a phone without DroidCommand. **Pass:** the long-press item doesn't show.
+
 ## Results
 
 | # | Check | Phone / Android | Date | Result | Notes |
@@ -295,6 +306,7 @@ anything there looks wrong while you test, add a line to the table.
 | 10 | Settings per app | | | not run | |
 | 11 | Widget move, resize and look | | | not run | |
 | 12 | Dec 24 feedback fixes | | | not run | |
+| 13 | Ask DroidCommand about an app, DroidCommand Notes | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

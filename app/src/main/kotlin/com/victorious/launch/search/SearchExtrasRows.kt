@@ -77,12 +77,22 @@ fun openWebSearch(activity: Activity, query: String, engine: WebSearchEngine, cu
     val url = WebSearch.url(engine, query, customTemplate)
     val intent =
         if (url != null) {
-            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).also { view ->
+                // A pinned Victorious Browser owns web search; otherwise the default browser.
+                com.victorious.launch.fleet.FleetCapabilityResolver
+                    .handoffPackage(activity, com.victorious.launch.core.fleet.FleetFeature.WEB)
+                    ?.let { view.setPackage(it) }
+            }
         } else {
             Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query.trim())
         }
     try {
-        activity.startActivity(intent)
+        try {
+            activity.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            if (intent.`package` == null) throw e
+            activity.startActivity(intent.setPackage(null))
+        }
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(activity, "No browser or search app can open this", Toast.LENGTH_SHORT).show()
     } catch (_: SecurityException) {

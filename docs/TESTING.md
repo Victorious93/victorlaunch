@@ -243,14 +243,44 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
     pick a black card at 50%. **Pass:** a half-dark card shows behind it, and the Text section says
     its text can't be changed. Restart the phone. **Pass:** sizes, places and looks are still there.
 
-12. **Arcade, App stores and the fleet app list.** Open the drawer. **Pass:** an **Arcade** chip
-    holds the arcade games you have installed (Dolphin-V, Vita3K, Ship of Harkinian, VictorLink64,
-    Victor Zombies) and BOZ is not in it. **Pass:** an **App stores** chip holds Play Store and F-Droid
-    (or whichever stores you have). Long-press any app → **Move to category**. **Pass:** Arcade and App
-    stores are both offered. On the Fleet page, **Get more fleet apps** → **Edit list** → **Remove**
-    one app. **Pass:** it leaves the card and the Install / Update screen. On Install / Update, **⋮**
-    on a row → **Remove from this list**, then tap **Refresh list**. **Pass:** both removed apps come
-    back.
+## 12. Your Dec 24 feedback (PRs #163 to #177, #185, #187)
+
+1. **Fleet page and Install / Update.** **Pass:** MatchVictorious isn't listed. With VictorBots,
+   Victorious Browser or ShizukuV installed, each shows under **On this phone, not in the feed**.
+   Apps you haven't installed show their real icon where their repo has one (8 of 15 do today).
+2. **Mods.** Open Home → Mods. **Pass:** the status row shows tools installed, modules and your root
+   manager. Installed Geto and MMRL show **Open** and **Get latest**, not **Download**. The second card
+   reads **LSPatch-V**. The module pill turns into a count, or into **Module check failed** with a
+   retry button, never stays on "Checking". **About, needs and risks** explains each tool.
+3. **My modules.** Tap the box icon on the home toolbar. **Pass:** your Xposed modules are listed,
+   yours first with **Yours**; **List root modules** shows the folder names or says why it can't.
+4. **Airplane toggle.** Network Monitor → toggle airplane (with Shizuku). **Pass:** the result reads
+   "airplane on; airplane off" with no SecurityException; if it says "by setting only", note it.
+5. **Network Monitor widget and tile.** Add the widget and the Quick Settings tile. **Pass:** the
+   widget shows the network type and signal; the tile turns the monitor on and off.
+6. **Dock and pages.** Pin apps to the dock. **Pass:** the grid icon disappears; swipe up still opens
+   the drawer. Swipe to the Fleet page and back. **Pass, or note exactly where your finger starts if
+   it fails:** you get back to home; **Back to home** always works. Tap the page line: Page overview
+   opens and **Add page** adds one.
+7. **Search bar.** **Pass:** the bar above the dock opens search, the mic starts voice search, the
+   assistant opens, and the store button asks which store when you have more than one (tick
+   **Always use this store** once, then a long-press asks again). The drawer's search field has the
+   same assistant and store buttons.
+8. **Island pins.** Pin an Island app to home and to the dock. **Pass:** both show with the work badge
+   and open in the work profile; with the Island tab locked, they ask for your fingerprint first.
+9. **Widgets.** **Pass:** VictorLaunch widgets are rounded, in your theme colour, with previews and
+   descriptions in the picker. **PC keyboard & mouse** opens Victorious Keyboard's screen.
+
+## 13. Arcade, App stores and the fleet app list (PR #183)
+
+Open the drawer. **Pass:** an **Arcade** chip
+holds the arcade games you have installed (Dolphin-V, Vita3K, Ship of Harkinian, VictorLink64,
+Victor Zombies) and BOZ is not in it. **Pass:** an **App stores** chip holds Play Store and F-Droid
+(or whichever stores you have). Long-press any app → **Move to category**. **Pass:** Arcade and App
+stores are both offered. On the Fleet page, **Get more fleet apps** → **Edit list** → **Remove**
+one app. **Pass:** it leaves the card and the Install / Update screen. On Install / Update, **⋮**
+on a row → **Remove from this list**, then tap **Refresh list**. **Pass:** both removed apps come
+back.
 
 ## Also new since Dec 22 (no separate check needed)
 
@@ -275,7 +305,8 @@ anything there looks wrong while you test, add a line to the table.
 | 9 | Redesign: look, Settings, drawer, Mods, GitHub | | | not run | |
 | 10 | Settings per app | | | not run | |
 | 11 | Widget move, resize and look | | | not run | |
-| 12 | Arcade, App stores, fleet app list | | | not run | |
+| 12 | Dec 24 feedback fixes | | | not run | |
+| 13 | Arcade, App stores, fleet app list | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

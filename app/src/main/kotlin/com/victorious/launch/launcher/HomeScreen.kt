@@ -273,6 +273,7 @@ fun HomeScreen(
                 LauncherIntents.GITHUB -> Overlay.GITHUB
                 LauncherIntents.DEVICE -> Overlay.DEVICE
                 LauncherIntents.NETWORK -> Overlay.NETWORK
+                LauncherIntents.FLEET -> Overlay.FLEET
                 else -> null
             }
         if (target != null) overlay = target

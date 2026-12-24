@@ -43,6 +43,7 @@ class VictorLaunchApp : Application() {
         FleetSharePublisher.publish(this, settings)
         FleetThemePublisher.publish(this, settings)
         GitHubRefresh.schedule(this)
+        com.victorious.launch.island.wipe.InactivityWipeController.start(this)
     }
 
     companion object {

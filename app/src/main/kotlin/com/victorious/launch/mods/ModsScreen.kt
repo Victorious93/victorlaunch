@@ -71,6 +71,7 @@ fun ModsScreen(
     catalog: AppCatalog,
     activity: Activity,
     onClose: () -> Unit,
+    onOpenMyModules: (() -> Unit)? = null,
 ) {
     var master by remember { mutableStateOf(settings.isModsMasterEnabled()) }
     var enabledMap by remember {
@@ -206,6 +207,22 @@ fun ModsScreen(
                         }
                     },
                 )
+            }
+            val installedTools = ModsCatalog.ALL.count { ModsCatalog.detectInstalled(it.tool, installed) }
+            val rootKind = RootManagers.installedKind(installedRootManagers)
+            Row(
+                Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                StatusPill(ModsSummary.installedLine(installedTools, ModsCatalog.ALL.size), if (installedTools > 0) PillTone.GOOD else PillTone.NEUTRAL)
+                StatusPill(ModsScanLabel.pill(scan?.modules?.size, scanFailed), if (scanFailed) PillTone.WARN else PillTone.INFO)
+                StatusPill(ModsSummary.rootLine(rootKind), if (rootKind != null) PillTone.GOOD else PillTone.NEUTRAL)
+            }
+            if (onOpenMyModules != null) {
+                OutlinedButton(onClick = onOpenMyModules, modifier = Modifier.padding(top = 8.dp)) {
+                    Icon(Icons.Outlined.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text("  My modules")
+                }
             }
         }
         ModsCatalog.ALL.forEach { spec ->

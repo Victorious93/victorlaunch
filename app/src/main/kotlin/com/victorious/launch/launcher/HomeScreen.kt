@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.CellTower
 import androidx.compose.material.icons.outlined.DeveloperMode
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.Icon
@@ -105,6 +106,7 @@ enum class Overlay {
     HELP,
     FLEET,
     MODS,
+    MY_MODULES,
     NETWORK,
     ISLAND,
     GESTURES,
@@ -361,6 +363,7 @@ fun HomeScreen(
                 onDev = { overlay = Overlay.DEV },
                 onNetwork = { overlay = Overlay.NETWORK },
                 onMods = { overlay = Overlay.MODS },
+                onMyModules = { overlay = Overlay.MY_MODULES },
                 onHelp = { overlay = Overlay.HELP },
                 onSettings = { overlay = Overlay.SETTINGS },
             )
@@ -523,6 +526,14 @@ fun HomeScreen(
                 OverlayScrim { HelpScreen(onClose = { overlay = Overlay.NONE }) }
             Overlay.FLEET ->
                 OverlayScrim { FleetInstallScreen(activity = activity, onClose = { overlay = Overlay.NONE }) }
+            Overlay.MY_MODULES ->
+                OverlayScrim {
+                    com.victorious.launch.mods.MyModulesScreen(
+                        activity = activity,
+                        onOpenMods = { overlay = Overlay.MODS },
+                        onClose = { overlay = Overlay.NONE },
+                    )
+                }
             Overlay.MODS ->
                 OverlayScrim {
                     ModsScreen(
@@ -634,6 +645,7 @@ private fun HomeHeader(
     onDev: () -> Unit,
     onNetwork: () -> Unit,
     onMods: () -> Unit,
+    onMyModules: () -> Unit = {},
     onHelp: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -666,6 +678,7 @@ private fun HomeHeader(
                     ToolbarButton(Icons.Outlined.DeveloperMode, "Developer panel", onDev)
                     ToolbarButton(Icons.Outlined.CellTower, "Network Monitor", onNetwork)
                     ToolbarButton(Icons.Outlined.Extension, "Mods", onMods)
+                    ToolbarButton(Icons.Outlined.Inventory2, "My modules", onMyModules)
                     ToolbarButton(Icons.AutoMirrored.Outlined.HelpOutline, "Help", onHelp)
                     ToolbarButton(Icons.Outlined.Settings, "Settings", onSettings)
                 }

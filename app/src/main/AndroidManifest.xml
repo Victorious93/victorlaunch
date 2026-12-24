@@ -335,6 +335,17 @@
             </intent-filter>
         </receiver>
         <receiver
+            android:name=".widgets.NetworkWidget"
+            android:exported="true"
+            android:label="@string/widget_network">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_network" />
+        </receiver>
+        <receiver
             android:name=".widgets.DeviceInfoWidget"
             android:exported="true"
             android:label="@string/widget_device_info">

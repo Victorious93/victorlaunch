@@ -170,6 +170,12 @@ want your layout), then install `debug-latest`.
    **Pass:** VictorLaunch shows an **Allow remote fleet.action.open?** prompt naming the action and
    app. **Deny** opens nothing; **Allow** opens it. A Mesh or router VPN switch is refused without
    any prompt.
+4. **Zip backup** (Settings → **Backup** → **Back up everything to a zip…**). Pick Downloads.
+   **Pass:** a `victorlaunch-backup-….zip` file appears there. Change the theme, move an icon and
+   give a widget a new look, then **Restore from a zip…** and pick that file. **Pass:** a preview
+   lists the layout, setting and widget changes under a warning, and nothing changes until you tap
+   **Replace and restore**. After it: the theme, icon and widget look are back. Then tap **Undo the
+   last zip restore…** and confirm. **Pass:** your changes from before the restore are back.
 
 ## 8. Home look and gestures (PRs #124 to #155)
 
@@ -328,7 +334,7 @@ Needs the pinned DroidCommand AI from section 4, with a model set up.
 | 4 | DroidCommand bridge | | | not run | |
 | 5 | First-run setup guide | | | not run | |
 | 6 | Lock app, Clone to Island, Guest mode | | | not run | |
-| 7 | Automatic backups, fleet.action.open | | | not run | |
+| 7 | Automatic backups, zip backup, fleet.action.open | | | not run | |
 | 8 | Home look and gestures | | | not run | |
 | 9 | Redesign: look, Settings, drawer, Mods, GitHub | | | not run | |
 | 10 | Settings per app | | | not run | |

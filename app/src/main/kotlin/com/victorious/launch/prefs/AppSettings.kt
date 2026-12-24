@@ -668,6 +668,14 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_SWIPE_FOLDERS, com.victorious.launch.core.launcher.SwipeFolders.encode(keys)).apply()
     }
 
+    /** Fleet apps the user removed from the install lists, by package; see [com.victorious.launch.core.fleet.FleetListHides]. */
+    fun fleetListHidden(): Set<String> =
+        com.victorious.launch.core.fleet.FleetListHides.decode(prefs.getString(KEY_FLEET_LIST_HIDDEN, null))
+
+    fun setFleetListHidden(packages: Set<String>) {
+        prefs.edit().putString(KEY_FLEET_LIST_HIDDEN, com.victorious.launch.core.fleet.FleetListHides.encode(packages)).apply()
+    }
+
     fun lastFleetManifestJson(): String? = prefs.getString(KEY_FLEET_MANIFEST, null)?.ifBlank { null }
 
     fun setLastFleetManifestJson(json: String?) {
@@ -736,6 +744,7 @@ class AppSettings(context: Context) {
         private const val KEY_ICON_STYLE = "fleet_icon_style"
         private const val KEY_THEME_UPDATED = "fleet_theme_updated_at"
         private const val KEY_FLEET_MANIFEST = "fleet_manifest_json"
+        private const val KEY_FLEET_LIST_HIDDEN = "fleet_list_hidden"
         private const val KEY_NOTIF_BADGES = "notification_badges_enabled"
         private const val KEY_SEARCH_SHORTCUTS = "search_shortcuts_enabled"
         private const val KEY_RANK_BY_USE = "search_rank_by_use"

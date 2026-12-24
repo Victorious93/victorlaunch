@@ -477,13 +477,24 @@ the jump.
 
 ### Drawer categories
 
-The chips under the search box sort your apps: **Fleet, AI, Social, Media, Games, Work, Dev &
-Security, Tools, Travel, Learn & Read, News, Shopping, Money, Health, Smart Home, System, Other**.
+The chips under the search box sort your apps: **Fleet, Arcade, AI, Social, Media, Games, Work,
+Dev & Security, Tools, App stores, Travel, Learn & Read, News, Shopping, Money, Health, Smart Home,
+System, Other**.
 Only chips with apps show. **Fleet** holds fleet apps only, matched by exact package from the fleet
 feed and the built-in fleet list; your standalone apps (MatchVictorious, VictoryPed, Akbar Academy)
 and Termux are sorted like any other app. Other apps are sorted by a table of well-known apps, then
 by words in their name and package, and only then by the category the app declares about itself
 (many AI chat apps, clocks and e-books declare the wrong one).
+
+**Arcade** holds your Victorious Arcade games by exact package: Dolphin-V
+(`org.dolphinemu.dolphinemu`), Vita3K (`org.vita3k.emulator`), Ship of Harkinian from
+Shipwright-Ports-V (`com.linkzenic.soh`), VictorLink64 (`org.victoriousframework.victorlink64`) and
+Victor Zombies (`com.victorious.zombie`), plus their `.debug` builds. BOZ stays out of Arcade, as you
+asked. Dolphin-V and Vita3K keep upstream's package names, so the upstream apps land in Arcade too.
+
+**App stores** holds store and repository apps: Play Store, F-Droid, Droid-ify, Neo Store, Aurora
+Store, Obtainium, Accrescent, App Lounge, Galaxy Store and other known stores, any app that Android
+lists as an app market, and apps with words like "app store" in their name.
 
 If an app still lands in the wrong place, long-press it → **Move to category** and pick one;
 **Automatic** undoes your pick. Your picks are kept on this phone and in a backup file. [Certain]
@@ -1054,6 +1065,13 @@ Fields with forbidden names (`password`, `token`, `secret`, Twilio fields, …) 
 ### Install / Update fleet apps
 
 Settings → **Install / Update fleet apps**.
+
+To take an app off the list, tap **⋮** on its row → **Remove from this list**. On the Fleet page,
+the **Get more fleet apps** and **Coming soon** cards have **Edit list**, with **Remove** beside each app. A removed app
+leaves both lists; the feed itself is not changed. **Refresh list (N removed)** brings every removed
+app back (on Install / Update it also reads the feed again). [Certain] the list logic is
+unit-tested (`FleetListHidesTest`). [Guessing] Not tested on a phone yet. Removed apps are not in
+backup files yet.
 
 1. Opening the screen reads the live fleet feed,
    `https://victorious93.github.io/fleet-manifest/fleet-manifest.json`

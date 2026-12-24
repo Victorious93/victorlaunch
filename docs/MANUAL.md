@@ -882,7 +882,7 @@ For each known fleet app it shows:
 
 Tap an installed app to launch it. **Install…** / **Update…** opens the fleet install screen. Each fleet app row, on the Fleet page and on Install / Update, has a **⋮** menu with **Open on GitHub**, which opens that app's repo page in your browser (a private repo's page opens only while you're signed in to GitHub). Fleet apps that the feed has no download for yet are listed under **Coming soon**, with the same menu. The last feed or manifest is remembered so the dashboard can compare versions; the feed is read only when you open Install / Update.
 
-The **Mesh** and **VPN** tiles are tappable when the matching on/off (or toggle) contract resolves. Mesh tile actions go to Victorious Mesh (**Mesh VPN on/off**). VPN tile actions go to VictorMango (**Router VPN on/off**), not Mesh — Mango is the router VPN. A tap opens a short menu of the actions that resolved (it does not silently flip anything). If Mesh or Mango is missing or has not published the shortcuts/intents yet, the tile stays status-only and is not clickable.
+The **Mesh** and **VPN** tiles are tappable when the matching on/off (or toggle) contract resolves. Mesh tile actions go to Victorious Mesh (**Mesh VPN on/off**). VPN tile actions go to the router app that owns router controls: Victorious Mesh's router dashboard when it publishes **Router VPN on/off** (shortcuts `router_vpn_on` / `router_vpn_off`, or actions `com.victorious.mesh.action.ROUTER_VPN_ON` / `ROUTER_VPN_OFF` on `com.tailscale.ipn.launch.RouterVpnActivity`), otherwise VictorMango. A tap opens a short menu of the actions that resolved (it does not silently flip anything). If Mesh or Mango is missing or has not published the shortcuts/intents yet, the tile stays status-only and is not clickable.
 
 ### Status tray
 
@@ -1221,7 +1221,7 @@ When a fleet app does a job VictorLaunch also does, the fleet app takes it over.
 - **Web search:** a pinned Victorious Browser takes "Search the web". It has no release pin yet, so until you pin its signature it stays on your default browser.
 - **Root modules:** with VictorRoot installed, My modules shows **Manage in VictorRoot**.
 - **PC keyboard & mouse, Mesh VPN:** already handed to Victorious Keyboard and Victorious Mesh.
-- **Router controls:** not tied to one app. A pinned Victorious Mesh that declares router controls takes them first (for its planned router dashboard), then VictorMango. The Fleet page's VPN tile menu then shows **Open router controls**.
+- **Router controls:** not tied to one app. A pinned Victorious Mesh with its router dashboard takes them first, then VictorMango. The Fleet page's VPN tile menu shows that app's **Router VPN on/off**, and **Open router controls** when the app declares it.
 
 [Certain] Unit tests cover the owner table and DroidCommand's request and answer format. [Guessing] Not tried on a phone with DroidCommand yet.
 

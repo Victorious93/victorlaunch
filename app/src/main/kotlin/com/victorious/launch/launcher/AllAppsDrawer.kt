@@ -492,8 +492,12 @@ fun AllAppsDrawer(
                             if (tab == 0 && !islandHidden && island.hasWorkProfile()) {
                                 add(
                                     "Clone to Island" to {
-                                        island.sendCommand(com.victorious.launch.island.IslandCommandReceiver.CMD_CLONE, app.packageName)
-                                        Toast.makeText(activity, "Asked Island to add ${app.label}", Toast.LENGTH_SHORT).show()
+                                        val sent = island.sendCommand(com.victorious.launch.island.IslandCommandReceiver.CMD_CLONE, app.packageName)
+                                        Toast.makeText(
+                                            activity,
+                                            if (sent) "Asked Island to add ${app.label}" else com.victorious.launch.core.island.IslandOwnership.LEAVE_ALONE,
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
                                     },
                                 )
                             }

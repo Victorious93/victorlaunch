@@ -38,6 +38,14 @@ class HomeButtonTest {
     }
 
     @Test
+    fun homeBroughtBackFromAnotherAppIsAReturnNotAPress() {
+        assertEquals(HomeButton.Arrival.PRESS_WHILE_SHOWING, HomeButton.arrival(hadWindowFocus = true, broughtToFront = false))
+        assertEquals(HomeButton.Arrival.RETURN_FROM_APP, HomeButton.arrival(hadWindowFocus = false, broughtToFront = false))
+        assertEquals(HomeButton.Arrival.RETURN_FROM_APP, HomeButton.arrival(hadWindowFocus = true, broughtToFront = true))
+        assertEquals(HomeButton.Arrival.RETURN_FROM_APP, HomeButton.arrival(hadWindowFocus = false, broughtToFront = true))
+    }
+
+    @Test
     fun bindingSurvivesEncodeAndDecode() {
         val m = mapOf(HomeGesture.HOME_BUTTON to GestureBinding(GestureAction.OPEN_SEARCH))
         assertEquals(m, GestureMap.decode(GestureMap.encode(m)))

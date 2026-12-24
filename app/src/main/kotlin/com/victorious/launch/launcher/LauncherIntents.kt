@@ -18,6 +18,9 @@ object LauncherIntents {
     /** Home pressed while VictorLaunch was already showing (see HomeButton). */
     val homePresses = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    /** Home pressed while another app was in front, bringing VictorLaunch back (see HomeButton.Arrival). */
+    val homeReturns = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     fun consume(intent: Intent?) {
         // HomeActivity is exported, so the extras may come from any app.
         val target = SafeExtras.string(intent, EXTRA_OPEN) ?: return

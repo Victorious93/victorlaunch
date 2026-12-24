@@ -50,10 +50,10 @@ object FleetWidgets {
         tray: PublishedTray?,
     ) {
         val copy = FleetWidgetCopyFactory.from(tray, kind, System.currentTimeMillis())
-        mgr.updateAppWidget(widgetId, views(context, copy))
+        mgr.updateAppWidget(widgetId, views(context, copy, widgetId))
     }
 
-    fun views(context: Context, copy: FleetWidgetCopy): RemoteViews {
+    fun views(context: Context, copy: FleetWidgetCopy, widgetId: Int = AppWidgetManager.INVALID_APPWIDGET_ID): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_fleet_status)
         views.setTextViewText(R.id.widget_title, copy.title)
         views.setTextViewText(R.id.widget_line1, copy.line1)
@@ -83,6 +83,7 @@ object FleetWidgets {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         views.setOnClickPendingIntent(R.id.widget_root, click)
+        WidgetStyler.apply(context, views, widgetId, copy.title, copy.line1, copy.line2, FleetThemePalettes.parseArgb(palette.tile))
         return views
     }
 

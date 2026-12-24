@@ -55,9 +55,14 @@ class HomeMovesTest {
     }
 
     @Test
-    fun widgetsDoNotMove() {
-        val w = WorkspaceItem("", 0, 1, kind = WorkspaceItem.KIND_WIDGET, page = 0, widgetId = 7)
+    fun widgetsMoveLikeIcons() {
+        val w = WorkspaceItem("", 0, 1, kind = WorkspaceItem.KIND_WIDGET, page = 0, widgetId = 7, spanX = 2, spanY = 2)
         val list = listOf(a, w, b)
-        assertTrue(HomeMoves.available(list, w.itemId(), 4).isEmpty())
+        assertEquals(listOf(w, a, b), HomeMoves.move(list, w.itemId(), Move.LEFT, 4))
+        assertEquals(listOf(a, b, w), HomeMoves.move(list, w.itemId(), Move.RIGHT, 4))
+        val next = HomeMoves.move(list, w.itemId(), Move.NEXT_PAGE, 4).single { it.kind == WorkspaceItem.KIND_WIDGET }
+        assertEquals(1, next.page)
+        assertEquals(2, next.spanX)
+        assertEquals(7, next.widgetId)
     }
 }

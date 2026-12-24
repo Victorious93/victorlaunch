@@ -330,7 +330,7 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   home (locked folders aren't listed; unlock one first). A home icon's menu has **Move to** *folder
   name*, which moves that icon into the folder. Home icons and folders also have **Move left**,
   **Move right**, **Move to previous page** and **Move to next page** (shown only when the move is
-  possible; a full page or the last lone icon doesn't move). Widgets stay where they are. A folder shows small icons of its first four apps
+  possible; a full page or the last lone icon doesn't move). Widgets have the same moves in their **⋮** menu. A folder shows small icons of its first four apps
   (a locked folder shows none). Inside an open folder, long-press an app for **Move left** and
   **Move right** (the first four make the folder's preview) or **Remove from here** to take it out; a folder left with one app turns back into that app's icon. Hidden apps
   don't show in folders. Long-press a folder and pick **Rename folder** to
@@ -372,6 +372,26 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   as one widget slot, so backups and older builds still read it. [Certain] stack add, remove and
   order are unit-tested. [Guessing] Swiping inside a widget that scrolls itself (a long list widget)
   may fight with the stack swipe; not tested on a phone yet.
+- **Move or resize a widget.** **⋮** → **Move or resize** puts the widget in edit mode: drag it onto
+  another item on the page and it takes that item's place (dropped past the last item, it goes last);
+  drag the round handle in its bottom-right corner to change its size in cells (an outline and a
+  *width × height* label show the new size while you drag), then tap the check mark. Widths go up to
+  the page's columns and heights up to its rows (6 at most). The **⋮** menu's **Move left**, **Move
+  right** and **Move to previous / next page** work for widgets too. Widget heights now follow the
+  page's row height, so a widget 2 rows tall lines up with two rows of icons. After a resize
+  VictorLaunch tells the widget's app its new size, so most widgets redraw to fit. [Certain] the
+  resize limits and the drop rule are unit-tested. [Guessing] Not tested on a phone yet.
+- **Customize a widget's look.** **⋮** → **Customize look…** has **Size** (width and height steps),
+  **Card behind the widget** (a colour from the swatches or a hex code, and an opacity slider) and,
+  for VictorLaunch's own widgets (fleet status, device, Network Monitor and GitHub), **Text**: font
+  (Default, Sans, Condensed, Medium, Serif, Mono, Casual), Bold, text size (70% to 160%), title colour,
+  text colour, and whether the main line keeps its green / amber / red status colour. Each change saves
+  at once; **Reset look** goes back to the theme. Another app's widget draws its own text, so a
+  launcher can't change its font or text colours: for those you get size and the card only. A
+  widget you never customized keeps following the fleet theme. Looks are saved per widget, in their
+  own preferences file, and are not in launcher backups (a restored widget gets a new id anyway).
+  [Certain] the look's saving and colour rules are unit-tested. [Likely] fonts reach the widget
+  as text spans, which Android passes to the home screen. [Guessing] Not tested on a phone yet.
 - Settings → **Fleet theme** is the source of truth for light / dark /
   neon fleet / Material You. VictorLaunch publishes it to other fleet
   apps (read-only ContentProvider + change broadcast, package+cert

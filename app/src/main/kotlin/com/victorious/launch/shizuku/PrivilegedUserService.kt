@@ -1,7 +1,9 @@
 package com.victorious.launch.shizuku
 
 import android.content.Context
+import android.os.ParcelFileDescriptor
 import android.telephony.TelephonyManager
+import com.victorious.launch.core.fleet.FleetUpdateRules
 import com.victorious.launch.mods.ModsCommands
 import com.victorious.launch.mods.RootModuleInstallRequest
 import com.victorious.launch.mods.RootModuleKind
@@ -94,6 +96,24 @@ class PrivilegedUserService : IPrivilegedService.Stub {
     override fun exec(argv: Array<String>): String {
         if (argv.isEmpty()) return "error: empty argv"
         return run(argv.toList())
+    }
+
+    override fun installApk(apk: ParcelFileDescriptor, sizeBytes: Long, installerPackage: String): String {
+        return try {
+            val argv = FleetUpdateRules.pmInstallArgv(sizeBytes, installerPackage)
+            val process = ProcessBuilder(argv).redirectErrorStream(true).start()
+            val out = StringBuilder()
+            val reader = Thread { out.append(process.inputStream.bufferedReader().readText()) }.also { it.start() }
+            ParcelFileDescriptor.AutoCloseInputStream(apk).use { input ->
+                process.outputStream.use { input.copyTo(it) }
+            }
+            process.waitFor()
+            reader.join(5_000)
+            val text = out.toString()
+            if (FleetUpdateRules.pmSucceeded(text)) "ok" else "error: " + FleetUpdateRules.pmFailureReason(text)
+        } catch (e: Exception) {
+            "error: ${e.message}"
+        }
     }
 
     override fun destroy() {

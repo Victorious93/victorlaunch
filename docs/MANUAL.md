@@ -106,6 +106,17 @@ Island tab is locked they ask for the same unlock. A pin remembers which profile
 the same app in both profiles can be pinned twice. If the work profile is removed, its pins stop
 showing; your personal pins are not affected.
 
+**Opening Island apps.** A tap on an Island app always ends in the app or a message:
+
+- Work apps paused: a **Work apps are paused** prompt with **Turn on**. VictorLaunch asks Android
+  to turn them on (Android may ask for the work PIN), then opens the app.
+- Android refused the launch: a short message says why.
+- Android dropped the launch without an error: VictorLaunch tries once more without the open
+  animation, then shows **didn't open** with **App info** and, when Shizuku is on, **Open with
+  Shizuku** (runs `am start --user` for that app, only when you tap it).
+- Every outcome is logged under `VictorLaunch/Launch`; Dev panel → Export logcat shows it.
+  [Guessing] Not yet tested on a phone.
+
 ### 4. Pair to the controller
 
 Status tiles stay empty until VictorLaunch can **authorize** DroidCommand AI **by package + signing certificate**.
@@ -1103,6 +1114,10 @@ They may be hidden in Lockdown, or `QUERY_ALL_PACKAGES` was stripped by the OS. 
 
 **Island tab is empty.**  
 Create the work profile, or Resume if it is paused (Quiet mode). Unlock the tab if it is locked.
+
+**Tapping an Island app does nothing.**  
+Fixed on 2026-12-24: the tap now shows a prompt or a message (see "Opening Island apps"). If you
+see **didn't open**, export the logcat from the Dev panel and look for `VictorLaunch/Launch`.
 
 **Clone / freeze did nothing.**  
 Those DevicePolicyManager calls run as **profile owner** in the work profile. Until provisioning finishes, the buttons only send a request.

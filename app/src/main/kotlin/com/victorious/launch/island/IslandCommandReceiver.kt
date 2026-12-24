@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import com.victorious.launch.island.vault.IslandVaultActivity
 import com.victorious.launch.core.island.IslandCommand
 import com.victorious.launch.core.island.IslandCommands
 import com.victorious.launch.core.island.IslandPolicy
@@ -52,6 +53,7 @@ class IslandCommandReceiver : BroadcastReceiver() {
                 )
             IslandCommand.LOCK_SETUP -> openLockSetup(context)
             IslandCommand.WRONG_TRIES -> setWrongTries(context, dpm, admin, request.count)
+            IslandCommand.VAULT -> openVault(context)
         }
     }
 
@@ -61,6 +63,20 @@ class IslandCommandReceiver : BroadcastReceiver() {
             context.startActivity(Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
             say(context, "Island couldn't open the lock setup: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /** Turns on the Island-only share target, then opens the vault. Only Island's copy, the profile owner, gets here. */
+    private fun openVault(context: Context) {
+        context.packageManager.setComponentEnabledSetting(
+            android.content.ComponentName(context.packageName, IslandVaultActivity.SHARE_ALIAS),
+            android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+            android.content.pm.PackageManager.DONT_KILL_APP,
+        )
+        try {
+            context.startActivity(IslandVaultActivity.intent(context))
+        } catch (e: Exception) {
+            say(context, "Island couldn't open the vault: ${e.javaClass.simpleName}")
         }
     }
 
@@ -107,5 +123,6 @@ class IslandCommandReceiver : BroadcastReceiver() {
         val CMD_WIPE = IslandCommand.WIPE.wire
         val CMD_LOCK_SETUP = IslandCommand.LOCK_SETUP.wire
         val CMD_WRONG_TRIES = IslandCommand.WRONG_TRIES.wire
+        val CMD_VAULT = IslandCommand.VAULT.wire
     }
 }

@@ -464,6 +464,36 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Island vault: runs only inside Island (checks it is the profile owner). Not exported. -->
+        <activity
+            android:name=".island.vault.IslandVaultActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.VictorLaunch" />
+        <!-- "Save to Island vault" share target. Off until Island's copy turns it on, so it never appears in the
+             personal profile. Every share asks before anything is saved. -->
+        <activity-alias
+            android:name=".island.vault.SaveToIslandVault"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/island_vault_share_label"
+            android:targetActivity=".island.vault.IslandVaultActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Hands one decrypted vault file, read-only, to the Island app the owner picks. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.vaultfiles"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/vault_paths" />
+        </provider>
         <!-- Opt-in: watches the wired/USB headset button key for double, triple and long presses.
              Never consumes the key and reads no window content. -->
         <service

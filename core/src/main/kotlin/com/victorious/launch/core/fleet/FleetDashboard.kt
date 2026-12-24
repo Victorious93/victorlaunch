@@ -97,11 +97,27 @@ object KnownFleetApps {
             KnownFleetApp("identityshield", "IdentityShield", listOf("com.identityshield.companion"), FleetKind.OTHER),
             KnownFleetApp("keyboard", "Keyboard", listOf("com.victorious.keyboard.debug"), FleetKind.OTHER),
             KnownFleetApp("spoof", "Spoof", listOf("com.victorious.spoof"), FleetKind.OTHER),
+            KnownFleetApp("victorbots", "VictorBots", listOf("com.victorious.bots"), FleetKind.OTHER),
             KnownFleetApp("termux", "Termux", listOf("com.termux"), FleetKind.OTHER),
         )
 
     fun kindForPackage(packageName: String): FleetKind =
         ALL.firstOrNull { packageName in it.packages }?.kind ?: FleetKind.OTHER
+}
+
+/** Fleet apps on this phone that the update feed doesn't list, so Install / Update can't update them. */
+object FleetOutsideFeed {
+    fun installed(
+        manifest: FleetManifest?,
+        installed: Map<String, Pair<Int, String>>,
+        known: List<KnownFleetApp> = KnownFleetApps.ALL,
+    ): List<Pair<KnownFleetApp, String>> {
+        val inFeed = manifest?.apps?.map { it.applicationId }?.toSet().orEmpty()
+        return known
+            .filterNot { app -> app.packages.any { it in inFeed } }
+            .mapNotNull { app -> app.packages.firstOrNull { it in installed }?.let { app to (installed[it]?.second.orEmpty()) } }
+            .filterNot { (app, _) -> app.packages.any { it in com.victorious.launch.core.launcher.AppClassifier.STANDALONE } }
+    }
 }
 
 object FleetDashboardFactory {
@@ -200,6 +216,7 @@ object FleetDashboardFactory {
 
         known.forEach { add(it, it.packages.firstNotNullOfOrNull { p -> manifestByPkg[p] }) }
         manifest?.apps?.forEach { app ->
+            if (app.applicationId in com.victorious.launch.core.launcher.AppClassifier.STANDALONE) return@forEach
             if (known.none { app.applicationId in it.packages }) {
                 add(null, app)
             }

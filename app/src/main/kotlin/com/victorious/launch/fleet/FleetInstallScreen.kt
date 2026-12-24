@@ -283,6 +283,34 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
         Group("Get", toGet)
         Group("Installed", current)
         Group("Can't install", untrusted)
+        // Fleet apps on the phone that the feed has no release for (Victorious Browser, VictorBots…):
+        // shown so they aren't missing from the list, but VictorLaunch can't update them.
+        val outside =
+            remember(rows) {
+                com.victorious.launch.core.fleet.FleetOutsideFeed.installed(
+                    FleetApps.loadManifest(settings),
+                    FleetApps.installedMap(activity.packageManager),
+                )
+            }
+        if (outside.isNotEmpty()) {
+            GroupLabel("On this phone, not in the feed · ${outside.size}")
+            GlassCard(padding = 12.dp) {
+                outside.forEach { (app, version) ->
+                    Text(
+                        if (version.isBlank()) app.name else "${app.name} · v$version",
+                        color = colors.onBackground,
+                        fontSize = 14.sp,
+                        modifier = Modifier.padding(vertical = 2.dp),
+                    )
+                }
+                Text(
+                    "The fleet feed has no release for these yet, so VictorLaunch can't check or install updates for them.",
+                    color = colors.muted,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+        }
     }
 }
 

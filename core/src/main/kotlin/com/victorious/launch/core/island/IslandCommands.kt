@@ -18,6 +18,9 @@ enum class IslandCommand(val wire: String, val needsPackage: Boolean) {
 
     /** Erase Island after [IslandRequest.count] wrong tries at its lock (DevicePolicyManager.setMaximumFailedPasswordsForWipe); 0 turns it off. */
     WRONG_TRIES("wrong_tries", false),
+
+    /** Open the Island vault (encrypted files, key kept in Island) and turn on its Save to Island vault share target. */
+    VAULT("vault", false),
     ;
 
     companion object {

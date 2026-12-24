@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,6 +38,7 @@ import com.victorious.launch.launcher.IconPackManager
 import com.victorious.launch.launcher.toImageBitmap
 import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.theme.LocalFleetColors
+import com.victorious.launch.ui.pageInsets
 
 @Composable
 fun ThemeGalleryScreen(
@@ -69,7 +69,7 @@ fun ThemeGalleryScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .pageInsets()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
     ) {

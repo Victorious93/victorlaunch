@@ -376,6 +376,26 @@ If the phone glitches again, before safe mode: `adb shell dumpsys meminfo`, `adb
 3. Ask again and tap **Always allow**. **Pass:** it opens, the Settings switch is now on, and the
    next request runs without a prompt.
 
+## 19. Screens end above the navigation buttons
+
+The Dec 24 report: the bottom of the Mods screen (and other screens) ran under back, home and
+recents. [Likely] cause: VictorLaunch targets Android 15 (SDK 35), so Android 15 and later draw it
+edge to edge, and the screens only kept clear of the status bar. PR #213 padded the screens opened
+over home for the navigation bar; this round adds the camera cutout (landscape) and the keyboard
+there, and covers what #213 missed: Guest home, the full-size command palette and app inspector,
+and the share picker. Android 14 and older looked right before and should not change.
+
+1. With 3-button navigation, open **Mods** and scroll to the bottom. **Pass:** the last card's
+    **More actions** row sits fully above the buttons, nothing is drawn behind them.
+2. Do the same on **Settings** (a long page), **Fleet**, **Island**, **Network**, **Help**, **Setup
+    guide** and the app drawer. **Pass:** same as step 1.
+3. Switch to gesture navigation and repeat steps 1 and 2. **Pass:** the last item ends above the
+    gesture handle.
+4. Turn the phone sideways on **Settings** and **Mods**. **Pass:** nothing sits under the buttons
+    or the camera cutout at either side.
+5. In the drawer, tap search so the keyboard opens. **Pass:** the results end above the keyboard.
+    On home, the dock does not jump up when a keyboard opens.
+
 ## Results
 
 | # | Check | Phone / Android | Date | Result | Notes |
@@ -396,6 +416,7 @@ If the phone glitches again, before safe mode: `adb shell dumpsys meminfo`, `adb
 | 14 | Ask DroidCommand about an app, DroidCommand Notes | | | not run | |
 | 17 | Overnight safety, someone else's Island left alone | | | not run | |
 | 18 | Arcade, App stores, fleet app list | | | not run | |
+| 19 | Screens end above the navigation buttons | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

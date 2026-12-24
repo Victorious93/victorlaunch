@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -71,6 +70,7 @@ import com.victorious.launch.core.fleet.FleetDirectInstall
 import com.victorious.launch.core.fleet.FleetListHides
 import androidx.compose.foundation.horizontalScroll
 import com.victorious.launch.core.fleet.FleetRepoLinks
+import com.victorious.launch.ui.pageInsets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -243,7 +243,7 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .pageInsets()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .verticalScroll(rememberScrollState()),
     ) {

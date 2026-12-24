@@ -10,9 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -47,6 +45,7 @@ import com.victorious.launch.theme.Cyan
 import com.victorious.launch.theme.Magenta
 import com.victorious.launch.theme.Muted
 import com.victorious.launch.theme.OnDark
+import com.victorious.launch.ui.pageInsets
 
 /**
  * First-run setup guide. Page 0 is the welcome, one page per [SetupStep], and a last page that
@@ -115,8 +114,7 @@ fun SetupScreen(
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .pageInsets()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
     ) {

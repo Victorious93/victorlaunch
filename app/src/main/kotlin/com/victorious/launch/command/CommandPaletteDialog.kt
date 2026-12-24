@@ -40,6 +40,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.victorious.launch.core.command.CommandTarget
 import com.victorious.launch.core.command.DestructiveCommands
 import com.victorious.launch.core.url.UrlToolsActions
+import com.victorious.launch.ui.pageInsets
 import com.victorious.launch.url.UrlToolsActivity
 import com.victorious.launch.core.command.SavedCommand
 import com.victorious.launch.core.command.TermuxRun
@@ -118,6 +119,7 @@ fun CommandPaletteDialog(initial: String, onDismiss: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
+                .pageInsets()
                 .padding(12.dp)
                 .background(colors.tile, RoundedCornerShape(16.dp))
                 .padding(14.dp),

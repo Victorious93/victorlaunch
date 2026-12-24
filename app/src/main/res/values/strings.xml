@@ -28,6 +28,17 @@
     <string name="notification_listener_description">Optional. Shows notification dots on app icons and a short preview in the long-press menu. VictorLaunch does not log or export notification content.</string>
     <string name="url_tools_label">URL Tools</string>
     <string name="url_tools_view_label">Open with URL Tools</string>
+    <string name="widget_browser_desc">Victorious Browser status from the fleet tray</string>
+    <string name="widget_device_info_desc">Model, Android version, security patch, uptime and storage</string>
+    <string name="widget_device_resources_desc">CPU, memory and battery at a glance</string>
+    <string name="widget_device_root_desc">Root and Shizuku status of this phone</string>
+    <string name="widget_github_actions_desc">Latest GitHub Actions runs for a repo you pick</string>
+    <string name="widget_github_pulls_desc">Open pull requests for a repo you pick</string>
+    <string name="widget_github_releases_desc">Latest release of a repo you pick</string>
+    <string name="widget_health_desc">The fleet app that needs attention most, from the status tray</string>
+    <string name="widget_mesh_vpn_desc">Mesh and VPN status from the fleet tray</string>
+    <string name="widget_messaging_desc">VictorSMS status from the fleet tray</string>
+    <string name="widget_network_desc">Network type, signal and the latest Network Monitor alert</string>
 </resources>
 
 

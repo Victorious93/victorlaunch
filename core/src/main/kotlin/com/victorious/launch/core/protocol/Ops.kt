@@ -43,6 +43,36 @@ object Ops {
      */
     const val FLEET_ACTION_OPEN = "fleet.action.open"
 
+    /** The Island inactivity wipe's settings and countdown. Only DroidCommand AI (pinned package and certificate) may ask. */
+    const val ISLAND_WIPE_TIMER_GET = "island.wipe_timer.get"
+
+    /**
+     * Turn the Island inactivity wipe on or off, or change its length. Only DroidCommand AI may ask, and every change
+     * waits for Allow on the phone, DroidCommand's included.
+     */
+    const val ISLAND_WIPE_TIMER_SET = "island.wipe_timer.set"
+
+    /**
+     * Turn the Island remote wipe on or off. Only DroidCommand AI may ask, and the change waits for Allow on the phone.
+     * While it is on, [ISLAND_WIPE] from DroidCommand erases Island without asking, because a lost phone can't answer.
+     */
+    const val ISLAND_REMOTE_WIPE_SET = "island.remote_wipe.set"
+
+    /**
+     * Erase Island now, for a remote wipe DroidCommand AI checked. Only DroidCommand AI may ask, the request must say
+     * `destructive: true`, and it is refused unless the owner turned the remote wipe on with [ISLAND_REMOTE_WIPE_SET].
+     */
+    const val ISLAND_WIPE = "island.wipe"
+
+    /** The apps inside Island that the launcher can see. Only DroidCommand AI may ask. */
+    const val ISLAND_APPS_LIST = "island.apps.list"
+
+    /** Freeze, unfreeze, hide or unhide one Island app. Only DroidCommand AI may ask; every change waits for Allow. */
+    const val ISLAND_APP_SET = "island.app.set"
+
+    /** Grant, deny or reset one runtime permission of an Island app. Only DroidCommand AI may ask; Allow every time. */
+    const val ISLAND_APP_PERMISSION = "island.app.permission"
+
     val ALL: List<OpDescriptor> =
         listOf(
             OpDescriptor(CAPABILITIES_GET, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
@@ -59,6 +89,13 @@ object Ops {
             OpDescriptor(LAYOUT_SET, OpKind.ACTION, remoteAllowed = false, requiresConfirm = true),
             OpDescriptor(PANEL_OPEN, OpKind.ACTION, remoteAllowed = false, requiresConfirm = false),
             OpDescriptor(FLEET_ACTION_OPEN, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
+            OpDescriptor(ISLAND_WIPE_TIMER_GET, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
+            OpDescriptor(ISLAND_WIPE_TIMER_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
+            OpDescriptor(ISLAND_REMOTE_WIPE_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
+            OpDescriptor(ISLAND_WIPE, OpKind.DESTRUCTIVE, remoteAllowed = true, requiresConfirm = false),
+            OpDescriptor(ISLAND_APPS_LIST, OpKind.READ, remoteAllowed = true, requiresConfirm = false),
+            OpDescriptor(ISLAND_APP_SET, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
+            OpDescriptor(ISLAND_APP_PERMISSION, OpKind.ACTION, remoteAllowed = true, requiresConfirm = true),
         )
 
     fun descriptor(name: String): OpDescriptor? = ALL.firstOrNull { it.name == name }

@@ -27,6 +27,12 @@ data class Envelope(
     val destructive: Boolean = false,
     val trigger: JsonObject? = null,
     val dryRun: Boolean = false,
+    /**
+     * True when the request is DroidCommand AI's plain bridge frame (`request_id`, `target_node_id`, `operation`,
+     * `parameters`) with no envelope fields of its own. [BridgeDispatcher] then fills in the nonce and time; see
+     * [ControllerWire].
+     */
+    val controllerPlain: Boolean = false,
 )
 
 object Protocol {
@@ -69,11 +75,13 @@ data class BridgeResponse(
     val result: JsonObject? = null,
     val error: BridgeError? = null,
 ) {
-    fun toJson(): JsonObject =
+    /** [nodeId] is the `node_id` DroidCommand AI checks against the node it paired (see [ControllerWire.replyNodeId]). */
+    fun toJson(nodeId: String? = null): JsonObject =
         buildJsonObject {
             put("protocol_major", Protocol.PROTOCOL_MAJOR)
             put("protocol_minor", Protocol.PROTOCOL_MINOR)
             if (requestId != null) put("request_id", requestId)
+            if (nodeId != null) put("node_id", nodeId)
             put("ok", ok)
             if (result != null) put("result", result)
             if (error != null) {
@@ -103,6 +111,19 @@ data class BridgeResponse(
 object EnvelopeCodec {
     fun parse(root: JsonObject): Envelope {
         val wrapped = root["parameters"]?.jsonObject
+        val controllerPlain = ControllerWire.isPlainFrame(root, wrapped)
+        if (controllerPlain) {
+            return Envelope(
+                op = string(root, "operation").orEmpty(),
+                requestId = string(root, "request_id").orEmpty(),
+                targetNodeRef = string(root, "target_node_id").orEmpty(),
+                params = wrapped ?: JsonObject(emptyMap()),
+                nonce = "",
+                timestampMs = 0L,
+                ttlMs = long(root, "timeout_ms") ?: Protocol.DEFAULT_TTL_MS,
+                controllerPlain = true,
+            )
+        }
         val body = wrapped ?: root
         val op =
             string(root, "op")

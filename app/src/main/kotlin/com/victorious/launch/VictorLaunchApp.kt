@@ -1,6 +1,7 @@
 package com.victorious.launch
 
 import android.app.Application
+import com.victorious.launch.battery.BatteryAlerts
 import com.victorious.launch.core.bridge.ActionAuditLog
 import com.victorious.launch.network.NetworkMonitorController
 import com.victorious.launch.prefs.AppSettings
@@ -43,6 +44,10 @@ class VictorLaunchApp : Application() {
         FleetSharePublisher.publish(this, settings)
         FleetThemePublisher.publish(this, settings)
         GitHubRefresh.schedule(this)
+        com.victorious.launch.island.wipe.InactivityWipeController.start(this)
+        if (settings.isBatteryAlertEnabled()) {
+            BatteryAlerts.sync(this)
+        }
     }
 
     companion object {

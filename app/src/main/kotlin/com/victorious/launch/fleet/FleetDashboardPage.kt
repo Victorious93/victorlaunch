@@ -216,6 +216,47 @@ fun FleetDashboardPage(
                 }
             }
         }
+        WorkingTogetherCard(activity, settings.lastFleetManifestJson())
+    }
+}
+
+/** Which fleet app owns each feature VictorLaunch also has, and whether it has taken over. */
+@Composable
+private fun WorkingTogetherCard(activity: Activity, key: Any?) {
+    val colors = LocalFleetColors.current
+    val rows = remember(key) { FleetCapabilityResolver.all(activity) }
+    GlassCard {
+        Text("Working together", color = colors.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(
+            "When a fleet app does something VictorLaunch also does, the fleet app takes it over. Anything that sends your words needs a pinned signature.",
+            color = colors.muted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 2.dp),
+        )
+        rows.forEach { row ->
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(row.owner.feature.title, color = colors.onBackground, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(row.line(), color = colors.muted, fontSize = 12.sp)
+                }
+                StatusPill(
+                    when (row.state) {
+                        com.victorious.launch.core.fleet.OwnerState.HANDED_OFF -> row.owner.appName
+                        com.victorious.launch.core.fleet.OwnerState.UNVERIFIED -> "Not pinned"
+                        com.victorious.launch.core.fleet.OwnerState.NOT_INSTALLED -> "Built-in"
+                    },
+                    when (row.state) {
+                        com.victorious.launch.core.fleet.OwnerState.HANDED_OFF -> PillTone.GOOD
+                        com.victorious.launch.core.fleet.OwnerState.UNVERIFIED -> PillTone.WARN
+                        com.victorious.launch.core.fleet.OwnerState.NOT_INSTALLED -> PillTone.NEUTRAL
+                    },
+                )
+            }
+        }
     }
 }
 

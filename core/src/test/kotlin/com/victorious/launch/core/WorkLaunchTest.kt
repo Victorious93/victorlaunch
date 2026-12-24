@@ -74,3 +74,28 @@ class WorkLaunchTest {
         )
     }
 }
+
+class WorkLaunchIgnoredTest {
+    private fun cause(home: Boolean? = true, unlocked: Boolean? = true, suspended: Boolean? = false, enabled: Boolean? = true) =
+        com.victorious.launch.core.launcher.WorkLaunch.ignoredCause(home, unlocked, suspended, enabled)
+
+    @org.junit.Test
+    fun causesInOrder() {
+        org.junit.Assert.assertEquals(com.victorious.launch.core.launcher.WorkLaunch.IgnoredCause.APP_GONE, cause(home = false, unlocked = false, suspended = true, enabled = false))
+        org.junit.Assert.assertEquals(com.victorious.launch.core.launcher.WorkLaunch.IgnoredCause.FROZEN, cause(home = false, unlocked = false, suspended = true))
+        org.junit.Assert.assertEquals(com.victorious.launch.core.launcher.WorkLaunch.IgnoredCause.PROFILE_LOCKED, cause(home = false, unlocked = false))
+        org.junit.Assert.assertEquals(com.victorious.launch.core.launcher.WorkLaunch.IgnoredCause.NOT_DEFAULT_HOME, cause(home = false))
+        org.junit.Assert.assertEquals(com.victorious.launch.core.launcher.WorkLaunch.IgnoredCause.UNKNOWN, cause())
+        org.junit.Assert.assertEquals(com.victorious.launch.core.launcher.WorkLaunch.IgnoredCause.UNKNOWN, cause(null, null, null, null))
+    }
+
+    @org.junit.Test
+    fun messagesArePlainAndOfferShizukuOnlyWhereItCanHelp() {
+        val unknown = com.victorious.launch.core.launcher.WorkLaunch.ignoredMessage("Claude Duet", com.victorious.launch.core.launcher.WorkLaunch.IgnoredCause.UNKNOWN, shizukuReady = false)
+        org.junit.Assert.assertTrue(unknown.contains("didn't say why"))
+        org.junit.Assert.assertTrue(unknown.contains("turn on Shizuku in VictorLaunch's Settings"))
+        org.junit.Assert.assertFalse(com.victorious.launch.core.launcher.WorkLaunch.ignoredMessage("X", com.victorious.launch.core.launcher.WorkLaunch.IgnoredCause.FROZEN, true).contains("Shizuku"))
+        org.junit.Assert.assertTrue(com.victorious.launch.core.launcher.WorkLaunch.ignoredMessage("X", com.victorious.launch.core.launcher.WorkLaunch.IgnoredCause.NOT_DEFAULT_HOME, true).contains("Open with Shizuku"))
+        org.junit.Assert.assertTrue(com.victorious.launch.core.launcher.WorkLaunch.ignoredMessage("X", com.victorious.launch.core.launcher.WorkLaunch.IgnoredCause.NOT_DEFAULT_HOME, false).contains("home app"))
+    }
+}

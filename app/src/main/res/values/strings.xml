@@ -41,6 +41,10 @@
     <string name="widget_mesh_vpn_desc">Mesh and VPN status from the fleet tray</string>
     <string name="widget_messaging_desc">VictorSMS status from the fleet tray</string>
     <string name="widget_network_desc">Network type, signal and the latest Network Monitor alert</string>
+    <string name="island_wipe_channel">Island inactivity wipe</string>
+    <string name="island_wipe_title">Unlock your phone to keep Island</string>
+    <string name="island_wipe_warning">Island\'s apps and data will be erased in about %1$d hour(s) unless this phone is unlocked.</string>
+    <string name="island_wipe_done">Island was erased because the phone wasn\'t unlocked in time. The inactivity wipe is now off.</string>
 </resources>
 
 

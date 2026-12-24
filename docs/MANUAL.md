@@ -1219,7 +1219,7 @@ When a fleet app does a job VictorLaunch also does, the fleet app takes it over.
 - **Ask DroidCommand about an app:** with that pinned DroidCommand installed, an app's long-press menu has **Ask DroidCommand about this app**. It opens the same Ask DroidCommand card with a question already filled in, naming only the app and its package, so you can read or change it before you tap **Ask**. Locked apps don't show it.
 - **DroidCommand Notes:** type "notes" or "memo" in drawer search to open DroidCommand's Notes screen.
 - **Web search:** a pinned Victorious Browser takes "Search the web". It has no release pin yet, so until you pin its signature it stays on your default browser.
-- **Root modules:** with victorRoot installed, My modules shows **Manage in victorRoot**.
+- **Root modules:** with VictorRoot installed, My modules shows **Manage in VictorRoot**.
 - **PC keyboard & mouse, Mesh VPN, Router VPN:** already handed to Victorious Keyboard, Victorious Mesh and VictorMango.
 
 [Certain] Unit tests cover the owner table and DroidCommand's request and answer format. [Guessing] Not tried on a phone with DroidCommand yet.

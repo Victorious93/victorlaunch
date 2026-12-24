@@ -73,6 +73,7 @@ fun FleetDashboardPage(
                 extraPins = FleetApps.extraPins(settings),
                 nowMs = System.currentTimeMillis(),
                 trayNote = trayNote,
+                labels = FleetApps.labels(activity.packageManager),
             )
         }
     val freshnessTone =
@@ -303,7 +304,7 @@ fun FleetDashboardPage(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        PackageIcon(row.packageName, row.name, size = 40.dp)
+                        ComingSoonIcon(row)
                         Text(row.name, color = colors.onBackground, fontSize = 15.sp, modifier = Modifier.weight(1f))
                         StatusPill("Coming soon", PillTone.NEUTRAL)
                         FleetRepoMenu(activity, row.name, row.repo)
@@ -313,6 +314,32 @@ fun FleetDashboardPage(
         }
         WorkingTogetherCard(activity, settings.lastFleetManifestJson())
     }
+}
+
+/** Not installed and not in the feed: the app's store icon from its own repo, else a letter tile. */
+@Composable
+private fun ComingSoonIcon(row: com.victorious.launch.core.fleet.FleetDashboardRow) {
+    val repo = row.repo
+    if (repo == null) {
+        PackageIcon(row.packageName, row.name, size = 40.dp)
+        return
+    }
+    val app =
+        remember(row.packageName, repo) {
+            com.victorious.launch.core.fleet.FleetApp(
+                id = row.id,
+                name = row.name,
+                repo = repo,
+                applicationId = row.packageName,
+                versionName = "",
+                versionCode = 0,
+                debugBuild = false,
+                releaseTag = "HEAD",
+                certSha256 = null,
+                assets = emptyList(),
+            )
+        }
+    FleetAppIcon(app, installed = false, size = 40.dp)
 }
 
 /** Which fleet app owns each feature VictorLaunch also has, and whether it has taken over. */

@@ -206,6 +206,17 @@ object GestureMap {
         return b
     }
 
+    /** True when some home gesture (swipe up by default) still opens the app drawer. */
+    fun drawerReachable(bindings: Map<HomeGesture, GestureBinding>): Boolean =
+        HomeGesture.entries.any { resolve(it, bindings).action == GestureAction.OPEN_DRAWER }
+
+    /**
+     * The drawer button at the end of the dock: hidden once apps are pinned there, but kept when
+     * the dock is empty or when no gesture opens the drawer, so the drawer is never unreachable.
+     */
+    fun showDockDrawerButton(pinnedCount: Int, bindings: Map<HomeGesture, GestureBinding>): Boolean =
+        pinnedCount == 0 || !drawerReachable(bindings)
+
     /** Encodes bindings as `GESTURE=ACTION[:package]` lines. */
     fun encode(bindings: Map<HomeGesture, GestureBinding>): String =
         bindings.entries.joinToString("\n") { (g, b) ->

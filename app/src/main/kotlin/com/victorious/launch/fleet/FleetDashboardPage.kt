@@ -72,7 +72,8 @@ fun FleetDashboardPage(
             Freshness.EXPIRED -> PillTone.NEUTRAL
         }
     val installed = dash.rows.filter { it.install != DashboardInstall.NOT_INSTALLED }
-    val missing = dash.rows.filter { it.install == DashboardInstall.NOT_INSTALLED }
+    val missing = dash.rows.filter { it.install == DashboardInstall.NOT_INSTALLED && !it.comingSoon }
+    val comingSoon = dash.rows.filter { it.comingSoon }
     val updates = installed.count { it.install == DashboardInstall.UPDATE_AVAILABLE }
     Column(
         Modifier
@@ -197,6 +198,7 @@ fun FleetDashboardPage(
                         } else {
                             StatusPill(FleetDashboardFactory.installLabel(row.install), installTone(row.install))
                         }
+                        FleetRepoMenu(activity, row.name, row.repo)
                     }
                 }
             }
@@ -213,6 +215,35 @@ fun FleetDashboardPage(
                 )
                 Button(onClick = onOpenInstall, modifier = Modifier.padding(top = 10.dp)) {
                     Text("Open Install / Update")
+                }
+            }
+        }
+        if (comingSoon.isNotEmpty()) {
+            GlassCard(padding = 8.dp) {
+                Text(
+                    "Coming soon",
+                    color = colors.onBackground,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+                Text(
+                    "These fleet apps have no download in the feed yet.",
+                    color = colors.muted,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+                comingSoon.forEach { row ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PackageIcon(row.packageName, row.name, size = 40.dp)
+                        Text(row.name, color = colors.onBackground, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        StatusPill("Coming soon", PillTone.NEUTRAL)
+                        FleetRepoMenu(activity, row.name, row.repo)
+                    }
                 }
             }
         }

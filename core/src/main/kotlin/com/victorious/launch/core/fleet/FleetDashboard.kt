@@ -47,6 +47,8 @@ data class KnownFleetApp(
     val name: String,
     val packages: List<String>,
     val kind: FleetKind,
+    /** GitHub repo as owner/name, for the row's Open on GitHub link. */
+    val repo: String? = null,
 )
 
 data class FleetDashboardRow(
@@ -66,7 +68,13 @@ data class FleetDashboardRow(
     val trayFreshness: Freshness?,
     val canLaunch: Boolean,
     val canInstallOrUpdate: Boolean,
-)
+    /** GitHub repo as owner/name, or null when none is known. */
+    val repo: String? = null,
+) {
+    /** Not on this phone and the feed has nothing to download yet. */
+    val comingSoon: Boolean
+        get() = install == DashboardInstall.NOT_INSTALLED && manifestVersionName == null
+}
 
 data class FleetDashboard(
     val pulledAtMs: Long,
@@ -81,25 +89,24 @@ data class FleetDashboard(
 object KnownFleetApps {
     val ALL: List<KnownFleetApp> =
         listOf(
-            KnownFleetApp("mesh", "Mesh", listOf("com.victorious.mesh"), FleetKind.MESH),
-            KnownFleetApp("mango", "Mango", listOf("com.victorious.mango"), FleetKind.OTHER),
-            KnownFleetApp("browser", "Victorious Browser", listOf("com.victorious.browser"), FleetKind.BROWSER),
-            KnownFleetApp("sms", "VictorSMS", listOf("com.victorious.sms"), FleetKind.MESSAGING),
-            KnownFleetApp("controller", "DroidCommand AI", listOf("ai.droidcommand.app"), FleetKind.CONTROLLER),
-            KnownFleetApp("filemanager", "File Manager", listOf("ai.victorious.filemanager", "ai.victorious.filemanager.debug"), FleetKind.OTHER),
-            KnownFleetApp("cam", "Victorious Cam", listOf("com.victorious.cam"), FleetKind.OTHER),
-            KnownFleetApp("hackerai", "HackerAI", listOf("ai.hackerai.companion"), FleetKind.OTHER),
-            KnownFleetApp("pentestswarm", "PentestSwarm", listOf("ai.pentestswarm.companion"), FleetKind.OTHER),
-            KnownFleetApp("edlcommander", "EDL Commander", listOf("ai.edlcommander.companion"), FleetKind.OTHER),
-            KnownFleetApp("victoryped", "VictoryPed", listOf("com.victorious.victoryped"), FleetKind.OTHER),
-            KnownFleetApp("taskbar", "Taskbar", listOf("com.victorious.taskbar"), FleetKind.OTHER),
-            KnownFleetApp("rootforge", "RootForge", listOf("ai.rootforge.os.debug"), FleetKind.OTHER),
-            KnownFleetApp("identityshield", "IdentityShield", listOf("com.identityshield.companion"), FleetKind.OTHER),
-            KnownFleetApp("keyboard", "Keyboard", listOf("com.victorious.keyboard.debug"), FleetKind.OTHER),
-            KnownFleetApp("spoof", "Spoof", listOf("com.victorious.spoof"), FleetKind.OTHER),
-            KnownFleetApp("victorbots", "VictorBots", listOf("com.victorious.bots"), FleetKind.OTHER),
-            KnownFleetApp("termux", "Termux", listOf("com.termux"), FleetKind.OTHER),
-            KnownFleetApp("shizukuv", "ShizukuV", listOf("com.victorious.shizukuv"), FleetKind.OTHER),
+            KnownFleetApp("mesh", "Mesh", listOf("com.victorious.mesh"), FleetKind.MESH, "Victorious93/victorious-mesh"),
+            KnownFleetApp("mango", "Mango", listOf("com.victorious.mango"), FleetKind.OTHER, "Victorious93/victormango"),
+            KnownFleetApp("browser", "Victorious Browser", listOf("com.victorious.browser"), FleetKind.BROWSER, "Victorious93/victorious-browser"),
+            KnownFleetApp("sms", "VictorSMS", listOf("com.victorious.sms"), FleetKind.MESSAGING, "Victorious93/victorsms"),
+            KnownFleetApp("controller", "DroidCommand AI", listOf("ai.droidcommand.app"), FleetKind.CONTROLLER, "Victorious93/droidcommand-AI"),
+            KnownFleetApp("filemanager", "File Manager", listOf("ai.victorious.filemanager", "ai.victorious.filemanager.debug"), FleetKind.OTHER, "Victorious93/VictorFiles"),
+            KnownFleetApp("cam", "Victorious Cam", listOf("com.victorious.cam"), FleetKind.OTHER, "Victorious93/victorcam"),
+            KnownFleetApp("hackerai", "HackerAI", listOf("ai.hackerai.companion"), FleetKind.OTHER, "Victorious93/HackerAI-Commander"),
+            KnownFleetApp("pentestswarm", "PentestSwarm", listOf("ai.pentestswarm.companion"), FleetKind.OTHER, "Victorious93/Pentest-Swarm-AI"),
+            KnownFleetApp("edlcommander", "EDL Commander", listOf("ai.edlcommander.companion"), FleetKind.OTHER, "Victorious93/EDL-Commander"),
+            KnownFleetApp("taskbar", "Taskbar", listOf("com.victorious.taskbar"), FleetKind.OTHER, "Victorious93/victortaskbar"),
+            KnownFleetApp("rootforge", "RootForge", listOf("ai.rootforge.os.debug"), FleetKind.OTHER, "Victorious93/rootforge-os"),
+            KnownFleetApp("identityshield", "IdentityShield", listOf("com.identityshield.companion"), FleetKind.OTHER, "Victorious93/KYC-AuditLab"),
+            KnownFleetApp("keyboard", "Keyboard", listOf("com.victorious.keyboard.debug"), FleetKind.OTHER, "Victorious93/Victorious-Keyboard"),
+            KnownFleetApp("spoof", "Spoof", listOf("com.victorious.spoof"), FleetKind.OTHER, "Victorious93/victorspoof"),
+            KnownFleetApp("victorbots", "VictorBots", listOf("com.victorious.bots"), FleetKind.OTHER, "Victorious93/VictorBots"),
+            KnownFleetApp("termux", "Termux", listOf("com.termux"), FleetKind.OTHER, "Victorious93/VictorSuite"),
+            KnownFleetApp("shizukuv", "ShizukuV", listOf("com.victorious.shizukuv"), FleetKind.OTHER, "Victorious93/ShizukuV"),
         )
 
     fun kindForPackage(packageName: String): FleetKind =
@@ -212,10 +219,13 @@ object FleetDashboardFactory {
                         plan != null &&
                             plan.trusted &&
                             plan.state != FleetRowState.UP_TO_DATE,
+                    repo = knownApp?.repo ?: manifestApp?.repo,
                 )
         }
 
-        known.forEach { add(it, it.packages.firstNotNullOfOrNull { p -> manifestByPkg[p] }) }
+        known
+            .filterNot { app -> app.packages.any { it in com.victorious.launch.core.launcher.AppClassifier.STANDALONE } }
+            .forEach { add(it, it.packages.firstNotNullOfOrNull { p -> manifestByPkg[p] }) }
         manifest?.apps?.forEach { app ->
             if (app.applicationId in com.victorious.launch.core.launcher.AppClassifier.STANDALONE) return@forEach
             if (known.none { app.applicationId in it.packages }) {

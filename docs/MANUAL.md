@@ -854,7 +854,7 @@ For each known fleet app it shows:
 - **Running** only if you have granted usage access (Settings → Grant usage access). Otherwise it says usage access is needed and does not invent a running state
 - Mesh / VPN / Browser / Messaging tiles from the same `node.status.get` tray as the status strip (fresh under 30s, stale under 5 minutes, dropped after that; pulled every 15s)
 
-Tap an installed app to launch it. **Install…** / **Update…** opens the fleet install screen. The last feed or manifest is remembered so the dashboard can compare versions; the feed is read only when you open Install / Update.
+Tap an installed app to launch it. **Install…** / **Update…** opens the fleet install screen. Each fleet app row, on the Fleet page and on Install / Update, has a **⋮** menu with **Open on GitHub**, which opens that app's repo page in your browser (a private repo's page opens only while you're signed in to GitHub). Fleet apps that the feed has no download for yet are listed under **Coming soon**, with the same menu. The last feed or manifest is remembered so the dashboard can compare versions; the feed is read only when you open Install / Update.
 
 The **Mesh** and **VPN** tiles are tappable when the matching on/off (or toggle) contract resolves. Mesh tile actions go to Victorious Mesh (**Mesh VPN on/off**). VPN tile actions go to VictorMango (**Router VPN on/off**), not Mesh — Mango is the router VPN. A tap opens a short menu of the actions that resolved (it does not silently flip anything). If Mesh or Mango is missing or has not published the shortcuts/intents yet, the tile stays status-only and is not clickable.
 

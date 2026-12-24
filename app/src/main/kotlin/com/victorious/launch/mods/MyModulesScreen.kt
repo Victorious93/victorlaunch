@@ -133,6 +133,18 @@ fun MyModulesScreen(
                 color = colors.muted,
                 fontSize = 12.sp,
             )
+            // victorRoot owns root modules: VictorLaunch only lists them and hands managing over.
+            val victorRoot = remember {
+                com.victorious.launch.fleet.FleetCapabilityResolver
+                    .handoffPackage(activity, com.victorious.launch.core.fleet.FleetFeature.ROOT_MODULES)
+            }
+            if (victorRoot != null) {
+                TextButton(onClick = {
+                    activity.packageManager.getLaunchIntentForPackage(victorRoot)?.let {
+                        runCatching { activity.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }
+                }) { Text("Manage in victorRoot", color = colors.primary) }
+            }
             val roots = rootModules
             if (roots != null) {
                 if (roots.isEmpty()) Text("No root modules found.", color = colors.muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))

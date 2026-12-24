@@ -2,13 +2,43 @@ package com.victorious.launch.fleet
 
 import android.app.Activity
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import com.victorious.launch.security.SigningCerts
 import java.io.File
 import java.security.MessageDigest
+
+/** Package name and signer certificates of an APK file that is not installed. */
+data class ApkArchive(val packageName: String?, val certs: List<String>)
+
+fun readArchive(context: Context, path: String): ApkArchive {
+    val pm = context.packageManager
+    val flags =
+        if (Build.VERSION.SDK_INT >= 28) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION")
+            PackageManager.GET_SIGNATURES
+        }
+    val info = pm.getPackageArchiveInfo(path, flags) ?: return ApkArchive(null, emptyList())
+    val certs =
+        try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                info.signingInfo?.apkContentsSigners.orEmpty().map { SigningCerts.sha256Colon(it.toByteArray()) }
+            } else {
+                @Suppress("DEPRECATION")
+                info.signatures.orEmpty().map { SigningCerts.sha256Colon(it.toByteArray()) }
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    return ApkArchive(info.packageName, certs)
+}
 
 object FleetApkInstaller {
     fun copyToCache(activity: Activity, uri: Uri): File {

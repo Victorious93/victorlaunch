@@ -18,5 +18,11 @@ interface IPrivilegedService {
     String radioRecover();
     /** Generic argv exec for user-initiated dev tools. Never reachable from the bridge. */
     String exec(in String[] argv);
+    /**
+     * Streams a verified fleet APK into `pm install -r` as the Shizuku user, with
+     * [installerPackage] as installer of record. The app checks checksum, signer and package
+     * name before it calls this; only the fleet update job does.
+     */
+    String installApk(in ParcelFileDescriptor apk, long sizeBytes, String installerPackage);
     void destroy();
 }

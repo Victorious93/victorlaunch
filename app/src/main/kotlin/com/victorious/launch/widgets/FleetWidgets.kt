@@ -12,11 +12,11 @@ import android.os.SystemClock
 import android.widget.RemoteViews
 import com.victorious.launch.R
 import com.victorious.launch.VictorLaunchApp
+import com.victorious.launch.core.status.ControllerPull
 import com.victorious.launch.core.status.FleetWidgetCopy
 import com.victorious.launch.core.status.FleetWidgetCopyFactory
 import com.victorious.launch.core.status.FleetWidgetKind
 import com.victorious.launch.core.status.PublishedTray
-import com.victorious.launch.core.status.StatusFreshness
 import com.victorious.launch.core.status.StatusTrayAggregator
 import com.victorious.launch.core.status.WidgetAccent
 import com.victorious.launch.core.theme.FleetThemePalettes
@@ -34,12 +34,20 @@ object FleetWidgets {
 
     fun updateAll(context: Context, tray: PublishedTray?) {
         val mgr = AppWidgetManager.getInstance(context)
+        var placed = 0
         FleetWidgetKind.entries.forEach { kind ->
             val cn = ComponentName(context, providerClass(kind))
             val ids = mgr.getAppWidgetIds(cn)
+            placed += ids.size
             ids.forEach { id -> bind(context, mgr, id, kind, tray) }
         }
-        schedule(context)
+        schedule(context, placed)
+    }
+
+    /** Fleet widgets placed anywhere (this launcher or another one). */
+    fun placedCount(context: Context): Int {
+        val mgr = AppWidgetManager.getInstance(context)
+        return FleetWidgetKind.entries.sumOf { mgr.getAppWidgetIds(ComponentName(context, providerClass(it))).size }
     }
 
     fun bind(
@@ -87,13 +95,23 @@ object FleetWidgets {
         return views
     }
 
-    fun schedule(context: Context) {
-        val am = context.getSystemService(AlarmManager::class.java)
+    /**
+     * The background refresh for fleet widgets. It used to fire every 15 seconds, whether or not
+     * a fleet widget was placed and with the screen off, and each run bound DroidCommand AI. Now
+     * it runs every [ControllerPull.WIDGET_ALARM_MS] and only while a fleet widget exists; home
+     * keeps them fresh by itself while it is on screen.
+     */
+    fun schedule(context: Context, placed: Int = placedCount(context)) {
+        val am = context.getSystemService(AlarmManager::class.java) ?: return
         val pi = refreshIntent(context)
-        am.setRepeating(
+        if (!ControllerPull.widgetAlarmNeeded(placed)) {
+            am.cancel(pi)
+            return
+        }
+        am.setInexactRepeating(
             AlarmManager.ELAPSED_REALTIME,
-            SystemClock.elapsedRealtime() + StatusFreshness.PULL_INTERVAL_MS,
-            StatusFreshness.PULL_INTERVAL_MS,
+            SystemClock.elapsedRealtime() + ControllerPull.WIDGET_ALARM_MS,
+            ControllerPull.WIDGET_ALARM_MS,
             pi,
         )
     }
@@ -124,6 +142,11 @@ abstract class FleetStatusWidget(private val kind: FleetWidgetKind) : AppWidgetP
     }
 
     override fun onEnabled(context: Context) {
+        FleetWidgets.schedule(context)
+    }
+
+    /** The last widget of this kind went: stop the background refresh if no fleet widget is left. */
+    override fun onDisabled(context: Context) {
         FleetWidgets.schedule(context)
     }
 

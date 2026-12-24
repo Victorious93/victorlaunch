@@ -70,6 +70,10 @@ fun IslandScreen(
                 Text("Create work profile")
             }
         } else {
+            if (!remember { island.mayManage() }) {
+                // A work profile made by the Island app, Shelter or a company: show it, never change it.
+                Text(com.victorious.launch.core.island.IslandOwnership.LEAVE_ALONE, color = Magenta, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
+            }
             OutlinedButton(onClick = { island.pauseWorkProfile(); note = "Paused" }) { Text("Pause") }
             OutlinedButton(
                 onClick = { island.resumeWorkProfile(); note = "Resumed" },
@@ -80,8 +84,7 @@ fun IslandScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(app.label, color = Muted, modifier = Modifier.weight(1f), fontSize = 13.sp)
                     TextButton(onClick = {
-                        island.sendCommand(IslandCommandReceiver.CMD_CLONE, app.packageName)
-                        note = "Clone ${app.packageName}"
+                        note = if (island.sendCommand(IslandCommandReceiver.CMD_CLONE, app.packageName)) "Clone ${app.packageName}" else com.victorious.launch.core.island.IslandOwnership.LEAVE_ALONE
                     }) { Text("Clone", color = Cyan) }
                 }
             }
@@ -93,12 +96,10 @@ fun IslandScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(app.label, color = Muted, modifier = Modifier.weight(1f), fontSize = 13.sp)
                     TextButton(onClick = {
-                        island.sendCommand(IslandCommandReceiver.CMD_FREEZE, app.packageName)
-                        note = "Freeze ${app.packageName}"
+                        note = if (island.sendCommand(IslandCommandReceiver.CMD_FREEZE, app.packageName)) "Freeze ${app.packageName}" else com.victorious.launch.core.island.IslandOwnership.LEAVE_ALONE
                     }) { Text("Freeze", color = Magenta) }
                     TextButton(onClick = {
-                        island.sendCommand(IslandCommandReceiver.CMD_UNFREEZE, app.packageName)
-                        note = "Unfreeze ${app.packageName}"
+                        note = if (island.sendCommand(IslandCommandReceiver.CMD_UNFREEZE, app.packageName)) "Unfreeze ${app.packageName}" else com.victorious.launch.core.island.IslandOwnership.LEAVE_ALONE
                     }) { Text("Unfreeze", color = Cyan) }
                 }
             }

@@ -131,7 +131,9 @@ object FleetPlanner {
         installed: Map<String, Pair<Int, String>>,
         extraPins: Map<String, Collection<String>> = emptyMap(),
     ): List<FleetPlanRow> {
-        return manifest.apps.map { app ->
+        // Standalone apps (MatchVictorious, VictoryPed, Akbar Academy) are never fleet rows, even
+        // when an older cached feed still lists them.
+        return manifest.apps.filterNot { it.applicationId in com.victorious.launch.core.launcher.AppClassifier.STANDALONE }.map { app ->
             val trusted = FleetInstallPins.isTrusted(app.applicationId, app.certSha256, extraPins[app.applicationId].orEmpty().toList())
             val live = installed[app.applicationId]
             val state =

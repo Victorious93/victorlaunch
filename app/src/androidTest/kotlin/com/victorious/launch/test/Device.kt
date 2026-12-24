@@ -109,7 +109,12 @@ object Device {
                 val area = ui.findObject(By.scrollable(true))
                 val moved =
                     if (area != null) {
-                        area.scroll(direction, 0.8f).also { if (tried.size < 6) tried += "$direction ${area.className}@${area.visibleBounds}=$it" }
+                        area.scroll(direction, 0.8f).also {
+                            if (tried.size < 6) {
+                                val texts = ui.findObjects(By.text(java.util.regex.Pattern.compile(".+"))).mapNotNull { o -> o.text?.take(30) }
+                                tried += "$direction ${area.className}@${area.visibleBounds}=$it, now shows ${texts.size}: ${texts.takeLast(4)}"
+                            }
+                        }
                     } else {
                         val (from, to) = if (direction == androidx.test.uiautomator.Direction.DOWN) 3 to 1 else 1 to 3
                         ui.swipe(ui.displayWidth / 2, ui.displayHeight * from / 4, ui.displayWidth / 2, ui.displayHeight * to / 4, 20)

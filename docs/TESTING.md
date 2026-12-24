@@ -271,6 +271,23 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
 9. **Widgets.** **Pass:** VictorLaunch widgets are rounded, in your theme colour, with previews and
    descriptions in the picker. **PC keyboard & mouse** opens Victorious Keyboard's screen.
 
+## 13. Low battery alert
+
+1. Settings → **Power tools** → **Low battery alert** → turn on **Remind me
+   when battery is low**. On Android 13 or newer, allow notifications.
+   **Pass:** the switch stays on and no warning line shows.
+2. Set **Alert at** to a level a few points under the battery now, unplug and
+   let it drain (or use `adb shell dumpsys battery unplug` and
+   `adb shell dumpsys battery set level N`). **Pass:** one *Battery at N%*
+   alert shows when it reaches the level, and no second one as it keeps
+   dropping.
+3. Plug in (or `adb shell dumpsys battery reset`). **Pass:** the alert goes
+   away. Unplug and drop to the level again. **Pass:** it alerts once more.
+4. Tap the alert. **Pass:** Android's battery screen opens.
+5. Force-stop VictorLaunch, then set a level under the threshold with adb.
+   **Pass:** the alert still shows within about 15 minutes. [Guessing] Doze can
+   push this later while the screen is off.
+
 ## Also new since Dec 22 (no separate check needed)
 
 PRs #74 to #116 add folder and dock editing, Undo after removing items, a
@@ -295,6 +312,7 @@ anything there looks wrong while you test, add a line to the table.
 | 10 | Settings per app | | | not run | |
 | 11 | Widget move, resize and look | | | not run | |
 | 12 | Dec 24 feedback fixes | | | not run | |
+| 13 | Low battery alert | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

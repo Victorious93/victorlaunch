@@ -8,7 +8,7 @@ enum class SettingsPage(val title: String, val summary: String, val group: Strin
     FLEET("Fleet", "Install and update apps, DroidCommand AI, sharing", "Fleet & accounts"),
     ACCOUNTS("Accounts & widgets", "GitHub, device widgets", "Fleet & accounts"),
     PRIVACY("Privacy & security", "Locked and hidden apps, Island", "Safety & power"),
-    POWER("Power tools", "Shizuku, Network Monitor, Mods, URL Tools", "Safety & power"),
+    POWER("Power tools", "Low battery alert, Shizuku, Network Monitor, Mods, URL Tools", "Safety & power"),
     SYSTEM("Setup & backup", "Setup guide, default Home app, backup", "This phone"),
     HELP("Help", "The manual", "This phone"),
 }
@@ -40,6 +40,7 @@ object SettingsCatalog {
             SettingsSection("Lockdown", SettingsPage.PRIVACY, "Locked and hidden apps", listOf("lock", "hide", "hidden", "biometric", "fingerprint", "privacy")),
             SettingsSection("Guest mode", SettingsPage.PRIVACY, "Guest mode", listOf("guest", "kids", "child", "borrow", "allowlist", "profile")),
             SettingsSection("Island", SettingsPage.PRIVACY, "Island (work profile)", listOf("work profile", "clone", "freeze")),
+            SettingsSection("Low battery alert", SettingsPage.POWER, "Low battery alert", listOf("battery", "low", "percent", "reminder", "charge", "notification")),
             SettingsSection("Shizuku (elevated, optional)", SettingsPage.POWER, "Shizuku", listOf("adb", "root", "elevated", "privileged")),
             SettingsSection("Network Monitor", SettingsPage.POWER, "Network Monitor", listOf("2g", "lte", "signal", "cell", "radio")),
             SettingsSection("Mods", SettingsPage.POWER, "Mods", listOf("lsposed", "lspatch", "xposed", "mmrl", "geto")),

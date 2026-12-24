@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +56,10 @@ import com.victorious.launch.launcher.AppCatalog
 import com.victorious.launch.launcher.IconPackManager
 import com.victorious.launch.share.FleetSharePublisher
 import com.victorious.launch.prefs.AppSettings
+import com.victorious.launch.battery.BatteryAlerts
+import com.victorious.launch.core.battery.BatteryAlert
+import androidx.core.content.ContextCompat
+import kotlin.math.roundToInt
 import com.victorious.launch.notify.NotificationBadgeStore
 import com.victorious.launch.url.UrlToolsActivity
 import com.victorious.launch.security.SigningCerts
@@ -439,6 +444,9 @@ fun SettingsScreen(
                     },
                 )
             }
+        }
+        Section("Low battery alert") {
+            BatteryAlertRows(settings, activity) { note = it }
         }
         Section("Shizuku (elevated, optional)") {
             Text(
@@ -1214,6 +1222,128 @@ private fun ThemeScheduleRows(settings: AppSettings, onNote: (String) -> Unit) {
             "Outside the night window, the theme picked above stays. Times only; your location is never used.",
             color = Muted,
             fontSize = 12.sp,
+        )
+    }
+}
+
+@Composable
+private fun BatteryAlertRows(settings: AppSettings, activity: Activity, onNote: (String) -> Unit) {
+    val colors = LocalFleetColors.current
+    var on by remember { mutableStateOf(settings.isBatteryAlertEnabled()) }
+    var pct by remember { mutableStateOf(settings.batteryAlertPct()) }
+    var canPost by remember { mutableStateOf(BatteryAlerts.canPost(activity)) }
+    var askPermission by remember { mutableStateOf(false) }
+    var showNotificationSettings by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        // Coming back from Android's notification settings should update the warning line.
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) canPost = BatteryAlerts.canPost(activity)
+            }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    fun turnOn() {
+        settings.setBatteryAlertEnabled(true)
+        on = true
+        BatteryAlerts.sync(activity)
+        canPost = BatteryAlerts.canPost(activity)
+        onNote("Low battery alert on at $pct%")
+    }
+    fun savePct(value: Int) {
+        val next = BatteryAlert.clamp(value)
+        pct = next
+        settings.setBatteryAlertPct(next)
+        if (on) BatteryAlerts.check(activity, BatteryAlerts.read(activity))
+    }
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            if (ok) {
+                showNotificationSettings = false
+                turnOn()
+            } else {
+                showNotificationSettings = true
+                onNote("Notifications were not allowed, so the low battery alert stays off.")
+            }
+        }
+    Text(
+        "Off until you turn it on. One notification when the battery drops to the level you pick, then quiet until you charge. Tap the alert to open Android's battery screen. No foreground service: VictorLaunch listens while it runs and checks about every 15 minutes otherwise, so the alert can come a few minutes late if Android closed VictorLaunch.",
+        color = Muted,
+        fontSize = 13.sp,
+    )
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+        Text("Remind me when battery is low", color = Cyan, modifier = Modifier.weight(1f))
+        Switch(
+            checked = on,
+            onCheckedChange = { want ->
+                if (!want) {
+                    settings.setBatteryAlertEnabled(false)
+                    on = false
+                    BatteryAlerts.sync(activity)
+                    onNote("Low battery alert off")
+                } else if (BatteryAlerts.needsPermissionPrompt() &&
+                    ContextCompat.checkSelfPermission(activity, android.Manifest.permission.POST_NOTIFICATIONS) !=
+                    android.content.pm.PackageManager.PERMISSION_GRANTED
+                ) {
+                    askPermission = true
+                } else {
+                    turnOn()
+                }
+            },
+        )
+    }
+    Text("Alert at $pct%", color = Cyan, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = { savePct(pct - 1) }, enabled = pct > BatteryAlert.MIN_PCT) { Text("−1%", color = Cyan) }
+        Slider(
+            value = pct.toFloat(),
+            onValueChange = { pct = BatteryAlert.clamp(it.roundToInt()) },
+            onValueChangeFinished = { savePct(pct) },
+            valueRange = BatteryAlert.MIN_PCT.toFloat()..BatteryAlert.MAX_PCT.toFloat(),
+            steps = BatteryAlert.MAX_PCT - BatteryAlert.MIN_PCT - 1,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = { savePct(pct + 1) }, enabled = pct < BatteryAlert.MAX_PCT) { Text("+1%", color = Cyan) }
+    }
+    Text(
+        "Pick any level from ${BatteryAlert.MIN_PCT}% to ${BatteryAlert.MAX_PCT}%. A new level counts from the next drop.",
+        color = Muted,
+        fontSize = 12.sp,
+    )
+    if ((on && !canPost) || showNotificationSettings) {
+        Text(
+            "Notifications for VictorLaunch are off, so the alert can't show.",
+            color = colors.stale,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        TextButton(
+            onClick = {
+                try {
+                    activity.startActivity(BatteryAlerts.notificationSettingsIntent(activity))
+                } catch (_: Exception) {
+                    openNotificationListenerSettings(activity)
+                }
+            },
+        ) { Text("Open notification settings", color = Cyan) }
+    }
+    if (askPermission) {
+        AlertDialog(
+            onDismissRequest = { askPermission = false },
+            title = { Text("Low battery alert") },
+            text = {
+                Text(
+                    "Android will ask whether VictorLaunch may send notifications. It sends the low battery alert only, once each time the battery drains to your level.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askPermission = false
+                    permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }) { Text("Continue") }
+            },
+            dismissButton = { TextButton(onClick = { askPermission = false }) { Text("Not now") } },
         )
     }
 }

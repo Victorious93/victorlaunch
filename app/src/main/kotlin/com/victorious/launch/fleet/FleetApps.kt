@@ -22,6 +22,16 @@ object FleetApps {
         }
     }
 
+    /** Each installed fleet app's own label, so the Fleet page shows the name the app gives itself. */
+    fun labels(pm: PackageManager): Map<String, String> =
+        com.victorious.launch.core.fleet.KnownFleetApps.ALL.flatMap { it.packages }.mapNotNull { pkg ->
+            try {
+                pkg to pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            } catch (_: PackageManager.NameNotFoundException) {
+                null
+            }
+        }.toMap()
+
     /** Extra signer pins per package. Each pin only counts for the package it was added for. */
     fun extraPins(settings: AppSettings): Map<String, Set<String>> {
         val out = LinkedHashMap<String, MutableSet<String>>()

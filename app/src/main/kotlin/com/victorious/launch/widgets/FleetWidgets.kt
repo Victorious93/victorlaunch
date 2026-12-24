@@ -71,7 +71,7 @@ object FleetWidgets {
                 WidgetAccent.DOWN -> FleetThemePalettes.parseArgb(palette.danger)
                 WidgetAccent.UNKNOWN -> FleetThemePalettes.parseArgb(palette.muted)
             }
-        views.setInt(R.id.widget_root, "setBackgroundColor", FleetThemePalettes.parseArgb(palette.tile))
+        WidgetChrome.background(views, FleetThemePalettes.parseArgb(palette.tile))
         views.setTextColor(R.id.widget_title, FleetThemePalettes.parseArgb(palette.secondary))
         views.setTextColor(R.id.widget_line1, color)
         views.setTextColor(R.id.widget_line2, FleetThemePalettes.parseArgb(palette.muted))

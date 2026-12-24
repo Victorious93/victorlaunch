@@ -56,7 +56,10 @@ the 24 h and 1 h warnings, a short timer, and settings checks.
    Island work profile and a screen lock. `core/src/test/.../BridgeIslandWipeTimerTest.kt` covers another paired app
    being refused with external control on, a request that claims to be DroidCommand without the verified
    certificate being refused, the Allow and Deny paths, bad settings refused before any prompt, and dry run.
-3. **droidcommand-AI:** the settings screen and the logs (built 24 Dec 2026, droidcommand-AI #556).
+3. **droidcommand-AI:** the settings screen and the logs (built 24 Dec 2026, droidcommand-AI #556). Correction, same
+   day: as merged, the two apps couldn't talk. DroidCommand's plain bridge frame had no nonce and named VictorLaunch
+   `victorlaunch`, which VictorLaunch refused, and VictorLaunch's replies had no `node_id`, which DroidCommand refuses.
+   Fixed in VictorLaunch (`ControllerWire`, `docs/external-node.md`); not yet tried on a phone.
 4. **Remote wipe** (VictorLaunch side built 24 Dec 2026; the owner picked the VictorLinux coordinator as the channel):
    bridge ops `island.remote_wipe.set` and `island.wipe` (`docs/external-node.md`), both for DroidCommand's pinned
    package and certificate and VictorLaunch's own UI only. The remote wipe is off until DroidCommand turns it on and

@@ -4,6 +4,7 @@ import com.victorious.launch.core.backup.BackupConflictPolicy
 import com.victorious.launch.core.backup.ConfigBackupCodec
 import com.victorious.launch.core.backup.ForbiddenBackupContentException
 import com.victorious.launch.core.backup.LauncherPreferences
+import com.victorious.launch.core.protocol.ControllerWire
 import com.victorious.launch.core.protocol.BridgeResponse
 import com.victorious.launch.core.protocol.Envelope
 import com.victorious.launch.core.protocol.EnvelopeCodec
@@ -219,7 +220,13 @@ class BridgeDispatcher(
             }
         val env =
             try {
-                EnvelopeCodec.parse(root)
+                EnvelopeCodec.parse(root).let {
+                    if (it.controllerPlain) {
+                        it.copy(nonce = ControllerWire.nonceFor(it.requestId), timestampMs = host.nowMs())
+                    } else {
+                        it
+                    }
+                }
             } catch (e: Exception) {
                 return BridgeResponse.fail(null, ErrorCategory.INVALID_PARAMETERS, "invalid envelope")
             }
@@ -236,7 +243,8 @@ class BridgeDispatcher(
         val self = host.nodeId()
         if (env.targetNodeRef != self &&
             env.targetNodeRef != "controller" &&
-            env.targetNodeRef != Protocol.PACKAGE_NAME
+            env.targetNodeRef != Protocol.PACKAGE_NAME &&
+            !ControllerWire.acceptsTarget(env)
         ) {
             return BridgeResponse.fail(env.requestId, ErrorCategory.NOT_FOUND, "unknown targetNodeRef")
         }

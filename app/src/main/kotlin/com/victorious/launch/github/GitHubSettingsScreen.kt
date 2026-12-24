@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -57,6 +56,7 @@ import com.victorious.launch.ui.PillTone
 import com.victorious.launch.ui.ScreenHeader
 import com.victorious.launch.ui.SettingRow
 import com.victorious.launch.ui.StatusPill
+import com.victorious.launch.ui.pageInsets
 import com.victorious.launch.widgets.GitHubWidgets
 import com.victorious.launch.widgets.WidgetRequests
 import kotlinx.coroutines.Job
@@ -164,7 +164,7 @@ fun GitHubSettingsScreen(activity: Activity, onClose: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .pageInsets()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .verticalScroll(rememberScrollState()),
     ) {

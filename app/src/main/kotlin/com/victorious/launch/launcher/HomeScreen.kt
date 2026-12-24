@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -52,6 +50,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.victorious.launch.ui.homeInsets
+import com.victorious.launch.ui.pageInsets
 import com.victorious.launch.ui.topScrim
 import com.victorious.launch.ui.StatusPill
 import com.victorious.launch.ui.PillTone
@@ -372,8 +372,7 @@ fun HomeScreen(
                 // While a screen is open on top, the home page stays composed but is not drawn,
                 // so its text never shows through the screen above it.
                 .graphicsLayer { alpha = if (overlay == Overlay.NONE) 1f else 0f }
-                .statusBarsPadding()
-                .navigationBarsPadding()
+                .homeInsets()
                 .padding(horizontal = 16.dp),
         ) {
             HomeHeader(
@@ -656,9 +655,9 @@ private fun OverlayScrim(content: @Composable () -> Unit) {
             .pointerInput(Unit) { detectTapGestures { } },
     ) {
         // Every screen opened over home stops above the back, home and recents buttons (or the
-        // gesture bar), and clear of side bars in landscape. Screens that already pad for these get
-        // nothing extra: the padding is consumed here.
-        Box(Modifier.fillMaxSize().navigationBarsPadding()) { content() }
+        // gesture bar), and clear of side bars, a camera cutout in landscape and the keyboard. Screens
+        // that already pad for these get nothing extra: the padding is consumed here.
+        Box(Modifier.fillMaxSize().pageInsets()) { content() }
     }
 }
 

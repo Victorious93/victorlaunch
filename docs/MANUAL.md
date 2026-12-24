@@ -1065,10 +1065,12 @@ Settings → Help (or the `?` on home) shows this manual from app assets.
 Settings → **Device widgets**, or add the **Device info**, **Root status**, or **CPU, RAM and battery** widgets to the home screen. They refresh about once a minute and when you tap Refresh.
 
 **PC keyboard & mouse widget.** Add it from the widget picker. With Victorious Keyboard installed,
-a tap opens the keyboard's **USB keyboard and mouse** screen, where the phone types and acts as a
-touchpad for a PC over a USB cable (that mode needs root; see the keyboard's own guide). Without
-the keyboard, the widget says so and a tap opens fleet Install / Update. VictorLaunch does no input
-work itself and needs no new permission for this. A Bluetooth mode that needs no root or cable is planned in Victorious Keyboard, and the same widget will open it. The widget refreshes whenever home comes back.
+a tap opens the keyboard's **Bluetooth keyboard and mouse** screen, where the phone types and acts
+as a touchpad for a PC or another phone over Bluetooth, with no root and no cable. A keyboard
+version without that screen opens its **USB keyboard and mouse** screen instead (that mode needs
+root and a USB cable; see the keyboard's own guide). Without the keyboard, the widget says so and a
+tap opens fleet Install / Update. VictorLaunch does no input work itself and needs no new permission
+for this. The widget refreshes whenever home comes back.
 
 **Network Monitor tile.** Edit your Quick Settings and add **Network Monitor**. A tap turns the
 monitor off, or on if you have already allowed phone and location access; otherwise it opens

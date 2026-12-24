@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.OpenInFull
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,6 +54,7 @@ import com.victorious.launch.core.launcher.WidgetStacks
 import com.victorious.launch.core.launcher.WidgetStyles
 import com.victorious.launch.theme.LocalFleetColors
 import com.victorious.launch.widgets.WidgetStyler
+import com.victorious.launch.ui.FitDropdownMenu
 
 /** Space between home cells, the same as the workspace grid's spacing. */
 internal val HOME_CELL_GAP = 12.dp
@@ -253,7 +253,7 @@ fun WidgetSlot(
                 IconButton(onClick = { menu = true }, modifier = Modifier.size(28.dp)) {
                     Icon(Icons.Outlined.MoreVert, contentDescription = "Widget options", tint = colors.muted)
                 }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                FitDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
                         text = { Text("Move or resize") },
                         onClick = {

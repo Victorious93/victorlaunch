@@ -294,6 +294,19 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
    **Pass:** the alert still shows within about 15 minutes. [Guessing] Doze can
    push this later while the screen is off.
 
+## 15. Fleet updates keep going in the background
+
+1. Open Install / Update and tap **Update** on a fleet app (allow notifications if asked). Press
+   Home right away. **Pass:** a "Updating …" notification shows the download and ends with
+   "… is up to date", with no prompt when Shizuku or root is on.
+2. Turn Shizuku and root off, then update an app VictorLaunch installed before (Android 12+).
+   **Pass:** it installs with no prompt, or a **Tap to finish installing** notification opens
+   Android's sheet. On the home screen the sheet may open by itself.
+3. Turn off Wi-Fi and data mid-download. **Pass:** the job waits and resumes when you're back
+   online, or after 3 tries the notification says why it stopped.
+4. **Cancel** in the notification. **Pass:** the download stops and the row shows **Update** again.
+   Note the Android version and which route the notification named.
+
 ## Also new since Dec 22 (no separate check needed)
 
 PRs #74 to #116 add folder and dock editing, Undo after removing items, a
@@ -313,7 +326,17 @@ Needs the pinned DroidCommand AI from section 4, with a model set up.
 3. Type "notes" in drawer search. **Pass:** **Open DroidCommand Notes** opens DroidCommand's Notes.
 4. On a phone without DroidCommand. **Pass:** the long-press item doesn't show.
 
-## 16. Overnight safety: phone left on home with the screen off
+## 16. Long-press menu and DroidCommand pairing (PR #204)
+
+1. **Long-press menu fits the screen.** Long-press an app in the dock and one high on home.
+    **Pass:** the whole menu sits between the status bar and the navigation buttons, and if it is
+    long it scrolls so **Remove from here** and **Uninstall** can be reached.
+2. **Pair DroidCommand AI.** Settings → **Fleet** → **Pair DroidCommand AI**. **Pass:** the card says
+    in one line whether DroidCommand AI is trusted and shows its key next to the pinned key. Tap
+    **Check connection**. **Pass:** it says *Connected* with a DroidCommand AI build that has the status
+    bridge (droidcommand-AI PR #555), or says that the build doesn't answer status requests with an
+    older one. With a build signed by another key, **Pair DroidCommand AI** asks before trusting it.
+## 17. Overnight safety: phone left on home with the screen off
 
 The Dec 24 report: after a night on home the phone was black, the lock screen's PIN pad didn't draw and the screen kept going off; only safe mode got the app off. [Likely] cause, from the code: every fleet status pull bound DroidCommand AI's bridge and only unbound when cancelled, so each answered pull (every 15 seconds from home, and every 15 seconds from the widget alarm, screen off too) left a binding open. Not proven on a phone.
 
@@ -343,7 +366,7 @@ If the phone glitches again, before safe mode: `adb shell dumpsys meminfo`, `adb
 | 12 | Dec 24 feedback fixes | | | not run | |
 | 13 | Low battery alert | | | not run | |
 | 14 | Ask DroidCommand about an app, DroidCommand Notes | | | not run | |
-| 16 | Overnight safety, someone else's Island left alone | | | not run | |
+| 17 | Overnight safety, someone else's Island left alone | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

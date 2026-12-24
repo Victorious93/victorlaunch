@@ -21,7 +21,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -84,6 +83,7 @@ import com.victorious.launch.prefs.AppSettings
 import com.victorious.launch.theme.LocalFleetColors
 import java.util.UUID
 import kotlinx.coroutines.launch
+import com.victorious.launch.ui.FitDropdownMenu
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -1061,7 +1061,7 @@ private fun FolderCell(
         }
         // Remove lives in the long-press menu like it does for app icons. As a button on the
         // folder itself, a slightly low tap removed the whole folder at once.
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        FitDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
                 text = { Text(if (swipeMode) "Tap opens the folder" else "Tap opens first app, swipe up opens folder") },
                 onClick = {
@@ -1176,7 +1176,7 @@ private fun DockRow(
                         .combinedClickable(onClick = {}, onLongClick = { dockMenu = true })
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 ) {
-                    DropdownMenu(expanded = dockMenu, onDismissRequest = { dockMenu = false }) {
+                    FitDropdownMenu(expanded = dockMenu, onDismissRequest = { dockMenu = false }) {
                         DropdownMenuItem(
                             text = { Text(if (dockWidgetId == null) "Add a widget to the dock" else "Replace the dock widget") },
                             onClick = {

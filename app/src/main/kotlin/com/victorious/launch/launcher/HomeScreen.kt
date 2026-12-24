@@ -153,7 +153,7 @@ fun HomeScreen(
     var drawerVoice by remember { mutableStateOf(false) }
     var layoutRev by remember { mutableStateOf(0) }
     var apps by remember { mutableStateOf(catalog.personal()) }
-    var islandApps by remember { mutableStateOf(catalog.island()) }
+    var islandApps by remember { mutableStateOf(if (settings.isIslandHidden()) emptyList() else catalog.island()) }
     var tray by remember { mutableStateOf<PublishedTray?>(null) }
     var trayNote by remember { mutableStateOf("Waiting for the controller") }
     // A short, friendly controller state for the home header; null shows nothing.
@@ -254,7 +254,7 @@ fun HomeScreen(
                 null -> return@LaunchedEffect
                 "home" -> Overlay.NONE
                 "drawer" -> Overlay.DRAWER
-                "island" -> Overlay.ISLAND
+                "island" -> if (settings.isIslandHidden()) Overlay.NONE else Overlay.ISLAND
                 "settings" -> Overlay.SETTINGS
                 "help" -> Overlay.HELP
                 "mods" -> Overlay.MODS
@@ -273,6 +273,7 @@ fun HomeScreen(
                 LauncherIntents.GITHUB -> Overlay.GITHUB
                 LauncherIntents.DEVICE -> Overlay.DEVICE
                 LauncherIntents.NETWORK -> Overlay.NETWORK
+                LauncherIntents.FLEET -> Overlay.FLEET
                 else -> null
             }
         if (target != null) overlay = target
@@ -290,7 +291,7 @@ fun HomeScreen(
         while (true) {
             apps = catalog.personal()
             if (autoPlaceNewApps(settings, apps)) layoutRev++
-            islandApps = catalog.island()
+            islandApps = if (settings.isIslandHidden()) emptyList() else catalog.island()
             radio = localRadioTile(settings)
             when (val pull = controller.pullSnapshots()) {
                 is PullResult.Ok -> {
@@ -361,7 +362,7 @@ fun HomeScreen(
                 tray = tray,
                 radio = radio,
                 controller = controllerPill,
-                onIsland = { overlay = Overlay.ISLAND },
+                onIsland = if (settings.isIslandHidden()) null else ({ overlay = Overlay.ISLAND }),
                 onDev = { overlay = Overlay.DEV },
                 onNetwork = { overlay = Overlay.NETWORK },
                 onMods = { overlay = Overlay.MODS },
@@ -408,7 +409,8 @@ fun HomeScreen(
                     AllAppsDrawer(
                         apps = apps,
                         islandApps = islandApps,
-                        tab = drawerTab,
+                        islandHidden = settings.isIslandHidden(),
+                        tab = if (settings.isIslandHidden()) 0 else drawerTab,
                         islandLocked = settings.launcherPreferences().islandTabLocked,
                         searchFocused = searchFocused,
                         startWithVoice = drawerVoice,
@@ -654,7 +656,8 @@ private fun HomeHeader(
     tray: PublishedTray?,
     radio: TrayTile?,
     controller: Pair<String, PillTone>?,
-    onIsland: () -> Unit,
+    /** Null while Island is hidden: no Island button. */
+    onIsland: (() -> Unit)?,
     onDev: () -> Unit,
     onNetwork: () -> Unit,
     onMods: () -> Unit,
@@ -687,7 +690,7 @@ private fun HomeHeader(
                 border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.16f)),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ToolbarButton(Icons.Outlined.WorkOutline, "Island", onIsland)
+                    onIsland?.let { ToolbarButton(Icons.Outlined.WorkOutline, "Island", it) }
                     ToolbarButton(Icons.Outlined.DeveloperMode, "Developer panel", onDev)
                     ToolbarButton(Icons.Outlined.CellTower, "Network Monitor", onNetwork)
                     ToolbarButton(Icons.Outlined.Extension, "Mods", onMods)

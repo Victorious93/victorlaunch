@@ -9,6 +9,8 @@ class WidgetHostHolder(context: Context) {
     val host: AppWidgetHost = AppWidgetHost(context.applicationContext, HOST_ID)
     val manager: AppWidgetManager = AppWidgetManager.getInstance(context)
     val packageManager = context.packageManager
+    /** The look chosen for each widget; an id's entry goes when the id is freed. */
+    val styles = com.victorious.launch.prefs.WidgetStyleStore(context)
 
     fun start() {
         host.startListening()
@@ -28,6 +30,7 @@ class WidgetHostHolder(context: Context) {
             host.deleteAppWidgetId(id)
         } catch (_: Exception) {
         }
+        styles.clear(id)
     }
 
     fun providers(): List<AppWidgetProviderInfo> = manager.installedProviders
@@ -46,6 +49,7 @@ class WidgetHostHolder(context: Context) {
                     settings.dockWidgetId(),
                 )
             orphans.forEach { deleteId(it) }
+            styles.keepOnly(host.appWidgetIds.toList())
         } catch (_: Exception) {
         }
     }

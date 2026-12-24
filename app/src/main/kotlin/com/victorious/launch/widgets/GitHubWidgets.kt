@@ -86,6 +86,7 @@ object GitHubWidgets {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         views.setOnClickPendingIntent(R.id.widget_refresh, refresh)
+        WidgetStyler.apply(context, views, widgetId, copy.title, copy.line1, copy.line2, FleetThemePalettes.parseArgb(palette.tile), hasRefresh = true)
         return views
     }
 

@@ -5,7 +5,7 @@ import com.victorious.launch.core.backup.WorkspaceItem
 /**
  * Rearranging home from an icon's menu. Home pages lay items out in list order, so moving left
  * or right swaps an item with its neighbour on the same page in the list; moving to another page
- * gives it a free cell there and puts it last on that page. Apps and folders move; widgets don't.
+ * gives it a free cell there and puts it last on that page. Apps, folders and widgets all move.
  */
 object HomeMoves {
     enum class Move { LEFT, RIGHT, PREV_PAGE, NEXT_PAGE }
@@ -23,7 +23,6 @@ object HomeMoves {
         val index = items.indexOfFirst { it.itemId() == itemId }
         if (index < 0) return items
         val item = items[index]
-        if (item.kind == WorkspaceItem.KIND_WIDGET) return items
         return when (move) {
             Move.LEFT, Move.RIGHT -> swapOnPage(items, index, if (move == Move.LEFT) -1 else 1)
             Move.PREV_PAGE -> toPage(items, index, item.page - 1, columns, rows)

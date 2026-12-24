@@ -97,6 +97,18 @@ To pause or resume the profile: **Pause Island** / **Resume Island** (Quiet mode
 
 **Wipe** deletes the Island user and every cloned app. VictorLaunch in the personal profile stays. Confirm is required. There is no silent `wipeData`.
 
+**Inactivity wipe** (off by default; not tried on a phone yet): if the phone isn't unlocked for a set time (72 hours unless you choose 2 to 720), VictorLaunch erases Island. You turn it on, off or change the time from DroidCommand AI, and every change asks **Allow** on this phone first. It needs a screen lock. Warnings show on the lock screen 24 hours and 1 hour before. The time is counted even while the phone is off: if the deadline passed while it was off, Island is erased after the next unlock, because a late unlock doesn't count. Only Island is erased; your personal apps and VictorLaunch stay. While Island is paused it can't be erased, so the erase happens when Island is resumed. Details: `docs/INACTIVITY_WIPE.md`.
+
+**Island's own lock** (off by default; not tried on a phone yet): on the Island screen, **Set Island's lock** opens Android's own screen for a work-profile lock, separate from your phone's lock, so opening Island apps asks for it. **Erase Island after wrong tries** (off, 5, 10, 15 or 20) asks you to confirm, then Android erases Island after that many wrong tries in a row at Island's lock; your personal apps and VictorLaunch stay. If Island shares the phone's lock, wrong tries at the phone's lock count instead. Island's copy of VictorLaunch shows a short message saying whether the limit was set, because it can't answer the personal side. [Guessing] An Island created before this version may refuse the limit until it is removed and created again, because Android may keep the older list of admin powers.
+
+**Hide Island** (Settings → Island, off by default; not tried on a phone yet): pauses Island and hides its tab in the drawer, the Island button on the home screen, **Clone to Island**, and Island apps on the home screen, dock and search. Your pins are kept and come back when you show Island again. Showing it again asks for your fingerprint or face (or the screen lock). Settings → Island and the Island screen still show it, and so do Android's own Settings and its work-apps switch, which VictorLaunch can't hide. Safe-mode hiding isn't possible: in safe mode Android doesn't run VictorLaunch. If the dock is full while Island is hidden, pinning another app to the dock may push out a hidden Island pin.
+
+**Island vault** (optional; not tried on a phone yet): on the Island screen, **Open Island vault** opens it inside Island. Choose a folder, for example on the SD card, then **Add a file**, or share a file from an Island app to **Save to Island vault** (it asks before saving). Each file is encrypted (AES-256-GCM, in 1 MB parts) with a key kept in Island's Android Keystore; its name is encrypted too. When Island is erased, the key goes with it, so the vault files stay on the SD card but nobody can open them. Limits: apps can't be made to save into the vault by themselves, so you add or share each file, and the original stays where the app saved it until you delete it. **Open** decrypts one file into VictorLaunch's cache in Island and hands it read-only to an Island app; the copy is removed when you open another or close the vault. [Guessing] Some phones don't offer the SD card to work-profile apps; then choose a folder in Island's own storage, which Island's erase removes too.
+
+**Island app control from DroidCommand AI** (not tried on a phone yet): DroidCommand can list Island's apps, freeze, unfreeze, hide or unhide one, and grant, deny or reset one of its runtime permissions. Only apps inside Island; your personal apps can't be reached this way. Every change asks **Allow** on this phone first.
+
+**Remote wipe** (off by default; not tried on a phone yet): lets you erase Island from your VictorLinux coordinator if you lose the phone. You turn it on or off from DroidCommand AI, and the change asks **Allow** on this phone. Once it is on, a wipe that DroidCommand AI has checked erases Island without asking, because a lost phone can't answer. Only Island is erased. After Island is gone, the remote wipe and the inactivity wipe both turn off. The VictorLinux coordinator sends the wipe, and DroidCommand AI checks the coordinator's signature before passing it on.
+
 ![Island provisioning](screenshots/03-island-provision.png)
 *Placeholder: Android managed-profile provision flow.*
 
@@ -105,6 +117,17 @@ Island apps too. Their icons keep the work badge, they open in the work profile,
 Island tab is locked they ask for the same unlock. A pin remembers which profile it came from, so
 the same app in both profiles can be pinned twice. If the work profile is removed, its pins stop
 showing; your personal pins are not affected.
+
+**Opening Island apps.** A tap on an Island app always ends in the app or a message:
+
+- Work apps paused: a **Work apps are paused** prompt with **Turn on**. VictorLaunch asks Android
+  to turn them on (Android may ask for the work PIN), then opens the app.
+- Android refused the launch: a short message says why.
+- Android dropped the launch without an error: VictorLaunch tries once more without the open
+  animation, then shows **didn't open** with **App info** and, when Shizuku is on, **Open with
+  Shizuku** (runs `am start --user` for that app, only when you tap it).
+- Every outcome is logged under `VictorLaunch/Launch`; Dev panel → Export logcat shows it.
+  [Guessing] Not yet tested on a phone.
 
 ### 4. Pair to the controller
 
@@ -319,7 +342,7 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   home (locked folders aren't listed; unlock one first). A home icon's menu has **Move to** *folder
   name*, which moves that icon into the folder. Home icons and folders also have **Move left**,
   **Move right**, **Move to previous page** and **Move to next page** (shown only when the move is
-  possible; a full page or the last lone icon doesn't move). Widgets stay where they are. A folder shows small icons of its first four apps
+  possible; a full page or the last lone icon doesn't move). Widgets have the same moves in their **⋮** menu. A folder shows small icons of its first four apps
   (a locked folder shows none). Inside an open folder, long-press an app for **Move left** and
   **Move right** (the first four make the folder's preview) or **Remove from here** to take it out; a folder left with one app turns back into that app's icon. Hidden apps
   don't show in folders. Long-press a folder and pick **Rename folder** to
@@ -361,6 +384,26 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   as one widget slot, so backups and older builds still read it. [Certain] stack add, remove and
   order are unit-tested. [Guessing] Swiping inside a widget that scrolls itself (a long list widget)
   may fight with the stack swipe; not tested on a phone yet.
+- **Move or resize a widget.** **⋮** → **Move or resize** puts the widget in edit mode: drag it onto
+  another item on the page and it takes that item's place (dropped past the last item, it goes last);
+  drag the round handle in its bottom-right corner to change its size in cells (an outline and a
+  *width × height* label show the new size while you drag), then tap the check mark. Widths go up to
+  the page's columns and heights up to its rows (6 at most). The **⋮** menu's **Move left**, **Move
+  right** and **Move to previous / next page** work for widgets too. Widget heights now follow the
+  page's row height, so a widget 2 rows tall lines up with two rows of icons. After a resize
+  VictorLaunch tells the widget's app its new size, so most widgets redraw to fit. [Certain] the
+  resize limits and the drop rule are unit-tested. [Guessing] Not tested on a phone yet.
+- **Customize a widget's look.** **⋮** → **Customize look…** has **Size** (width and height steps),
+  **Card behind the widget** (a colour from the swatches or a hex code, and an opacity slider) and,
+  for VictorLaunch's own widgets (fleet status, device, Network Monitor and GitHub), **Text**: font
+  (Default, Sans, Condensed, Medium, Serif, Mono, Casual), Bold, text size (70% to 160%), title colour,
+  text colour, and whether the main line keeps its green / amber / red status colour. Each change saves
+  at once; **Reset look** goes back to the theme. Another app's widget draws its own text, so a
+  launcher can't change its font or text colours: for those you get size and the card only. A
+  widget you never customized keeps following the fleet theme. Looks are saved per widget, in their
+  own preferences file, and are not in launcher backups (a restored widget gets a new id anyway).
+  [Certain] the look's saving and colour rules are unit-tested. [Likely] fonts reach the widget
+  as text spans, which Android passes to the home screen. [Guessing] Not tested on a phone yet.
 - Settings → **Fleet theme** is the source of truth for light / dark /
   neon fleet / Material You. VictorLaunch publishes it to other fleet
   apps (read-only ContentProvider + change broadcast, package+cert
@@ -821,7 +864,7 @@ For each known fleet app it shows:
 - **Running** only if you have granted usage access (Settings → Grant usage access). Otherwise it says usage access is needed and does not invent a running state
 - Mesh / VPN / Browser / Messaging tiles from the same `node.status.get` tray as the status strip (fresh under 30s, stale under 5 minutes, dropped after that; pulled every 15s)
 
-Tap an installed app to launch it. **Install…** / **Update…** opens the fleet install screen. The last feed or manifest is remembered so the dashboard can compare versions; the feed is read only when you open Install / Update.
+Tap an installed app to launch it. **Install…** / **Update…** opens the fleet install screen. Each fleet app row, on the Fleet page and on Install / Update, has a **⋮** menu with **Open on GitHub**, which opens that app's repo page in your browser (a private repo's page opens only while you're signed in to GitHub). Fleet apps that the feed has no download for yet are listed under **Coming soon**, with the same menu. The last feed or manifest is remembered so the dashboard can compare versions; the feed is read only when you open Install / Update.
 
 The **Mesh** and **VPN** tiles are tappable when the matching on/off (or toggle) contract resolves. Mesh tile actions go to Victorious Mesh (**Mesh VPN on/off**). VPN tile actions go to VictorMango (**Router VPN on/off**), not Mesh — Mango is the router VPN. A tap opens a short menu of the actions that resolved (it does not silently flip anything). If Mesh or Mango is missing or has not published the shortcuts/intents yet, the tile stays status-only and is not clickable.
 
@@ -1055,6 +1098,18 @@ Settings → Help (or the `?` on home) shows this manual from app assets.
 
 Settings → **Device widgets**, or add the **Device info**, **Root status**, or **CPU, RAM and battery** widgets to the home screen. They refresh about once a minute and when you tap Refresh.
 
+**PC keyboard & mouse widget.** Add it from the widget picker. With Victorious Keyboard installed,
+a tap opens the keyboard's **Bluetooth keyboard and mouse** screen, where the phone types and acts
+as a touchpad for a PC or another phone over Bluetooth, with no root and no cable. A keyboard
+version without that screen opens its **USB keyboard and mouse** screen instead (that mode needs
+root and a USB cable; see the keyboard's own guide). Without the keyboard, the widget says so and a
+tap opens fleet Install / Update. VictorLaunch does no input work itself and needs no new permission
+for this. The widget refreshes whenever home comes back.
+
+**Network Monitor tile.** Edit your Quick Settings and add **Network Monitor**. A tap turns the
+monitor off, or on if you have already allowed phone and location access; otherwise it opens
+Network Monitor so Android can ask. The tile's subtitle shows Off, Waiting or the network type.
+
 **Network Monitor widget.** Shows the network type (for example **4G LTE**), the signal in dBm
 with a rough word (strong, good, weak, very weak), and the latest alert from the last 30 minutes
 or the cell ID. Red means no service or an unexpected 2G alert; amber means another recent alert
@@ -1092,7 +1147,7 @@ and a user-supplied URL only when you tap Expand). There is no telemetry.
 | `READ_PHONE_STATE` | Network Monitor RAT / data state. Runtime-granted. Off until you enable the monitor. |
 | `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Serving-cell ID and some signal fields. Runtime-granted. Cell info is blocked by the OS without this. |
 | `INTERNET` | Fleet Install / Update (feed, release APKs, and icons of apps you haven't installed from `raw.githubusercontent.com/Victorious93/…`), GitHub widgets (`https://api.github.com`) and URL Tools (`https://www.virustotal.com` / `https://is.gd` on an explicit tap; unshorten follows the user-supplied URL's hosts only when you tap Expand). Tokens and API keys are in EncryptedSharedPreferences and are not exported. |
-| `POST_NOTIFICATIONS` | Low battery alert on Android 13+. Asked only after you turn the alert on. VictorLaunch posts no other notifications. |
+| `POST_NOTIFICATIONS` | Android 13+: the low battery alert and the Island inactivity wipe warnings. Asked only after you turn one of them on. |
 | `BIND_NOTIFICATION_LISTENER_SERVICE` (on the listener service) | Opt-in notification badges and long-press previews. The OS only binds this after you grant Notification access. Content is not logged or exported. |
 
 Wallpaper is shown with `windowShowWallpaper`. VictorLaunch does not need `SET_WALLPAPER` to display the current wallpaper.
@@ -1113,6 +1168,17 @@ Wallpaper is shown with `windowShowWallpaper`. VictorLaunch does not need `SET_W
 
 Generic `remote.command` / other-peer external control is never auto-enabled, including after backup import. The controller kill switch is also not set by backup.
 
+### Fleet apps working together
+
+When a fleet app does a job VictorLaunch also does, the fleet app takes it over. The Fleet page's **Working together** card shows who handles each one right now.
+
+- **Ask DroidCommand:** with a DroidCommand whose signature matches the pin installed, the assistant button on the home search bar and in the drawer opens **Ask DroidCommand**. In the drawer, it starts with what you typed. Tap **Ask**: DroidCommand shows its own Allow or Deny screen, answers with the model you set up there, and the answer comes back to VictorLaunch with **Copy**. Nothing is sent before you tap Ask and then Allow. VictorLaunch has no AI code, key or network access for this, and this path never runs tools or commands. Without a pinned DroidCommand, the button opens the phone's own assistant as before.
+- **Web search:** a pinned Victorious Browser takes "Search the web". It has no release pin yet, so until you pin its signature it stays on your default browser.
+- **Root modules:** with victorRoot installed, My modules shows **Manage in victorRoot**.
+- **PC keyboard & mouse, Mesh VPN, Router VPN:** already handed to Victorious Keyboard, Victorious Mesh and VictorMango.
+
+[Certain] Unit tests cover the owner table and DroidCommand's request and answer format. [Guessing] Not tried on a phone with DroidCommand yet.
+
 ---
 
 ## Troubleshooting and FAQ
@@ -1128,6 +1194,10 @@ They may be hidden in Lockdown, or `QUERY_ALL_PACKAGES` was stripped by the OS. 
 
 **Island tab is empty.**  
 Create the work profile, or Resume if it is paused (Quiet mode). Unlock the tab if it is locked.
+
+**Tapping an Island app does nothing.**  
+Fixed on 2026-12-24: the tap now shows a prompt or a message (see "Opening Island apps"). If you
+see **didn't open**, export the logcat from the Dev panel and look for `VictorLaunch/Launch`.
 
 **Clone / freeze did nothing.**  
 Those DevicePolicyManager calls run as **profile owner** in the work profile. Until provisioning finishes, the buttons only send a request.

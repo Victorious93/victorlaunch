@@ -77,6 +77,7 @@ object NetworkWidgets {
             )
         views.setOnClickPendingIntent(R.id.widget_root, open)
         views.setOnClickPendingIntent(R.id.widget_refresh, open)
+        WidgetStyler.apply(context, views, widgetId, text.title, text.line1, text.line2, FleetThemePalettes.parseArgb(palette.tile), hasRefresh = true)
         return views
     }
 }

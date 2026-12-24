@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the one decrypted file the Island vault is showing (IslandVault.OPEN_DIR), cleared each time. -->
+<paths>
+    <cache-path name="vault" path="vault-open/" />
+</paths>

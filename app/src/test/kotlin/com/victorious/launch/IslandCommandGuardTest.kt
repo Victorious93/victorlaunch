@@ -36,4 +36,20 @@ class IslandCommandGuardTest {
         val info = pm.getReceiverInfo(ComponentName(pkg, "$pkg.island.IslandCommandReceiver"), PackageManager.GET_META_DATA)
         assertFalse(info.exported)
     }
+
+    @Test
+    fun vaultScreenIsPrivateAndItsShareTargetStartsOff() {
+        val screen = pm.getActivityInfo(ComponentName(pkg, "$pkg.island.vault.IslandVaultActivity"), 0)
+        assertFalse(screen.exported)
+        val share = ComponentName(pkg, "$pkg.island.vault.SaveToIslandVault")
+        // Only Island's copy turns it on; the personal profile never offers it.
+        assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, pm.getComponentEnabledSetting(share))
+        assertFalse(pm.getActivityInfo(share, PackageManager.MATCH_DISABLED_COMPONENTS).enabled)
+    }
+
+    @Test
+    fun vaultFilesProviderIsNotExported() {
+        val info = pm.getProviderInfo(ComponentName(pkg, "androidx.core.content.FileProvider"), 0)
+        assertFalse(info.exported)
+    }
 }

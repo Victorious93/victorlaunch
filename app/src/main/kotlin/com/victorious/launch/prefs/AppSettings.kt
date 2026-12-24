@@ -291,6 +291,16 @@ class AppSettings(context: Context) {
         prefs.edit().putString(KEY_LOCKED, JSONArray(packages.toList()).toString()).apply()
     }
 
+    /**
+     * Hide Island (Victorious, 24 Dec 2026): no Island tab, Island button or Island apps on the home screen, dock, drawer
+     * or search. Settings still shows Island. Off by default; kept out of backups because it describes this phone's state.
+     */
+    fun isIslandHidden(): Boolean = prefs.getBoolean(KEY_ISLAND_HIDDEN, false)
+
+    fun setIslandHidden(hidden: Boolean) {
+        prefs.edit().putBoolean(KEY_ISLAND_HIDDEN, hidden).apply()
+    }
+
     fun setIslandTabLocked(locked: Boolean) {
         prefs.edit().putBoolean(KEY_ISLAND_LOCKED, locked).apply()
     }
@@ -678,6 +688,7 @@ class AppSettings(context: Context) {
         private const val KEY_LOCKED = "locked"
         private const val KEY_LOCKED_FOLDERS = "locked_folders"
         private const val KEY_ISLAND_LOCKED = "island_tab_locked"
+        private const val KEY_ISLAND_HIDDEN = "island_hidden"
         private const val KEY_GRID = "grid"
         private const val KEY_HOME_LAYOUT = "home_layout"
         private const val KEY_PAIRED_PKG = "controller_package"

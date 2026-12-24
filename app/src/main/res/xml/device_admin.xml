@@ -3,5 +3,8 @@
     <uses-policies>
         <limit-password />
         <encrypted-storage />
+        <!-- Island's own lock: erase Island after too many wrong tries (setMaximumFailedPasswordsForWipe). -->
+        <watch-login />
+        <wipe-data />
     </uses-policies>
 </device-admin>

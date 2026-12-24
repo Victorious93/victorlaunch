@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -123,11 +124,15 @@ fun GlanceStrip(settings: AppSettings, layoutRev: Int) {
     val colors = LocalFleetColors.current
     val withCalendar = settings.isGlanceCalendarEnabled()
     var lines by remember { mutableStateOf<List<GlanceLine>>(emptyList()) }
-    LaunchedEffect(withCalendar, layoutRev) {
-        while (true) {
-            val input = withContext(Dispatchers.IO) { GlanceSource.read(context, withCalendar) }
-            lines = Glance.lines(input)
-            delay(60_000)
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(withCalendar, layoutRev, owner) {
+        // Only while home is on screen: nothing reads the strip with the screen off.
+        owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                val input = withContext(Dispatchers.IO) { GlanceSource.read(context, withCalendar) }
+                lines = Glance.lines(input)
+                delay(60_000)
+            }
         }
     }
     if (lines.isEmpty()) return

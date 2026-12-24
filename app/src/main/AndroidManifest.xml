@@ -45,6 +45,13 @@
     <uses-permission android:name="com.victorious.launch.permission.READ_FLEET_THEME" />
 
     <!--
+      Island inactivity wipe (docs/INACTIVITY_WIPE.md), off by default: BOOT_COMPLETED re-checks the deadline after a
+      reboot, and POST_NOTIFICATIONS shows the 24 h and 1 h warnings.
+    -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!--
       Island commands (clone, freeze, hide, offline, wipe) cross from the personal
       profile to VictorLaunch's own copy in the work profile. Only an app signed with
       the VictorLaunch key may start them; without this any app could freeze, hide or
@@ -209,6 +216,19 @@
             <intent-filter>
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
                 <action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".island.wipe.InactivityWipeAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Exported only because BOOT_COMPLETED is a protected broadcast that only the system can send. -->
+        <receiver
+            android:name=".island.wipe.InactivityWipeBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 

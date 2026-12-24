@@ -175,9 +175,18 @@ fun HomeSearchBar(
                 Text("Search", color = colors.muted, fontSize = 15.sp)
             }
             IconButton(onClick = onVoice) { Icon(Icons.Outlined.Mic, contentDescription = "Voice search", tint = colors.onBackground) }
-            IconButton(onClick = { if (!openAssistant(activity)) onNote("No assistant is set up on this phone") }) {
+            // DroidCommand owns the assistant when a pinned build is installed; otherwise the phone's own.
+            var asking by remember { mutableStateOf(false) }
+            IconButton(onClick = {
+                if (droidCommandReady(activity)) {
+                    asking = true
+                } else if (!openAssistant(activity)) {
+                    onNote("No assistant is set up on this phone")
+                }
+            }) {
                 Icon(Icons.Outlined.Assistant, contentDescription = "Assistant", tint = colors.onBackground)
             }
+            if (asking) AskDroidCommandDialog(activity, initial = "", onDismiss = { asking = false })
             StoreIconButton(onTap = storeTap, onLongPress = {
                 settings.setDefaultAppStore(null)
                 storeTap()

@@ -29,6 +29,8 @@ class FleetListContentsTest {
     @Test
     fun victorBotsAndTheBrowserAreKnownFleetApps() {
         assertTrue(KnownFleetApps.ALL.any { "com.victorious.bots" in it.packages })
+        // ShizukuV (Victorious93/ShizukuV, applicationId com.victorious.shizukuv) has no feed release yet.
+        assertTrue(KnownFleetApps.ALL.any { "com.victorious.shizukuv" in it.packages })
         val dash = FleetDashboardFactory.build(null, mapOf("com.victorious.bots" to (2 to "0.2.0")), null, null, nowMs = 0L)
         val bots = dash.rows.first { "com.victorious.bots" in it.packages }
         assertEquals("VictorBots", bots.name)

@@ -169,15 +169,23 @@ Mods is a **gated** screen for four GPLv3 tools. VictorLaunch does **not** vendo
 3. Enable the tool you want, confirm its risks.
 4. Install the stock app if it is missing (**Download**, below), then use **Open**.
 
-Each tool is one card: its switch, an **Installed** pill, **Download**, **Open**, and three folding
+Each tool is one card: its switch, an **Installed** pill, and either **Download** (not installed)
+or **Open** plus **Get latest** (installed), then three folding
 parts: **Compatibility** (LSPosed and LSPatch), **More actions** (the tool's own steps) and **How
 it works and risks**.
 
 **Download.** Reads the latest GitHub release of the source shown under the button and fetches
 it only when you tap. Tap **From: … · tap to switch** to change source. LSPosed and LSPatch offer
 JingMatrix's maintained builds (Vector for LSPosed, and LSPatch) and the original repos, which are
-archived. The LSPosed card is labelled **Vector-V (LSPosed)**, after your fork; downloads switch to
-Vector-V and LSPatch-V once those publish releases. The file must come
+archived. The cards are labelled **Vector-V (LSPosed)** and **LSPatch-V**, after your forks
+(Victorious93/Vector-V and Victorious93/LSPatch-V). Neither fork had published a release on
+2026-12-24, so downloads still come from JingMatrix's builds and the source line says so; they switch
+to the forks once those publish releases. Vector's manager (`org.matrix.vector.manager`) counts as
+installed for the Vector-V card.
+
+The module pill reads **Checking modules** while VictorLaunch reads your installed apps. If that
+read fails it reads **Module check failed** with a **Check modules again** button, instead of
+staying on "Checking" forever. The file must come
 from that repo's own release, and when GitHub publishes a SHA-256 digest the file must match it
 or it is deleted.
 - LSPatch, Geto and MMRL are apps: Android's installer asks you to confirm.

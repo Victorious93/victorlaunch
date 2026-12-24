@@ -50,7 +50,7 @@ enum class ModsTool {
     val stockPackages: List<String>
         get() =
             when (this) {
-                LSPOSED -> listOf("org.lsposed.manager", "org.lsposed.lspd")
+                LSPOSED -> listOf("org.matrix.vector.manager", "org.lsposed.manager", "org.lsposed.lspd")
                 LSPATCH -> listOf("org.lsposed.lspatch")
                 GETO -> listOf("com.android.geto")
                 MMRL -> listOf("com.dergoogler.mmrl")
@@ -225,4 +225,15 @@ data class RootModuleInstallRequest(
     companion object {
         val SAFE_ZIP = Regex("^[/A-Za-z0-9._-]+\\.zip$")
     }
+}
+
+/** The module-count pill on the Vector-V and LSPatch-V cards. */
+object ModsScanLabel {
+    fun pill(moduleCount: Int?, failed: Boolean): String =
+        when {
+            failed -> "Module check failed"
+            moduleCount == null -> "Checking modules"
+            moduleCount == 1 -> "1 module"
+            else -> "$moduleCount modules"
+        }
 }

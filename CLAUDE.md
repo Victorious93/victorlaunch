@@ -16,7 +16,7 @@ A Launcher3-style home-screen launcher in Kotlin and Compose (`com.victorious.la
 
 - Modules: `:app` (Android UI and services; Robolectric tests cover the exported surfaces), `:core` (pure Kotlin logic, tested), `:shizuku-embed`, `:mods-embed`.
 - CI (`.github/workflows/android.yml`) runs `:core:test` and `:app:testDebugUnitTest`, decodes the debug keystore from secrets, builds the app and the device-test APK, runs the emulator device tests (`docs/DEVICE_TESTS.md`: UI smoke tests, idle soak locked with a PIN, monkey), and republishes the `debug-latest` pre-release on every push to `main` once those pass. A merge to `main` therefore publishes an APK if the device tests pass.
-- Device tests: `app/src/androidTest` (UiAutomator, StrictMode and LeakCanary in the test process only) and `scripts/emulator/`. Add a UI test there when you add a screen.
+- Device tests: `app/src/androidTest` (UiAutomator, StrictMode in the test process only) and `scripts/emulator/`. Add a UI test there when you add a screen.
 - The debug keystore is not in the repo (`keystore/README.md`). Never commit a keystore or its passwords.
 - The `module/` and `scripts/root-module/` tree builds an optional Magisk / KernelSU / APatch module (`docs/ROOT_MODULE.md`); CI shellchecks it.
 

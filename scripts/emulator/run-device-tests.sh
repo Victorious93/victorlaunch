@@ -67,6 +67,20 @@ fi
 adb install -r -t "$APP_APK" > "$OUT/install.txt" 2>&1 || { cat "$OUT/install.txt"; echo "**Install failed.**" >> "$SUMMARY"; exit 1; }
 [ -n "$TEST_APK" ] && adb install -r -t "$TEST_APK" >> "$OUT/install.txt" 2>&1
 adb shell cmd package set-home-activity "$PKG/.launcher.HomeActivity"
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+echo "Focus with the image's own launcher still on: $(adb shell dumpsys window | tr -d '\r' | grep -m2 -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | tr '\n' ' ')" | tee -a "$OUT/device.txt"
+# The emulator image ships Pixel Launcher, which keeps a focused window behind VictorLaunch after
+# it is made Home (seen in the first runs: VictorLaunch resumed, Pixel Launcher focused). That
+# makes the focus checks meaningless, so take it out and use three-button navigation, which does
+# not need it for Recents.
+for l in com.google.android.apps.nexuslauncher com.android.launcher3; do
+  adb shell pm disable-user --user 0 "$l" >/dev/null 2>&1
+done
+adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+echo "Focus after: $(adb shell dumpsys window | tr -d '\r' | grep -m2 -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | tr '\n' ' ')" | tee -a "$OUT/device.txt"
 
 # A work profile VictorLaunch did not make, like one made by the Island app.
 if [ "${WORK_PROFILE:-1}" = "1" ]; then

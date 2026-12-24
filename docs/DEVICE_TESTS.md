@@ -10,7 +10,7 @@ with the lock screen PIN pad missing (Dec 24).
 
 | Stage | What it does | Fails when |
 |---|---|---|
-| Smoke tests (`app/src/androidTest`) | Sets VictorLaunch as Home and drives it through UiAutomator: home, Home presses, drawer, drawer search, long-press menu, every Settings hub page scrolled to the end, setup guide, Fleet page, Install / Update, widget picker (adds Device info), toolbar screens, rotation, screen off and on, and tapping an app in a work profile VictorLaunch did not make | a screen is missing or blank, VictorLaunch loses focus or restarts, the long-press menu ends under the navigation bar, a work app does not open, VictorLaunch crashes, or LeakCanary finds an Activity, View or ViewModel kept after a test |
+| Smoke tests (`app/src/androidTest`) | Sets VictorLaunch as Home and drives it through UiAutomator: home, Home presses, drawer, drawer search, long-press menu, every Settings hub page scrolled to the end, setup guide, Fleet page, Install / Update, widget picker (adds Device info), toolbar screens, rotation, screen off and on, and tapping an app in a work profile VictorLaunch did not make | a screen is missing or blank, VictorLaunch loses focus or restarts, the long-press menu ends under the navigation bar, a work app does not open, VictorLaunch crashes, or old home screens (Activities) are still alive after rotating 9 times |
 | StrictMode (inside the smoke tests) | Logs disk and network use on the main thread, and leaked receivers, service connections, closables and Activities | report only: counts go in the job summary and `smoke/strictmode.txt` |
 | Idle soak (`scripts/emulator/idle-soak.sh`) | Sets lock PIN 1234, makes VictorLaunch Home, locks the screen, unplugs the battery and keeps Doze on with a short maintenance window every few minutes, sampling VictorLaunch every minute. Then wakes, brings the PIN pad, types the PIN and checks home | the screen turns itself on, VictorLaunch crashes, hits an ANR or restarts, service connections, binder references, file handles, threads or memory keep growing, the PIN pad is missing or blank, or home does not show after unlock |
 | Monkey (`scripts/emulator/monkey.sh`) | Random taps, swipes and keys on VictorLaunch only | VictorLaunch crashes or hits an ANR, or home is missing or blank afterwards |
@@ -19,8 +19,11 @@ Lengths: pull requests soak 15 min and send 4000 monkey events; pushes to `main`
 send 8000. A manual run (Actions → Android CI → Run workflow) takes any length, 60 min by default.
 
 [Certain] The emulator is API 34 (Android 14), `google_apis`, x86_64, Pixel 6 size, with a
-managed work profile made by the test script. [Certain] StrictMode and LeakCanary are only in the
-test APK and the test process: the debug APK people install is unchanged.
+managed work profile made by the test script. The image's own Pixel Launcher is turned off and
+three-button navigation is on, because Pixel Launcher kept a focused window behind VictorLaunch.
+[Certain] StrictMode is only in the test APK and the test process: the debug APK people install is
+unchanged. LeakCanary was tried and dropped: inside VictorLaunch's process it could not find its
+own text resources and crashed.
 
 ## What the soak can and cannot see
 

@@ -133,7 +133,7 @@ fun HomeScreen(
     // Guest mode: only the allowed apps, nothing else, until you leave with fingerprint or PIN.
     val guest by GuestModeStore.state(settings).collectAsState()
     guest?.takeIf { it.enabled }?.let { g ->
-        var guestApps by remember { mutableStateOf(catalog.personal()) }
+        var guestApps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
         val guestOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
         LaunchedEffect(guestOwner) {
             // Only while guest home is on screen, and off the main thread.
@@ -158,8 +158,9 @@ fun HomeScreen(
     var searchFocused by remember { mutableStateOf(false) }
     var drawerVoice by remember { mutableStateOf(false) }
     var layoutRev by remember { mutableStateOf(0) }
-    var apps by remember { mutableStateOf(catalog.personal()) }
-    var islandApps by remember { mutableStateOf(if (settings.isIslandHidden()) emptyList() else catalog.island()) }
+    // The STARTED refresh below loads both profiles in one background scan.
+    var apps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
+    var islandApps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
     var tray by remember { mutableStateOf<PublishedTray?>(null) }
     var trayNote by remember { mutableStateOf("Waiting for the controller") }
     // A short, friendly controller state for the home header; null shows nothing.
@@ -291,7 +292,9 @@ fun HomeScreen(
 
     // A category picked in an app's menu re-sorts the drawer at once.
     LaunchedEffect(CategoryEdits.rev) {
-        if (CategoryEdits.rev > 0) apps = catalog.personal()
+        if (CategoryEdits.rev > 0) {
+            apps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { catalog.personal() }
+        }
     }
     // Refresh apps and the fleet tray only while home is on screen. Before 2026-12-24 this loop ran
     // every 15 seconds for as long as the launcher lived, screen off included, read every app's

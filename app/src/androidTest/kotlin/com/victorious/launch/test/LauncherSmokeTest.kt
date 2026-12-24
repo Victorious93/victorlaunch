@@ -83,10 +83,11 @@ class LauncherSmokeTest {
                 "Settings → $page opened part-way down: its header is at y=${b.top} (height ${b.height()}), the page starts at y=$pageTop",
                 b.height() > 0 && b.top <= pageTop + (96 * density).toInt(),
             )
+            // Back to the hub (so Settings reopens there), then home for the next page.
             back.click()
             Device.ui.waitForIdle()
+            Device.goHome()
         }
-        Device.goHome()
         Device.assertHomeFocused("after the Settings pages")
     }
 

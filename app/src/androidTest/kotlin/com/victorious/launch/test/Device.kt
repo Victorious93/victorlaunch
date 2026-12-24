@@ -81,7 +81,7 @@ object Device {
         }
         if (focus.isBlank() || focus.contains(PKG)) {
             screenshot("not-opened-" + what.filter { it.isLetterOrDigit() }.take(40))
-            fail("$what did not come to the front; window: $focus")
+            fail("$what did not come to the front; window: $focus. On screen: ${visibleTexts()}. Log: ${launchLog()}")
         }
         return focus
     }
@@ -150,6 +150,17 @@ object Device {
         }
         return waitFor(By.text(text), "\"$text\" after scrolling both ways", 2_000)
     }
+
+    /** The last lines VictorLaunch and Android logged about starting activities, for failure messages. */
+    fun launchLog(): String =
+        runCatching {
+            shell("logcat -d -t 400 -s VictorLaunch/Launch:V ActivityTaskManager:I")
+                .lineSequence()
+                .filter { it.contains("VictorLaunch/Launch") || it.contains("START u") || it.contains("Abort") || it.contains("Background activity") }
+                .toList()
+                .takeLast(8)
+                .joinToString(" || ") { it.trim().take(220) }
+        }.getOrDefault("(could not read logcat)")
 
     fun focusedWindow(): String =
         shell("dumpsys window").lineSequence().firstOrNull { it.contains("mCurrentFocus") }?.trim().orEmpty()

@@ -67,7 +67,10 @@ class WorkProfileLaunchTest {
         }
         Device.screenshot("island-app-opened")
         TestArtifacts.note("Island launch of $name: $focus")
-        assertTrue("Tapping $name in the Island tab did not open it in work profile user $workUser; focus: $focus", focus.contains(" u$workUser "))
+        assertTrue(
+            "Tapping $name in the Island tab did not open it in work profile user $workUser; focus: $focus. Log: ${Device.launchLog()}",
+            focus.contains(" u$workUser "),
+        )
         return name
     }
 

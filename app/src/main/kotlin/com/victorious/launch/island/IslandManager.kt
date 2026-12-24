@@ -10,6 +10,7 @@ import com.victorious.launch.VictorLaunchApp
 import com.victorious.launch.core.island.IslandCommand
 import com.victorious.launch.core.island.IslandCommands
 import com.victorious.launch.core.island.IslandPolicy
+import com.victorious.launch.core.island.IslandRequest
 import com.victorious.launch.shizuku.PrivilegedResult
 
 class IslandManager(private val context: Context) {
@@ -113,7 +114,9 @@ class IslandManager(private val context: Context) {
             IslandCommand.UNFREEZE -> ops.freeze(request.packageName, false, user)
             IslandCommand.HIDE -> ops.hide(request.packageName, true, user)
             IslandCommand.UNHIDE -> ops.hide(request.packageName, false, user)
-            IslandCommand.OFFLINE, IslandCommand.WIPE -> PrivilegedResult(false, "not a Shizuku command")
+            IslandCommand.OFFLINE, IslandCommand.WIPE, IslandCommand.PERMISSION,
+            IslandCommand.LOCK_SETUP, IslandCommand.WRONG_TRIES, IslandCommand.VAULT,
+            -> PrivilegedResult(false, "not a Shizuku command")
         }
     }
 
@@ -163,6 +166,35 @@ class IslandManager(private val context: Context) {
         }
     }
 
+    /** Opens the Island vault in Island's copy, which also turns on Save to Island vault there. */
+    fun openVault() = sendCommand(IslandCommandReceiver.CMD_VAULT, "")
+
+    /** Opens Android's screen for Island's own lock, in Island. */
+    fun openIslandLockSetup() = sendCommand(IslandCommandReceiver.CMD_LOCK_SETUP, "")
+
+    /** Sets how many wrong tries at Island's lock erase Island; 0 turns it off. A limit above 0 needs [confirmed]. */
+    fun setWrongTriesWipe(tries: Int, confirmed: Boolean): String {
+        val request = IslandRequest(IslandCommand.WRONG_TRIES, count = tries, confirmed = confirmed)
+        IslandCommands.check(request)?.let { return "Not changed: $it." }
+        sendCommand(IslandCommandReceiver.CMD_WRONG_TRIES, "") {
+            putExtra(IslandCommandReceiver.EXTRA_COUNT, tries)
+            putExtra(IslandCommandReceiver.EXTRA_CONFIRMED, confirmed)
+        }
+        context.getSharedPreferences(LOCK_PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_TRIES, tries).apply()
+        return if (tries == 0) "Asked Island to stop wiping after wrong tries." else "Asked Island to erase itself after $tries wrong tries."
+    }
+
+    /** The limit last asked from here, or 0. Island itself holds the real setting. */
+    fun askedWrongTries(): Int {
+        val prefs = context.getSharedPreferences(LOCK_PREFS, Context.MODE_PRIVATE)
+        if (!hasWorkProfile()) {
+            // Island is gone, and its limit with it; a new Island starts with none.
+            prefs.edit().remove(KEY_TRIES).apply()
+            return 0
+        }
+        return prefs.getInt(KEY_TRIES, 0)
+    }
+
     fun wipeProfile(confirmed: Boolean): String {
         if (!IslandPolicy.canWipe(confirmed)) {
             return "Wipe refused — confirm is required. The work profile was not touched."
@@ -175,5 +207,10 @@ class IslandManager(private val context: Context) {
             putExtra(IslandCommandReceiver.EXTRA_CONFIRMED, true)
         }
         return "Wipe requested of the work-profile owner copy. Confirm already given in this UI."
+    }
+
+    companion object {
+        private const val LOCK_PREFS = "island_lock"
+        private const val KEY_TRIES = "wrong_tries_asked"
     }
 }

@@ -4,6 +4,7 @@ import com.victorious.launch.core.backup.BackupConflictPolicy
 import com.victorious.launch.core.backup.ConfigBackupCodec
 import com.victorious.launch.core.backup.ForbiddenBackupContentException
 import com.victorious.launch.core.backup.LauncherPreferences
+import com.victorious.launch.core.protocol.ControllerWire
 import com.victorious.launch.core.protocol.BridgeResponse
 import com.victorious.launch.core.protocol.Envelope
 import com.victorious.launch.core.protocol.EnvelopeCodec
@@ -86,6 +87,13 @@ interface LauncherHost {
      */
     fun wipeIslandRemotely(wipeId: String): JsonObject =
         throw GateException(ErrorCategory.NOT_AVAILABLE, "the remote wipe isn't available here")
+
+    /** The apps inside Island this launcher can see. A host without Island reports `available: false`. */
+    fun islandApps(): JsonObject = buildJsonObject { put("available", false) }
+
+    /** Hand one checked, owner-allowed Island app change to the work-profile copy. */
+    fun changeIslandApp(change: com.victorious.launch.core.island.IslandAppChange): JsonObject =
+        throw GateException(ErrorCategory.NOT_AVAILABLE, "Island app control isn't available here")
 }
 
 data class InstalledApp(val packageName: String, val label: String, val userSerial: Long)
@@ -219,7 +227,13 @@ class BridgeDispatcher(
             }
         val env =
             try {
-                EnvelopeCodec.parse(root)
+                EnvelopeCodec.parse(root).let {
+                    if (it.controllerPlain) {
+                        it.copy(nonce = ControllerWire.nonceFor(it.requestId), timestampMs = host.nowMs())
+                    } else {
+                        it
+                    }
+                }
             } catch (e: Exception) {
                 return BridgeResponse.fail(null, ErrorCategory.INVALID_PARAMETERS, "invalid envelope")
             }
@@ -236,7 +250,8 @@ class BridgeDispatcher(
         val self = host.nodeId()
         if (env.targetNodeRef != self &&
             env.targetNodeRef != "controller" &&
-            env.targetNodeRef != Protocol.PACKAGE_NAME
+            env.targetNodeRef != Protocol.PACKAGE_NAME &&
+            !ControllerWire.acceptsTarget(env)
         ) {
             return BridgeResponse.fail(env.requestId, ErrorCategory.NOT_FOUND, "unknown targetNodeRef")
         }
@@ -404,6 +419,23 @@ class BridgeDispatcher(
                     ),
                 )
             }
+            if ((env.op == Ops.ISLAND_APP_SET || env.op == Ops.ISLAND_APP_PERMISSION) && !isLocalUi) {
+                val change =
+                    try {
+                        islandAppChange(env)
+                    } catch (e: GateException) {
+                        return finish(env, sourceNodeRef, BridgeResponse.fail(env.requestId, e.category, e.message ?: e.category))
+                    }
+                audit.record(
+                    ActionAuditEvent(host.nowMs(), sourceNodeRef, env.op, env.requestId, env.nonce, false, "awaiting_confirm"),
+                )
+                return Outcome.NeedsConfirm(
+                    PendingConfirm(
+                        env, sourceNodeRef, externalControlEnabled, callerIsPinnedController, controllerFullControlEnabled,
+                        summary = change.summary(),
+                    ),
+                )
+            }
             if (env.op == Ops.LAYOUT_SET && !isLocalUi) {
                 // Validate before bothering the user with a prompt.
                 try {
@@ -524,6 +556,8 @@ class BridgeDispatcher(
                 Ops.ISLAND_WIPE_TIMER_SET -> wipeTimerSet(env)
                 Ops.ISLAND_REMOTE_WIPE_SET -> remoteWipeSet(env)
                 Ops.ISLAND_WIPE -> islandWipe(env)
+                Ops.ISLAND_APPS_LIST -> host.islandApps()
+                Ops.ISLAND_APP_SET, Ops.ISLAND_APP_PERMISSION -> islandAppRun(env)
                 else -> return BridgeResponse.fail(env.requestId, ErrorCategory.UNSUPPORTED_OP, env.op)
             }
         return BridgeResponse.ok(env.requestId, result)
@@ -687,6 +721,34 @@ class BridgeDispatcher(
             }
         }
         return host.wipeIslandRemotely(id)
+    }
+
+    /** String-only params for the Island app ops; anything else is refused before a prompt. */
+    private fun islandAppChange(env: Envelope): com.victorious.launch.core.island.IslandAppChange {
+        val params =
+            env.params.mapValues { (k, v) ->
+                (v as? JsonPrimitive)?.takeIf { it.isString }?.content
+                    ?: throw GateException(ErrorCategory.INVALID_PARAMETERS, "$k must be a string")
+            }
+        val parsed =
+            if (env.op == Ops.ISLAND_APP_SET) {
+                com.victorious.launch.core.island.IslandAppControl.appSet(params)
+            } else {
+                com.victorious.launch.core.island.IslandAppControl.permission(params)
+            }
+        return parsed.getOrElse { throw GateException(ErrorCategory.INVALID_PARAMETERS, it.message ?: "invalid") }
+    }
+
+    private fun islandAppRun(env: Envelope): JsonObject {
+        val change = islandAppChange(env)
+        if (env.dryRun) {
+            return buildJsonObject {
+                put("dryRun", true)
+                put("package", change.packageName)
+                put("command", change.command.wire)
+            }
+        }
+        return host.changeIslandApp(change)
     }
 
     private fun fleetActionOpen(env: Envelope): JsonObject {

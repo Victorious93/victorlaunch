@@ -228,13 +228,16 @@ fun SettingsScreen(
             }
         }
 
+    // Each page, and the main list, opens at its top instead of where the last one was left.
+    val scroll = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(page) { scroll.scrollTo(0) }
     CompositionLocalProvider(LocalSettingsView provides SettingsView(page, query)) {
     Column(
         Modifier
             .fillMaxSize()
             .pageInsets()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .verticalScroll(rememberScrollState()),
+            .verticalScroll(scroll),
     ) {
         val currentPage = page
         if (currentPage == null) {
@@ -1244,8 +1247,6 @@ fun SettingsScreen(
                 },
             )
         }
-        // Room under the last card so it never sits against the gesture bar.
-        androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 24.dp))
     }
     }
 }

@@ -20,7 +20,6 @@ import androidx.compose.ui.text.font.FontWeight
 import com.victorious.launch.theme.LocalFleetColors
 import com.victorious.launch.ui.GlassCard
 import com.victorious.launch.ui.GroupLabel
-import com.victorious.launch.ui.PackageIcon
 import com.victorious.launch.ui.PillTone
 import com.victorious.launch.ui.ScreenHeader
 import com.victorious.launch.ui.StatusPill
@@ -339,7 +338,7 @@ private fun FleetRow(
         }
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PackageIcon(row.app.applicationId, row.app.name, size = 44.dp)
+            FleetAppIcon(row.app, installed = row.installedVersionName != null, size = 44.dp)
             Column(Modifier.weight(1f)) {
                 Text(row.app.name, color = colors.onBackground, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 Text(detail, color = colors.muted, fontSize = 12.sp)

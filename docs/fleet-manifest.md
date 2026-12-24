@@ -24,6 +24,24 @@ Tapping **Install** or **Update** on a trusted row:
 Offline, a local `fleet-manifest.json` and a local APK (Open Document)
 still work the same way.
 
+### Icons for apps that aren't installed
+
+The feed has no icon field. For a row whose app isn't installed, the list
+tries, in order, these files in the app's own repo **at the release tag the
+feed names**, on `https://raw.githubusercontent.com/Victorious93/<repo>/<tag>/`:
+
+1. `fastlane/metadata/android/en-US/images/icon.png`
+2. `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png`
+3. `app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp`
+4. `app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png`
+
+Only `Victorious93` repos, no redirects, 512 KB cap, and the bytes must be a
+PNG or WebP that Android can decode. A hit is cached for 7 days (and again
+whenever the release tag changes), a miss for 1 day. Otherwise the row keeps
+its letter tile. A repo whose launcher icon is only an adaptive XML vector has
+no file here to read, so it shows the letter until it adds
+`fastlane/metadata/android/en-US/images/icon.png`.
+
 ## Schema (v1)
 
 Required top-level: `schemaVersion` (const 1), `generatedAt`, `apps[]`.

@@ -97,6 +97,10 @@ To pause or resume the profile: **Pause Island** / **Resume Island** (Quiet mode
 
 **Wipe** deletes the Island user and every cloned app. VictorLaunch in the personal profile stays. Confirm is required. There is no silent `wipeData`.
 
+**Inactivity wipe** (off by default; not tried on a phone yet): if the phone isn't unlocked for a set time (72 hours unless you choose 2 to 720), VictorLaunch erases Island. You turn it on, off or change the time from DroidCommand AI, and every change asks **Allow** on this phone first. It needs a screen lock. Warnings show on the lock screen 24 hours and 1 hour before. The time is counted even while the phone is off: if the deadline passed while it was off, Island is erased after the next unlock, because a late unlock doesn't count. Only Island is erased; your personal apps and VictorLaunch stay. While Island is paused it can't be erased, so the erase happens when Island is resumed. Details: `docs/INACTIVITY_WIPE.md`.
+
+**Remote wipe** (off by default; not tried on a phone yet): lets you erase Island from your VictorLinux coordinator if you lose the phone. You turn it on or off from DroidCommand AI, and the change asks **Allow** on this phone. Once it is on, a wipe that DroidCommand AI has checked erases Island without asking, because a lost phone can't answer. Only Island is erased. After Island is gone, the remote wipe and the inactivity wipe both turn off. The DroidCommand and coordinator parts come in later updates.
+
 ![Island provisioning](screenshots/03-island-provision.png)
 *Placeholder: Android managed-profile provision flow.*
 
@@ -863,7 +867,7 @@ For each known fleet app it shows:
 - **Running** only if you have granted usage access (Settings → Grant usage access). Otherwise it says usage access is needed and does not invent a running state
 - Mesh / VPN / Browser / Messaging tiles from the same `node.status.get` tray as the status strip (fresh under 30s, stale under 5 minutes, dropped after that; pulled every 15s)
 
-Tap an installed app to launch it. **Install…** / **Update…** opens the fleet install screen. The last feed or manifest is remembered so the dashboard can compare versions; the feed is read only when you open Install / Update.
+Tap an installed app to launch it. **Install…** / **Update…** opens the fleet install screen. Each fleet app row, on the Fleet page and on Install / Update, has a **⋮** menu with **Open on GitHub**, which opens that app's repo page in your browser (a private repo's page opens only while you're signed in to GitHub). Fleet apps that the feed has no download for yet are listed under **Coming soon**, with the same menu. The last feed or manifest is remembered so the dashboard can compare versions; the feed is read only when you open Install / Update.
 
 The **Mesh** and **VPN** tiles are tappable when the matching on/off (or toggle) contract resolves. Mesh tile actions go to Victorious Mesh (**Mesh VPN on/off**). VPN tile actions go to VictorMango (**Router VPN on/off**), not Mesh — Mango is the router VPN. A tap opens a short menu of the actions that resolved (it does not silently flip anything). If Mesh or Mango is missing or has not published the shortcuts/intents yet, the tile stays status-only and is not clickable.
 
@@ -1080,6 +1084,18 @@ Settings → Help (or the `?` on home) shows this manual from app assets.
 
 Settings → **Device widgets**, or add the **Device info**, **Root status**, or **CPU, RAM and battery** widgets to the home screen. They refresh about once a minute and when you tap Refresh.
 
+**PC keyboard & mouse widget.** Add it from the widget picker. With Victorious Keyboard installed,
+a tap opens the keyboard's **Bluetooth keyboard and mouse** screen, where the phone types and acts
+as a touchpad for a PC or another phone over Bluetooth, with no root and no cable. A keyboard
+version without that screen opens its **USB keyboard and mouse** screen instead (that mode needs
+root and a USB cable; see the keyboard's own guide). Without the keyboard, the widget says so and a
+tap opens fleet Install / Update. VictorLaunch does no input work itself and needs no new permission
+for this. The widget refreshes whenever home comes back.
+
+**Network Monitor tile.** Edit your Quick Settings and add **Network Monitor**. A tap turns the
+monitor off, or on if you have already allowed phone and location access; otherwise it opens
+Network Monitor so Android can ask. The tile's subtitle shows Off, Waiting or the network type.
+
 **Network Monitor widget.** Shows the network type (for example **4G LTE**), the signal in dBm
 with a rough word (strong, good, weak, very weak), and the latest alert from the last 30 minutes
 or the cell ID. Red means no service or an unexpected 2G alert; amber means another recent alert
@@ -1136,6 +1152,17 @@ Wallpaper is shown with `windowShowWallpaper`. VictorLaunch does not need `SET_W
 - **Status producer:** this process’s `node_health` plus `network` when the monitor is enabled. No scraping of other packages. `network.status` is the richer on-device radio JSON.
 
 Generic `remote.command` / other-peer external control is never auto-enabled, including after backup import. The controller kill switch is also not set by backup.
+
+### Fleet apps working together
+
+When a fleet app does a job VictorLaunch also does, the fleet app takes it over. The Fleet page's **Working together** card shows who handles each one right now.
+
+- **Ask DroidCommand:** with a DroidCommand whose signature matches the pin installed, the assistant button on the home search bar and in the drawer opens **Ask DroidCommand**. In the drawer, it starts with what you typed. Tap **Ask**: DroidCommand shows its own Allow or Deny screen, answers with the model you set up there, and the answer comes back to VictorLaunch with **Copy**. Nothing is sent before you tap Ask and then Allow. VictorLaunch has no AI code, key or network access for this, and this path never runs tools or commands. Without a pinned DroidCommand, the button opens the phone's own assistant as before.
+- **Web search:** a pinned Victorious Browser takes "Search the web". It has no release pin yet, so until you pin its signature it stays on your default browser.
+- **Root modules:** with victorRoot installed, My modules shows **Manage in victorRoot**.
+- **PC keyboard & mouse, Mesh VPN, Router VPN:** already handed to Victorious Keyboard, Victorious Mesh and VictorMango.
+
+[Certain] Unit tests cover the owner table and DroidCommand's request and answer format. [Guessing] Not tried on a phone with DroidCommand yet.
 
 ---
 

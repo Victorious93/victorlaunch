@@ -65,6 +65,7 @@ import android.provider.Settings
 import com.victorious.launch.core.fleet.FleetDirectInstall
 import com.victorious.launch.core.fleet.FleetListHides
 import androidx.compose.foundation.horizontalScroll
+import com.victorious.launch.core.fleet.FleetRepoLinks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -236,6 +237,7 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
                     onInstall = { install(row) },
                     onFromFile = { pickFile(row) },
                     onRemove = { removeFromList(row) },
+                    onOpenRepo = { openFleetRepo(activity, row.app.repo) },
                 )
             }
         }
@@ -354,6 +356,7 @@ private fun FleetRow(
     onInstall: () -> Unit,
     onFromFile: () -> Unit,
     onRemove: () -> Unit,
+    onOpenRepo: () -> Unit,
 ) {
     val colors = LocalFleetColors.current
     var menu by remember { mutableStateOf(false) }
@@ -385,11 +388,21 @@ private fun FleetRow(
                 row.state == FleetRowState.UNTRUSTED -> StatusPill("Untrusted", PillTone.BAD)
                 else -> StatusPill("From a file", PillTone.NEUTRAL)
             }
+            val repoUrl = FleetRepoLinks.url(row.app.repo)
             Box {
                 IconButton(onClick = { menu = true }) {
                     Icon(Icons.Outlined.MoreVert, contentDescription = "More for ${row.app.name}", tint = colors.muted)
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (repoUrl != null) {
+                        DropdownMenuItem(
+                            text = { Text("Open on GitHub") },
+                            onClick = {
+                                menu = false
+                                onOpenRepo()
+                            },
+                        )
+                    }
                     if (row.trusted) {
                         DropdownMenuItem(
                             text = { Text("Install from a file…") },

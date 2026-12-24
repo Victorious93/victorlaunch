@@ -11,6 +11,7 @@ object LauncherIntents {
     const val GITHUB = "github"
     const val DEVICE = "device"
     const val NETWORK = "network"
+    const val FLEET = "fleet"
 
     val open = MutableStateFlow<String?>(null)
 

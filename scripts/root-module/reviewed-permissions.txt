@@ -12,6 +12,7 @@ android.permission.EXPAND_STATUS_BAR
 android.permission.FOREGROUND_SERVICE
 android.permission.INTERNET
 android.permission.MODIFY_AUDIO_SETTINGS
+android.permission.POST_NOTIFICATIONS
 android.permission.QUERY_ALL_PACKAGES
 android.permission.READ_CALENDAR
 android.permission.READ_CONTACTS

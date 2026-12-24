@@ -142,6 +142,8 @@ Limits, plainly: a launcher can't create an Android secondary user or guest user
 
 For droidcommand-AI's roadmap (not built here): register DroidCommand as a `VoiceInteractionService` / `ACTION_ASSIST` handler so it can be picked as the default assistant.
 
+**Inactivity wipe of the Island profile** (owner's ask, 23 to 24 Dec 2026): if the phone isn't unlocked for a set time (default 72 hours), VictorLaunch erases the Island work profile. DroidCommand is the control panel; VictorLaunch counts down and runs the erase. The countdown logic is built (`core/island/InactivityWipe.kt`); the Android wiring and the DroidCommand settings come next. Plan, facts and open questions: [`docs/INACTIVITY_WIPE.md`](docs/INACTIVITY_WIPE.md).
+
 ## Settings per app (2026-12-23)
 
 The owner asked whether VictorLaunch needs Geto's capabilities (JackEblan/Geto, GPL-3.0-only): changing Android's system, secure and global settings for one app and putting them back afterwards, for example hiding developer options while a banking app is open. Today the Mods card downloads stock Geto, grants it `WRITE_SECURE_SETTINGS` through Shizuku and opens it.

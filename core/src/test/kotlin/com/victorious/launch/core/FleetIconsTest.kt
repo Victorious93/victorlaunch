@@ -16,7 +16,8 @@ class FleetIconsTest {
     fun urlsPointAtTheReleaseTagInTheAppsOwnRepo() {
         val urls = FleetIcons.urls(app("Victorious93/victorsms"))
         assertEquals("https://raw.githubusercontent.com/Victorious93/victorsms/v0.4.0/fastlane/metadata/android/en-US/images/icon.png", urls.first())
-        assertEquals(FleetIcons.CANDIDATE_PATHS.size, urls.size)
+        assertEquals(FleetIcons.CANDIDATE_PATHS.size + 1, urls.size)
+        assertEquals("https://raw.githubusercontent.com/Victorious93/victorsms/HEAD/fastlane/metadata/android/en-US/images/icon.png", urls.last())
         assertTrue(urls.all { FleetIcons.isAllowedIconUrl(it) })
     }
 

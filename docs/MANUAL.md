@@ -1043,11 +1043,29 @@ Settings → **Install / Update fleet apps**.
    checks the file's SHA-256 against the feed, its signer against the
    pin, and that it is the app the row names (several fleet apps share a
    signing key, so the signer alone doesn't prove which app it is), then
-   opens the **system install confirm sheet**, which is also told the
-   package name and refuses any other. It never
-   silent-installs. If the feed is older than the release (for example
-   the rolling `debug-latest` build), the checksum won't match and
-   nothing is installed until the feed refreshes.
+   installs it for the package the row names and no other. If the feed
+   is older than the release (for example the rolling `debug-latest`
+   build), the checksum won't match and nothing is installed until the
+   feed refreshes.
+   The download and install run as a background job, so they keep going
+   when you leave the screen or the phone locks. A notification shows the
+   progress (with **Cancel**) and how it ended. Network drops are retried
+   up to 3 times; a checksum, signer or package mismatch is never retried.
+   How it installs, first that works:
+   - **Shizuku** (Settings → Shizuku on and permission granted): `pm install`
+     as the Shizuku user, no prompt. VictorLaunch is recorded as the installer.
+   - **Root** (Dev panel → Allow root): `su` + `pm install`, no prompt.
+   - **Android 12+ without those**: the system installer is asked to skip the
+     prompt. Android only agrees for an update of an app VictorLaunch
+     installed before and whose new build targets a recent enough Android
+     version.
+   - **Otherwise** (first installs, Android 11 and older): Android must ask.
+     On the home screen the confirm sheet opens right away; anywhere else you
+     get a **Tap to finish installing** notification, and the row shows
+     **Finish**.
+   **Install without asking** on this screen turns the Shizuku and root routes
+   off when you'd rather confirm each install. It changes nothing until you
+   have turned Shizuku or root on. [Guessing] not tested on a phone yet.
 5. **From a file…** and **Load local manifest** still work without a
    connection: pick a `fleet-manifest.json` and then the APK.
 6. **On this phone, not in the feed** lists fleet apps you have installed that the feed has no

@@ -389,6 +389,7 @@ private fun FleetRow(
             Column(Modifier.weight(1f)) {
                 Text(row.app.name, color = colors.onBackground, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 Text(detail, color = colors.muted, fontSize = 12.sp)
+                fleetUpdatedLabel(row.app.publishedAt)?.let { Text(it, color = colors.muted, fontSize = 11.sp) }
             }
             val canFeedInstall = blocker == null && sizeBytes != null &&
                 (row.state == FleetRowState.UPDATE_AVAILABLE || row.state == FleetRowState.NOT_INSTALLED)
@@ -485,3 +486,7 @@ private fun openInstallSetting(activity: Activity) {
         activity.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
     }
 }
+
+/** "Updated Dec 23" from the release's publish time, in the phone's time zone. */
+internal fun fleetUpdatedLabel(publishedAt: String?): String? =
+    com.victorious.launch.core.fleet.FleetDates.updatedLabel(publishedAt, java.time.ZoneId.systemDefault(), java.time.Instant.now())

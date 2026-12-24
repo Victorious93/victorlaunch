@@ -234,6 +234,15 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
    yet*, tap **Put them back now**. **Pass:** the helper's section 5 matches
    step 1 again. Note it in the table if you see that message at all.
 
+11. **Widget move, resize and look.** Put one VictorLaunch widget (say Device info) and one widget
+    from another app (say a clock) on home. On each: **⋮** → **Move or resize**, drag it onto an icon.
+    **Pass:** it takes that icon's place. Drag the corner handle one cell right and one down, then tap
+    the check mark. **Pass:** it grows by one column and one row, and the other app's widget redraws
+    to fit. **⋮** → **Customize look…**: on the VictorLaunch widget pick Mono, Bold, 130%, a red title
+    and white text. **Pass:** the widget changes within a second or two. On the other app's widget
+    pick a black card at 50%. **Pass:** a half-dark card shows behind it, and the Text section says
+    its text can't be changed. Restart the phone. **Pass:** sizes, places and looks are still there.
+
 ## Also new since Dec 22 (no separate check needed)
 
 PRs #74 to #116 add folder and dock editing, Undo after removing items, a
@@ -256,6 +265,7 @@ anything there looks wrong while you test, add a line to the table.
 | 8 | Home look and gestures | | | not run | |
 | 9 | Redesign: look, Settings, drawer, Mods, GitHub | | | not run | |
 | 10 | Settings per app | | | not run | |
+| 11 | Widget move, resize and look | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

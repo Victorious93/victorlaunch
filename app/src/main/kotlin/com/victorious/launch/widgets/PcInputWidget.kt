@@ -19,7 +19,8 @@ import com.victorious.launch.theme.FleetThemeResolver
 
 /**
  * "PC keyboard & mouse" on the home screen. With Victorious Keyboard installed, a tap opens its
- * keyboard-and-mouse screen; without it, a tap opens fleet Install / Update.
+ * Bluetooth keyboard-and-mouse screen when the keyboard declares one, else its USB screen; without
+ * the keyboard, a tap opens fleet Install / Update.
  */
 object PcInputWidgets {
     fun installedKeyboard(context: Context): String? =
@@ -33,11 +34,20 @@ object PcInputWidgets {
             }.toSet(),
         )
 
+    /** True when that keyboard package declares its Bluetooth mode (a boolean manifest flag). */
+    private fun hasBluetoothMode(context: Context, pkg: String): Boolean =
+        try {
+            context.packageManager.getApplicationInfo(pkg, PackageManager.GET_META_DATA)
+                .metaData?.getBoolean(PcInput.BLUETOOTH_FEATURE_FLAG, false) == true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+
     /** The keyboard's deep link, only to the installed keyboard package; null if it can't open. */
     fun keyboardIntent(context: Context): Intent? {
         val pkg = installedKeyboard(context) ?: return null
         val intent =
-            Intent(Intent.ACTION_VIEW, Uri.parse(PcInput.DEEP_LINK))
+            Intent(Intent.ACTION_VIEW, Uri.parse(PcInput.deepLink(hasBluetoothMode(context, pkg))))
                 .setPackage(pkg)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return intent.takeIf { it.resolveActivity(context.packageManager) != null }

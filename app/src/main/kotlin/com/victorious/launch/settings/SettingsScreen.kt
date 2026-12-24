@@ -1,5 +1,7 @@
 package com.victorious.launch.settings
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.CompositionLocalProvider
@@ -66,9 +68,6 @@ import com.victorious.launch.security.SigningCerts
 import com.victorious.launch.shizuku.EmbeddedShizukuServer
 import com.victorious.launch.shizuku.ShizukuStarters
 import com.victorious.launch.shizuku.ShizukuStartupMode
-import com.victorious.launch.theme.Cyan
-import com.victorious.launch.theme.Magenta
-import com.victorious.launch.theme.Muted
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,6 +77,17 @@ import com.victorious.launch.core.protocol.ControllerPairCheck
 import com.victorious.launch.core.protocol.ControllerPairing
 import com.victorious.launch.status.ControllerClient
 import com.victorious.launch.status.plainReason
+
+// Settings text follows the theme instead of fixed neon colours: actions in the accent colour,
+// setting names in the main text colour, notes muted, warnings in the second accent.
+private val Cyan: androidx.compose.ui.graphics.Color
+    @Composable get() = LocalFleetColors.current.primary
+private val Muted: androidx.compose.ui.graphics.Color
+    @Composable get() = LocalFleetColors.current.muted
+private val Magenta: androidx.compose.ui.graphics.Color
+    @Composable get() = LocalFleetColors.current.secondary
+private val Label: androidx.compose.ui.graphics.Color
+    @Composable get() = LocalFleetColors.current.onBackground
 
 @Composable
 fun SettingsScreen(
@@ -239,7 +249,7 @@ fun SettingsScreen(
                 Text("Nothing matches \"$query\".", color = LocalFleetColors.current.muted, modifier = Modifier.padding(top = 16.dp))
             }
         } else {
-            ScreenHeader(title = currentPage.title, subtitle = currentPage.summary, onBack = { openPage(null) })
+            SettingsPageHeader(currentPage, onBack = { openPage(null) })
         }
         Section("Fleet theme") {
             Text(
@@ -295,11 +305,11 @@ fun SettingsScreen(
                 fontSize = 13.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Show At a Glance", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Show At a Glance", color = Label, modifier = Modifier.weight(1f))
                 Switch(checked = glanceOn, onCheckedChange = { glanceOn = it; settings.setGlanceEnabled(it) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Next calendar event", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Next calendar event", color = Label, modifier = Modifier.weight(1f))
                 Switch(
                     checked = glanceCalendar,
                     onCheckedChange = { on ->
@@ -476,7 +486,7 @@ fun SettingsScreen(
                 fontSize = 13.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Always allow without asking", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Always allow without asking", color = Label, modifier = Modifier.weight(1f))
                 Switch(
                     checked = controllerFull,
                     onCheckedChange = {
@@ -507,7 +517,7 @@ fun SettingsScreen(
                 fontSize = 13.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Allow other peers", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Allow other peers", color = Label, modifier = Modifier.weight(1f))
                 Switch(
                     checked = external,
                     onCheckedChange = {
@@ -539,7 +549,7 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp),
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Enable Shizuku", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Enable Shizuku", color = Label, modifier = Modifier.weight(1f))
                 Switch(
                     checked = shizukuOn,
                     onCheckedChange = { on ->
@@ -595,7 +605,7 @@ fun SettingsScreen(
             )
             Button(onClick = onIsland, modifier = Modifier.padding(top = 8.dp)) { Text("Open Island screen") }
             Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Lock Island tab", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Lock Island tab", color = Label, modifier = Modifier.weight(1f))
                 Switch(
                     checked = islandLocked,
                     onCheckedChange = { on ->
@@ -609,7 +619,7 @@ fun SettingsScreen(
                 )
             }
             Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Hide Island", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Hide Island", color = Label, modifier = Modifier.weight(1f))
                 Switch(
                     checked = islandHidden,
                     onCheckedChange = { on ->
@@ -812,15 +822,15 @@ fun SettingsScreen(
                 fontSize = 13.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Calculator and unit converter", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Calculator and unit converter", color = Label, modifier = Modifier.weight(1f))
                 Switch(checked = searchCalc, onCheckedChange = { searchCalc = it; settings.setSearchCalculatorEnabled(it) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("App shortcuts (playlists, chats, places)", color = Cyan, modifier = Modifier.weight(1f))
+                Text("App shortcuts (playlists, chats, places)", color = Label, modifier = Modifier.weight(1f))
                 Switch(checked = searchShortcuts, onCheckedChange = { searchShortcuts = it; settings.setSearchShortcutsEnabled(it) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Rank by what you open", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Rank by what you open", color = Label, modifier = Modifier.weight(1f))
                 Switch(checked = rankByUse, onCheckedChange = { rankByUse = it; settings.setRankByUseEnabled(it) })
             }
             Text(
@@ -829,11 +839,11 @@ fun SettingsScreen(
                 fontSize = 12.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Phone settings pages (wifi, dnd, dev)", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Phone settings pages (wifi, dnd, dev)", color = Label, modifier = Modifier.weight(1f))
                 Switch(checked = searchSettingsPages, onCheckedChange = { searchSettingsPages = it; settings.setSearchSettingsEnabled(it) })
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Search the web row", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Search the web row", color = Label, modifier = Modifier.weight(1f))
                 Switch(checked = searchWeb, onCheckedChange = { searchWeb = it; settings.setSearchWebFallbackEnabled(it) })
             }
             Text("Web search engine", color = Cyan, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
@@ -921,7 +931,7 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp),
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Show badges and previews", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Show badges and previews", color = Label, modifier = Modifier.weight(1f))
                 Switch(
                     checked = notifBadges,
                     onCheckedChange = { on ->
@@ -956,7 +966,7 @@ fun SettingsScreen(
                 fontSize = 13.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                Text("Show contacts in search", color = Cyan, modifier = Modifier.weight(1f))
+                Text("Show contacts in search", color = Label, modifier = Modifier.weight(1f))
                 Switch(
                     checked = searchContacts,
                     onCheckedChange = { on ->
@@ -1234,6 +1244,8 @@ fun SettingsScreen(
                 },
             )
         }
+        // Room under the last card so it never sits against the gesture bar.
+        androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 24.dp))
     }
     }
 }
@@ -1243,19 +1255,14 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     val view = LocalSettingsView.current
     val section = SettingsCatalog.section(title)
     if (!SettingsCatalog.shows(section, view.page, view.query)) return
-    val colors = LocalFleetColors.current
-    GlassCard(modifier = Modifier.padding(top = 12.dp)) {
-        if (view.query.isNotBlank()) {
-            Text(section.page.title.uppercase(), color = colors.muted, fontSize = 11.sp, letterSpacing = 1.sp)
-        }
-        Text(
-            section.title,
-            color = colors.onBackground,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(bottom = 6.dp),
-        )
-        content()
+    // Same look as the main Settings list: a small caps label over a rounded card.
+    com.victorious.launch.ui.GroupLabel(
+        if (view.query.isNotBlank()) "${section.page.title} · ${section.title}" else section.title,
+    )
+    GlassCard(padding = 16.dp) {
+        androidx.compose.foundation.layout.Column(
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+        ) { content() }
     }
 }
 
@@ -1348,7 +1355,7 @@ private fun BatteryAlertRows(settings: AppSettings, activity: Activity, onNote: 
         fontSize = 13.sp,
     )
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-        Text("Remind me when battery is low", color = Cyan, modifier = Modifier.weight(1f))
+        Text("Remind me when battery is low", color = Label, modifier = Modifier.weight(1f))
         Switch(
             checked = on,
             onCheckedChange = { want ->
@@ -1423,10 +1430,24 @@ private fun BatteryAlertRows(settings: AppSettings, activity: Activity, onNote: 
     }
 }
 
+/** One choice in a group: a radio button and its name on a full-width tappable row. */
 @Composable
 private fun ThemeChoice(label: String, selected: Boolean, onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
-        Text(if (selected) "● $label" else "○ $label", color = if (selected) Cyan else Muted)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                .selectable(selected = selected, onClick = onClick, role = androidx.compose.ui.semantics.Role.RadioButton)
+                .padding(vertical = 4.dp),
+    ) {
+        androidx.compose.material3.RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = Cyan, unselectedColor = Muted),
+        )
+        Text(label, color = Label, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
     }
 }
 

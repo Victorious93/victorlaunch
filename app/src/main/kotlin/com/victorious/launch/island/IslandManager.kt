@@ -113,7 +113,7 @@ class IslandManager(private val context: Context) {
             IslandCommand.UNFREEZE -> ops.freeze(request.packageName, false, user)
             IslandCommand.HIDE -> ops.hide(request.packageName, true, user)
             IslandCommand.UNHIDE -> ops.hide(request.packageName, false, user)
-            IslandCommand.OFFLINE, IslandCommand.WIPE -> PrivilegedResult(false, "not a Shizuku command")
+            IslandCommand.OFFLINE, IslandCommand.WIPE, IslandCommand.PERMISSION -> PrivilegedResult(false, "not a Shizuku command")
         }
     }
 

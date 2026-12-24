@@ -69,6 +69,16 @@ step-by-step version.
 | **Your own shortcuts** | Name a link (with an optional `%s`) and open it from drawer search, like `yt cats`, Sesame style. |
 | **Voice search** | Mic button in drawer search. "Open X" opens the top match, "command X" fills the command palette (you still tap and confirm), anything else searches. Uses the headset mic when one is connected. Optional mic permission, asked after an explanation; listens only after a tap. |
 | **Headset triggers** | Settings → Home gestures → Headset: pick an action for "headset connected" and "headset disconnected" (wired, USB-C or Bluetooth). Off until you choose one; app launches run only while the home screen is in front. Double, triple and long presses of a wired or USB headset button can run actions too, through the opt-in "VictorLaunch headset buttons" accessibility service. |
+| **Hide and lock apps** | Hide apps from the drawer, and lock an app or a home folder behind your fingerprint or PIN from its long-press menu. Locked apps also refuse remote launches over the bridge. |
+| **Guest mode** | Settings → Guest mode: a home screen with only the apps you pick and no drawer, dock, search or settings; needs a screen lock to start and your fingerprint or PIN to leave. It is a launcher screen, not an Android guest user. |
+| **Island clone** | Long-press an app → Clone to Island to install a copy in the work profile, through the same signature-guarded command as the Island screen. |
+| **Automatic backups** | A daily copy of your launcher settings, plus one before every import or restore, kept on the phone (last 5). Settings can restore one through the same preview as a file. |
+| **Home look** | Hide the status bar on home or use dark status icons, a wallpaper that moves with the pages, an app open animation (Zoom, Fade, Slide up or None), folder preview styles (Grid, Stack, Fan, Line) and folder backgrounds, infinite scroll and a dark-theme schedule. |
+| **Gestures and the Home button** | Any home gesture, or Home pressed on the main page, can open the drawer, search, an app or one of its shortcuts, Recent apps, quick settings, the VictorSuite terminal, the DroidCommand toolbox or chat, jump to a page, go to the main page, show or hide the dock, or lock the screen. |
+| **Page overview** | Reorder home pages, add an empty page, delete an empty one with Undo, and pick the main page home opens on. |
+| **Drawer extras** | Most used row, New chip for recent installs, A to Z scroll bar, remember position, close after launch, and categories you can correct per app. |
+| **Settings per app** | Long-press an app → Settings while open: developer options, USB or wireless debugging, animation speed and more change only while that app is open and come back when you return home. Needs `WRITE_SECURE_SETTINGS`, granted once through Shizuku. |
+| **DroidCommand fleet actions** | DroidCommand can list the fleet apps' long-press actions (`fleet.actions.list`) and open one (`fleet.action.open`) only after you tap Allow on the phone. VPN switches are never opened this way. |
 | **Mesh / Router VPN toggles** | Mesh VPN on/off (Victorious Mesh) and Router VPN on/off (VictorMango) in fleet long-press and the dashboard tiles. Shown only when the target app's published shortcut or intent resolves at runtime; never a silent toggle and not a bridge op. |
 
 Also included: the Island work profile, gesture actions, a drawer with fuzzy search and
@@ -164,6 +174,9 @@ the APK.
 ## Docs
 
 - `docs/MANUAL.md` — user manual (also the in-app Help screen)
+- `docs/TESTING.md` — phone test list: what to try, in what order, and what a pass looks like
+- `ARCHITECTURE.md` — modules, outside-facing surfaces, and how the main features are built
+- `ROADMAP.md` — what is planned and what is done (nothing marked done is phone-tested yet)
 - `docs/fleet-manifest.md` — local fleet update manifest (schema v1)
 - `docs/external-node.md` — Messenger bridge v1.1
 - `docs/ROOT_MODULE.md` — optional Magisk / KernelSU / APatch module that installs VictorLaunch as a privileged system app (not required)

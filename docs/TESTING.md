@@ -326,6 +326,17 @@ Needs the pinned DroidCommand AI from section 4, with a model set up.
 3. Type "notes" in drawer search. **Pass:** **Open DroidCommand Notes** opens DroidCommand's Notes.
 4. On a phone without DroidCommand. **Pass:** the long-press item doesn't show.
 
+## 16. Long-press menu and DroidCommand pairing (PR #204)
+
+1. **Long-press menu fits the screen.** Long-press an app in the dock and one high on home.
+    **Pass:** the whole menu sits between the status bar and the navigation buttons, and if it is
+    long it scrolls so **Remove from here** and **Uninstall** can be reached.
+2. **Pair DroidCommand AI.** Settings → **Fleet** → **Pair DroidCommand AI**. **Pass:** the card says
+    in one line whether DroidCommand AI is trusted and shows its key next to the pinned key. Tap
+    **Check connection**. **Pass:** it says *Connected* with a DroidCommand AI build that has the status
+    bridge (droidcommand-AI PR #555), or says that the build doesn't answer status requests with an
+    older one. With a build signed by another key, **Pair DroidCommand AI** asks before trusting it.
+
 ## Results
 
 | # | Check | Phone / Android | Date | Result | Notes |

@@ -359,6 +359,7 @@ private fun ToolCard(
     var showCompat by remember(spec.tool) { mutableStateOf(false) }
     var showActions by remember(spec.tool) { mutableStateOf(false) }
     var showAbout by remember(spec.tool) { mutableStateOf(false) }
+    var showWhat by remember(spec.tool) { mutableStateOf(!installed) }
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconBadge(toolIcon(spec.tool), if (installed) colors.primary else colors.muted)
@@ -414,6 +415,20 @@ private fun ToolCard(
                     OutlinedButton(onClick = { activity.startActivity(rootManagerLaunch) }) { Text("Open root manager") }
                 }
                 OutlinedButton(onClick = onRootInstall) { Text("Install with root") }
+            }
+        }
+        Expander("What it does", showWhat) { showWhat = !showWhat }
+        if (showWhat) {
+            Text(spec.about, color = colors.onBackground, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            if (spec.goodFor.isNotEmpty()) {
+                Text("Good for", color = colors.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+                spec.goodFor.forEach { line ->
+                    Text("• $line", color = colors.onBackground, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+            if (spec.needs.isNotBlank()) {
+                Text("Needs", color = colors.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp))
+                Text(spec.needs, color = colors.onBackground, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
             }
         }
         if (spec.tool == ModsTool.LSPOSED || spec.tool == ModsTool.LSPATCH) {

@@ -113,6 +113,16 @@ fun IslandScreen(
                 )
             }
             Text(IslandPolicy.describeOffline(nonRoot = !island.isProfileOwner()), color = Muted, fontSize = 12.sp)
+            Text("Island vault (optional)", color = Cyan, modifier = Modifier.padding(top = 12.dp))
+            Text(
+                "Encrypted files for Island, for example on the SD card. The key stays in Island, so erasing Island makes them unreadable.",
+                color = Muted,
+                fontSize = 12.sp,
+            )
+            OutlinedButton(onClick = {
+                island.openVault()
+                note = "Opened the Island vault inside Island."
+            }) { Text("Open Island vault") }
             Text("Island's own lock (optional)", color = Cyan, modifier = Modifier.padding(top = 12.dp))
             Text(
                 "Give Island a lock of its own, separate from your phone's lock, so opening Island apps asks for it.",

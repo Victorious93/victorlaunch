@@ -90,7 +90,13 @@ if [ "${SKIP_SMOKE:-0}" != "1" ]; then
   if [ -n "$TEST_APK" ]; then
     log "smoke tests"
     adb shell rm -rf "/sdcard/Android/data/$PKG/files/test-artifacts" >/dev/null 2>&1
-    adb shell am instrument -w -r "$RUNNER" > "$OUT/instrument.txt" 2>&1
+    # A hung test (an ANR, a wait that never ends) must not eat the whole job.
+    timeout "${SMOKE_TIMEOUT:-1500}" adb shell am instrument -w -r "$RUNNER" > "$OUT/instrument.txt" 2>&1
+    if [ $? -eq 124 ]; then
+      echo "INSTRUMENTATION_FAILED: timed out after ${SMOKE_TIMEOUT:-1500}s" >> "$OUT/instrument.txt"
+      adb shell am force-stop "$PKG"
+    fi
+    grep -E "INSTRUMENTATION_STATUS: test=|INSTRUMENTATION_STATUS_CODE: -?[0-9]" "$OUT/instrument.txt" | paste - - | sed 's/INSTRUMENTATION_STATUS: test=//; s/INSTRUMENTATION_STATUS_CODE: /code /' | head -n 60
     if ! python3 -I "$HERE/instrument_report.py" "$OUT/instrument.txt" "$OUT/smoke-summary.md"; then
       RESULT=1
       # Artifacts can be hard to open, so put the evidence in the job log too.

@@ -30,10 +30,13 @@ def main(src: str, dst: str) -> int:
         if last and not line.startswith("INSTRUMENTATION_"):
             current[last] += "\n" + line
     crashed = "Process crashed" in text or "INSTRUMENTATION_FAILED" in text
+    timed_out = "timed out after" in text
     ok_line = re.search(r"^OK \((\d+) tests?\)", text, re.M)
     failed = [r for r in results if r[1] in ("FAIL", "ERROR")]
     lines = ["### Device smoke tests", ""]
-    if crashed:
+    if timed_out:
+        lines.append("**The tests hung and were stopped** (a test never finished). See logcat-full.txt.")
+    elif crashed:
         lines.append("**VictorLaunch crashed during the tests** (the run stopped early). See logcat-full.txt.")
         lines.append("")
     lines += ["| Test | Result |", "|---|---|"]

@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.victorious.launch.core.island.IslandLock
 import com.victorious.launch.core.island.IslandPolicy
 import com.victorious.launch.launcher.AppCatalog
 import com.victorious.launch.theme.Cyan
@@ -40,6 +41,8 @@ fun IslandScreen(
     var confirmWipe by remember { mutableStateOf(false) }
     var confirmLock by remember { mutableStateOf(false) }
     var offline by remember { mutableStateOf(false) }
+    var wrongTries by remember { mutableStateOf(island.askedWrongTries()) }
+    var confirmTries by remember { mutableStateOf<Int?>(null) }
     val personalApps = remember { catalog.personal() }
     val workApps = remember { catalog.island() }
 
@@ -110,6 +113,34 @@ fun IslandScreen(
                 )
             }
             Text(IslandPolicy.describeOffline(nonRoot = !island.isProfileOwner()), color = Muted, fontSize = 12.sp)
+            Text("Island's own lock (optional)", color = Cyan, modifier = Modifier.padding(top = 12.dp))
+            Text(
+                "Give Island a lock of its own, separate from your phone's lock, so opening Island apps asks for it.",
+                color = Muted,
+                fontSize = 12.sp,
+            )
+            OutlinedButton(onClick = {
+                island.openIslandLockSetup()
+                note = "Opened Island's lock setup. Choose a PIN, pattern or password there."
+            }) { Text("Set Island's lock") }
+            Text(
+                if (wrongTries == 0) "Erase Island after wrong tries: off" else "Erase Island after $wrongTries wrong tries",
+                color = Muted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            Row {
+                IslandLock.CHOICES.forEach { n ->
+                    TextButton(onClick = {
+                        if (n == 0) {
+                            note = island.setWrongTriesWipe(0, confirmed = false)
+                            wrongTries = 0
+                        } else {
+                            confirmTries = n
+                        }
+                    }) { Text(if (n == 0) "Off" else "$n", color = if (n == wrongTries) Magenta else Cyan) }
+                }
+            }
             Button(
                 onClick = { confirmLock = true },
                 modifier = Modifier.padding(top = 12.dp),
@@ -135,6 +166,21 @@ fun IslandScreen(
                 }) { Text("Freeze all", color = Magenta) }
             },
             dismissButton = { TextButton(onClick = { confirmLock = false }) { Text("Cancel") } },
+        )
+    }
+    confirmTries?.let { n ->
+        AlertDialog(
+            onDismissRequest = { confirmTries = null },
+            title = { Text("Erase Island after $n wrong tries?") },
+            text = { Text(IslandLock.describe(n)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmTries = null
+                    note = island.setWrongTriesWipe(n, confirmed = true)
+                    wrongTries = n
+                }) { Text("Turn on", color = Magenta) }
+            },
+            dismissButton = { TextButton(onClick = { confirmTries = null }) { Text("Cancel") } },
         )
     }
     if (confirmWipe) {

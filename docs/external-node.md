@@ -177,6 +177,8 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
 | `island.app.set` | action | **pinned controller only** | **true for every caller** |
 | `island.app.permission` | action | **pinned controller only** | **true for every caller** |
 | `island.wipe` | destructive | **pinned controller only**, and only while the remote wipe is on | false (a lost phone can't answer) |
+| `phone.wipe.set` | action | **pinned controller only**; turning it on needs root | **true for every caller** |
+| `phone.wipe` | destructive | **pinned controller only**, and only while the whole-phone wipe is on | false (a lost phone can't answer) |
 
 ---
 
@@ -216,6 +218,15 @@ Same callers as above: the pinned controller and VictorLaunch's own UI only.
   prompt: it is for a phone its owner no longer has. Returns `wipe_id` and `state`: `wiping`, `already_wiping` (a wipe
   is under way; nothing new starts) or `no_island`. `dryRun` checks without wiping. VictorLaunch does not check where
   the wipe came from beyond the pinned controller; DroidCommand checks the coordinator's signature first.
+
+## phone.wipe.set / phone.wipe
+
+The rooted whole-phone wipe (`docs/INACTIVITY_WIPE.md`). `phone.wipe.set` takes `enabled` and optional `timer` (JSON
+booleans; `timer` needs `enabled`), waits for Allow, and answers the `island.wipe_timer.get` state, which now also
+carries `phone_wipe_enabled` and `phone_wipe_on_timer`. Turning it on fails with `not_available` unless Dev panel →
+Allow root is on and `su` gives uid 0. `phone.wipe` takes `wipe_id` only and `destructive: true`, and answers `state`:
+`resetting` (the factory reset was asked through root), `island_instead` (root failed, so Island is being erased) or
+`no_island`. While the whole-phone wipe is off it fails with `capability_off`.
 
 ## island.apps.list / island.app.set / island.app.permission
 

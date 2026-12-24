@@ -31,6 +31,9 @@ object InactivityWipeController {
     private const val NOTIFY_WARNING = 7301
     private const val NOTIFY_WIPED = 7302
 
+    /** What [remoteWipe] did. */
+    enum class RemoteWipeStart { STARTED, ALREADY_UNDER_WAY, NO_ISLAND }
+
     /** Registers the unlock listener and checks once. Called from `VictorLaunchApp.onCreate`. */
     fun start(context: Context) {
         if (inWorkProfile(context)) return
@@ -63,11 +66,19 @@ object InactivityWipeController {
     fun check(context: Context) {
         if (inWorkProfile(context)) return
         val store = InactivityWipeStore(context)
-        if (store.wipeRequestedAtMs() > 0L && !IslandManager(context).hasWorkProfile()) {
-            store.clearAfterWipe()
-            cancelAlarm(context)
-            notify(context, NOTIFY_WIPED, context.getString(R.string.island_wipe_done))
-            return
+        val remote = store.remoteWipeId() != null
+        if (store.wipeRequestedAtMs() > 0L || remote) {
+            if (!IslandManager(context).hasWorkProfile()) {
+                store.clearAfterWipe()
+                cancelAlarm(context)
+                notify(context, NOTIFY_WIPED, context.getString(if (remote) R.string.island_remote_wipe_done else R.string.island_wipe_done))
+                return
+            }
+            if (remote) {
+                // An accepted remote wipe runs to the end whatever the inactivity wipe's settings say.
+                wipe(context, store)
+                return
+            }
         }
         when (val d = InactivityWipe.decide(store.settings(), store.lastUnlock(), InactivityWipeStore.now(context), store.warned())) {
             WipeDecision.Off -> cancelAlarm(context)
@@ -80,6 +91,19 @@ object InactivityWipeController {
                 schedule(context, d.checkAgainInMs)
             }
         }
+    }
+
+    /**
+     * Start erasing Island for remote wipe [wipeId]. The caller checked that the remote wipe is on. A wipe already
+     * under way is left as it is, so a repeated request starts nothing new.
+     */
+    fun remoteWipe(context: Context, wipeId: String): RemoteWipeStart {
+        val store = InactivityWipeStore(context)
+        if (store.remoteWipeId() != null) return RemoteWipeStart.ALREADY_UNDER_WAY
+        if (!IslandManager(context).hasWorkProfile()) return RemoteWipeStart.NO_ISLAND
+        store.markRemoteWipe(wipeId, System.currentTimeMillis())
+        wipe(context, store)
+        return RemoteWipeStart.STARTED
     }
 
     private fun wipe(context: Context, store: InactivityWipeStore) {

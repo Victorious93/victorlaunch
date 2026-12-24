@@ -107,6 +107,23 @@ object KnownFleetApps {
             KnownFleetApp("victorbots", "VictorBots", listOf("com.victorious.bots"), FleetKind.OTHER, "Victorious93/VictorBots"),
             KnownFleetApp("termux", "Termux", listOf("com.termux"), FleetKind.OTHER, "Victorious93/VictorSuite"),
             KnownFleetApp("shizukuv", "ShizukuV", listOf("com.victorious.shizukuv"), FleetKind.OTHER, "Victorious93/ShizukuV"),
+            // Added Dec 24, 2026 at Victorious's pick. Each shows as Coming soon until the feed has a download.
+            KnownFleetApp("victorroot", "VictorRoot", listOf("com.victorious.victorroot"), FleetKind.OTHER, "Victorious93/VictorRoot"),
+            KnownFleetApp("academy", "Victorious Academy", listOf("framework.victorious.networking.v2"), FleetKind.OTHER, "Victorious93/Victorious-Academy"),
+            KnownFleetApp("notes", "VictorNotes", listOf("ai.victorious.notes", "ai.victorious.notes.debug"), FleetKind.OTHER, "Victorious93/VictorNotes"),
+            KnownFleetApp("store", "Victorious Store", listOf("com.victorious.store", "com.victorious.store.debug"), FleetKind.OTHER, "Victorious93/VictoriousStore"),
+            KnownFleetApp("tether", "VictorTether", listOf("com.victorious.tether"), FleetKind.OTHER, "Victorious93/VictorTether"),
+            KnownFleetApp("victorauth", "VictorAuth", listOf("com.victorious.victorauth", "com.victorious.victorauth.debug"), FleetKind.OTHER, "Victorious93/VictorAuth"),
+            KnownFleetApp("rustdeskv", "RustDeskV", listOf("com.victorious.rustdeskv"), FleetKind.OTHER, "Victorious93/rustdeskV"),
+            KnownFleetApp("victordrax", "VictorDrax", listOf("com.victorious.victordrax"), FleetKind.OTHER, "Victorious93/victordrax"),
+            KnownFleetApp("recovery", "VictorRecovery Companion", listOf("com.victorious.recovery"), FleetKind.OTHER, "Victorious93/VictorRecovery-Companion"),
+            KnownFleetApp("fleetguide", "Fleet Guide", listOf("ai.victorious.fleetguide"), FleetKind.OTHER, "Victorious93/Fleet-Guide"),
+            KnownFleetApp("victorbase", "VictorBase", listOf("com.victorious.victorbase"), FleetKind.OTHER, "Victorious93/VictorBase"),
+            KnownFleetApp("victorsignal", "VictorSignal", listOf("com.victorious.victorsignal"), FleetKind.OTHER, "Victorious93/VictorSignal"),
+            KnownFleetApp("mindmap", "VictorMindMap", listOf("com.victorious.mindmap"), FleetKind.OTHER, "Victorious93/VictorMindMap"),
+            KnownFleetApp("trade", "VictorTrade", listOf("com.victorious.trade"), FleetKind.OTHER, "Victorious93/victortrade"),
+            KnownFleetApp("charge", "VictorCharge", listOf("com.victorious.charge"), FleetKind.OTHER, "Victorious93/VictorCharge"),
+            KnownFleetApp("victorbreach", "VictorBreach", listOf("com.victorious.victorbreach"), FleetKind.OTHER, "Victorious93/VictorBreach"),
         )
 
     fun kindForPackage(packageName: String): FleetKind =

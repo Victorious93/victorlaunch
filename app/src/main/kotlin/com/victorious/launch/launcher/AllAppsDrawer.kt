@@ -10,6 +10,8 @@ import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.outlined.Assistant
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.DisposableEffect
 import androidx.core.content.ContextCompat
@@ -239,33 +241,50 @@ fun AllAppsDrawer(
     }
     if (askDroidCommand) AskDroidCommandDialog(activity, initial = query, onDismiss = { askDroidCommand = false })
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+        // Header: title, then the assistant, the store and Close, so the search field stays clear.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Apps", color = colors.onBackground, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text("Apps", color = colors.onBackground, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+            androidx.compose.material3.IconButton(onClick = {
+                // A pinned DroidCommand takes the question in the search box; else the phone's assistant.
+                if (droidCommandReady(activity)) {
+                    askDroidCommand = true
+                } else if (!openAssistant(activity)) {
+                    Toast.makeText(activity, "No assistant is set up on this phone", Toast.LENGTH_SHORT).show()
+                }
+            }) {
+                Icon(androidx.compose.material.icons.Icons.Outlined.Assistant, contentDescription = "Assistant", tint = colors.onBackground)
+            }
+            if (storeTap != null && settings != null) {
+                StoreIconButton(onTap = storeTap, onLongPress = {
+                    settings.setDefaultAppStore(null)
+                    storeTap()
+                })
+            }
             TextButton(onClick = onClose) { Text("Close", color = colors.primary) }
         }
-        OutlinedTextField(
+        // One pill-shaped field: search icon, a one-line hint, clear and mic. Math, web and "> commands"
+        // all still work from here; the hint stays short so it never wraps.
+        androidx.compose.material3.TextField(
             value = query,
             onValueChange = { query = it },
-            modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(bottom = 8.dp),
-            placeholder = { Text("Search apps, math, web (> for commands)", color = colors.muted) },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(top = 4.dp, bottom = 10.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+            placeholder = {
+                Text(
+                    "Search apps and the web",
+                    color = colors.muted,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            },
             singleLine = true,
+            leadingIcon = { Icon(androidx.compose.material.icons.Icons.Outlined.Search, contentDescription = null, tint = colors.muted) },
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.IconButton(onClick = {
-                    // A pinned DroidCommand takes the question in the search box; else the phone's assistant.
-                    if (droidCommandReady(activity)) {
-                        askDroidCommand = true
-                    } else if (!openAssistant(activity)) {
-                        Toast.makeText(activity, "No assistant is set up on this phone", Toast.LENGTH_SHORT).show()
+                if (query.isNotEmpty()) {
+                    androidx.compose.material3.IconButton(onClick = { query = "" }) {
+                        Icon(androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Clear search", tint = colors.muted)
                     }
-                }) {
-                    Icon(androidx.compose.material.icons.Icons.Outlined.Assistant, contentDescription = "Assistant", tint = colors.muted)
-                }
-                if (storeTap != null && settings != null) {
-                    StoreIconButton(onTap = storeTap, onLongPress = {
-                        settings.setDefaultAppStore(null)
-                        storeTap()
-                    })
                 }
                 // Tap: voice search here. Long-press: open DroidCommand's chat (nothing is passed to it).
                 androidx.compose.foundation.layout.Box(
@@ -294,8 +313,10 @@ fun AllAppsDrawer(
                 TextFieldDefaults.colors(
                     focusedTextColor = colors.onBackground,
                     unfocusedTextColor = colors.onBackground,
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
+                    focusedContainerColor = colors.tile.copy(alpha = 0.85f),
+                    unfocusedContainerColor = colors.tile.copy(alpha = 0.85f),
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
                     cursorColor = colors.primary,
                 ),
         )
@@ -319,25 +340,6 @@ fun AllAppsDrawer(
                 )
             }
         }
-        if (query.isNotBlank() && paletteQuery == null) {
-            com.victorious.launch.search.CustomShortcutRows(query, activity, settings)
-        }
-        if (query.isNotBlank() && paletteQuery == null) {
-            com.victorious.launch.search.ContactRows(query, activity, settings)
-        }
-        if (query.isNotBlank() && paletteQuery == null) {
-            com.victorious.launch.search.ShortcutRows(query, activity, source, settings)
-            com.victorious.launch.search.FleetShortcutRows(query, activity)
-            com.victorious.launch.search.SettingsRows(query, activity, settings)
-        }
-        if (query.isNotBlank() && UrlToolsActions.matches(query)) {
-            TextButton(onClick = onOpenUrlTools) {
-                Text("${UrlToolsActions.TITLE} — ${UrlToolsActions.SUBTITLE}", color = colors.primary)
-            }
-        }
-        if (query.isNotBlank()) {
-            com.victorious.launch.search.SearchExtrasRows(query, activity, settings)
-        }
         Row {
             TextButton(onClick = { onTab(0) }, modifier = Modifier.tabSemantics(tab == 0)) {
                 Text("Personal", color = if (tab == 0) colors.primary else colors.muted)
@@ -348,7 +350,8 @@ fun AllAppsDrawer(
                 }
             }
         }
-        if (tab == 0) {
+        // Category chips do nothing while searching (search covers every app), so they step aside.
+        if (tab == 0 && query.isBlank()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 item { Chip("All", section == "all") { section = "all" } }
                 if (newApps.isNotEmpty()) {
@@ -440,7 +443,14 @@ fun AllAppsDrawer(
         }
         val look = settings?.homeLayout() ?: com.victorious.launch.core.launcher.HomeLayoutConfig()
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
-        val cellH = ((maxHeight - 8.dp * (look.drawerRows - 1)) / look.drawerRows).coerceAtLeast(56.dp)
+        // Cell height comes from the drawer's full grid area. While searching, keep the height from
+        // before the search so icons keep their size instead of shrinking into a squeezed box.
+        val fullCellH = ((maxHeight - 8.dp * (look.drawerRows - 1)) / look.drawerRows).coerceAtLeast(56.dp)
+        val screenCellH =
+            ((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.62f) / look.drawerRows).coerceAtLeast(72.dp)
+        val stableCellH = remember(look.drawerRows) { arrayOfNulls<androidx.compose.ui.unit.Dp>(1) }
+        if (query.isBlank()) stableCellH[0] = fullCellH
+        val cellH = if (query.isBlank()) fullCellH else stableCellH[0] ?: screenCellH
         @Composable
         fun DrawerCell(app: LaunchableApp) {
             androidx.compose.foundation.layout.Box(Modifier.height(cellH), contentAlignment = androidx.compose.ui.Alignment.Center) {
@@ -578,6 +588,27 @@ fun AllAppsDrawer(
                 }
             }
             items(filtered, key = { it.component }) { app -> DrawerCell(app) }
+            // While searching: app matches first, then shortcuts, contacts, settings and web, in the same
+            // scrolling list, so the other results no longer squeeze the app icons.
+            if (query.isNotBlank()) {
+                item(key = "search-extras", span = { GridItemSpan(maxLineSpan) }) {
+                    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        if (paletteQuery == null) {
+                            com.victorious.launch.search.CustomShortcutRows(query, activity, settings)
+                            com.victorious.launch.search.ContactRows(query, activity, settings)
+                            com.victorious.launch.search.ShortcutRows(query, activity, source, settings)
+                            com.victorious.launch.search.FleetShortcutRows(query, activity)
+                            com.victorious.launch.search.SettingsRows(query, activity, settings)
+                        }
+                        if (UrlToolsActions.matches(query)) {
+                            TextButton(onClick = onOpenUrlTools) {
+                                Text("${UrlToolsActions.TITLE} — ${UrlToolsActions.SUBTITLE}", color = colors.primary)
+                            }
+                        }
+                        com.victorious.launch.search.SearchExtrasRows(query, activity, settings)
+                    }
+                }
+            }
         }
         if (letters.size >= 3) {
             FastScrollBar(letters) { index -> gridState.scrollToItem(headerItems + index) }

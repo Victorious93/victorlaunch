@@ -132,7 +132,10 @@ The release cert slot is **TBD** and does not authorize.
 
 1. Install DroidCommand AI (debug build) on the same phone.
 2. If that APK’s cert matches the pin, VictorLaunch binds its bridge every 15 seconds and sends `node.status.get` targeted at `controller`. No Settings tap is required.
-3. Settings → **Pair controller** can still record an extra pairing row (same package, whatever cert is installed).
+3. Settings → **Fleet** → **Pair DroidCommand AI** says whether the installed DroidCommand AI is trusted and shows its key next to the pinned one. **Check connection** runs one status pull and says in plain words what happened.
+4. If the installed build has another key, **Pair DroidCommand AI** shows both keys and asks before it records an extra pairing row. A paired row never gets full control.
+
+[Certain] DroidCommand AI builds before droidcommand-AI PR #555 export no `ai.droidcommand.app.action.BRIDGE` service, so the pull fails with "Controller offline" even when the key is trusted.
 
 If the app is not installed, the cert does not match the pin (or extra pairing), or the bridge is not exported, the tray tells you that. It still does not fill in fake Mesh/VPN/SMS rows.
 

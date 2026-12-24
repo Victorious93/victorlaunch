@@ -66,6 +66,13 @@ import com.victorious.launch.theme.Magenta
 import com.victorious.launch.theme.Muted
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.victorious.launch.core.protocol.ControllerPairCheck
+import com.victorious.launch.core.protocol.ControllerPairing
+import com.victorious.launch.status.ControllerClient
+import com.victorious.launch.status.plainReason
 
 @Composable
 fun SettingsScreen(
@@ -165,7 +172,6 @@ fun SettingsScreen(
     // True while the pending import is a restore from an automatic backup.
     var pendingRestore by remember { mutableStateOf(false) }
     var showAutoBackups by remember { mutableStateOf(false) }
-    val pairing = settings.pairedController()
     val createDocument =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
@@ -360,36 +366,102 @@ fun SettingsScreen(
             ) { Text("Open default-home settings") }
         }
         Section("Pair controller") {
+            val pairScope = rememberCoroutineScope()
+            var pairRev by remember { mutableIntStateOf(0) }
+            var pairNote by remember { mutableStateOf<String?>(null) }
+            var linkNote by remember { mutableStateOf<String?>(null) }
+            var checking by remember { mutableStateOf(false) }
+            var confirmKey by remember { mutableStateOf<String?>(null) }
+            val pairClient = remember { ControllerClient(activity, settings) }
+            val pairCheck =
+                remember(pairRev) {
+                    ControllerPairing.check(
+                        installed = pairClient.controllerInstalled(),
+                        seenCerts = SigningCerts.forPackage(activity.packageManager, Protocol.CONTROLLER_PACKAGE),
+                        extraPairing = settings.extraPairings().firstOrNull(),
+                    )
+                }
+            val seenKey =
+                when (pairCheck) {
+                    is ControllerPairCheck.Pinned -> pairCheck.seen
+                    is ControllerPairCheck.PairedOnDevice -> pairCheck.seen
+                    is ControllerPairCheck.Unpinned -> pairCheck.seen
+                    else -> null
+                }
+            Text(
+                ControllerPairing.describe(pairCheck),
+                color = if (pairCheck is ControllerPairCheck.Pinned || pairCheck is ControllerPairCheck.PairedOnDevice) Cyan else Magenta,
+                fontSize = 14.sp,
+            )
             Text(
                 buildString {
-                    append("Pinned debug controller ${TrustedPeers.CONTROLLER_PACKAGE}\n")
-                    append("SHA-256 ${TrustedPeers.CONTROLLER_DEBUG_CERT_SHA256}\n")
-                    append("Release cert: TBD (not trusted until filled in).\n")
-                    if (pairing == null) {
-                        append("No extra pairing row. Status pulls if the installed APK matches the debug pin.")
-                    } else {
-                        append("Extra pairing: ${pairing.packageName}\nSHA-256 ${pairing.certSha256}")
-                    }
+                    append("Pinned key for ${TrustedPeers.CONTROLLER_PACKAGE} (debug):\n${TrustedPeers.CONTROLLER_DEBUG_CERT_SHA256}\n")
+                    append("Installed DroidCommand AI key:\n${seenKey ?: "none"}\n")
+                    append("Release key: not set yet, so release builds are not trusted.")
+                    settings.pairedController()?.let { append("\nPaired on this phone:\n${it.certSha256}") }
                 },
                 color = Muted,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 6.dp),
             )
             Button(
                 onClick = {
-                    val certs = SigningCerts.forPackage(activity.packageManager, Protocol.CONTROLLER_PACKAGE)
-                    if (certs.isEmpty()) {
-                        note = "DroidCommand AI is not installed"
-                    } else {
-                        settings.pairController(Protocol.CONTROLLER_PACKAGE, certs.first())
-                        note = "Paired ${Protocol.CONTROLLER_PACKAGE}"
+                    when (val check = pairCheck) {
+                        ControllerPairCheck.NotInstalled -> pairNote = "Install DroidCommand AI first (Fleet apps → Install / Update)."
+                        is ControllerPairCheck.UnreadableSigner -> pairNote = ControllerPairing.describe(check)
+                        is ControllerPairCheck.Pinned -> pairNote = "Nothing to pair: the installed DroidCommand AI already has the pinned key."
+                        is ControllerPairCheck.PairedOnDevice -> pairNote = "Already paired with this key."
+                        is ControllerPairCheck.Unpinned -> confirmKey = check.seen
                     }
+                    pairRev++
                 },
                 modifier = Modifier.padding(top = 8.dp),
             ) { Text("Pair DroidCommand AI") }
-            TextButton(onClick = {
-                settings.unpairController()
-                note = "Unpaired"
-            }) { Text("Clear pairing", color = Magenta) }
+            OutlinedButton(
+                enabled = !checking,
+                onClick = {
+                    checking = true
+                    linkNote = "Checking…"
+                    pairScope.launch {
+                        linkNote = runCatching { pairClient.pullSnapshots().plainReason() }
+                            .getOrElse { "Check failed (${it.message ?: it.javaClass.simpleName})." }
+                        checking = false
+                    }
+                },
+                modifier = Modifier.padding(top = 4.dp),
+            ) { Text("Check connection") }
+            pairNote?.let { Text(it, color = LocalFleetColors.current.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)) }
+            linkNote?.let { Text(it, color = LocalFleetColors.current.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)) }
+            if (settings.pairedController() != null) {
+                TextButton(onClick = {
+                    settings.unpairController()
+                    pairNote = "Pairing cleared."
+                    pairRev++
+                }) { Text("Clear pairing", color = Magenta) }
+            }
+            confirmKey?.let { key ->
+                AlertDialog(
+                    onDismissRequest = { confirmKey = null },
+                    title = { Text("Trust this DroidCommand AI?") },
+                    text = {
+                        Text(
+                            "Its signing key isn't the pinned one. Trust it only if you installed this build yourself, " +
+                                "because any app can call itself DroidCommand AI.\n\nInstalled key:\n$key\n\nPinned key:\n" +
+                                "${TrustedPeers.CONTROLLER_DEBUG_CERT_SHA256}\n\nA paired key can share status. Its action requests still follow " +
+                                "the Allow other peers switch, and it never gets full control. Clear pairing undoes this.",
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            settings.pairController(Protocol.CONTROLLER_PACKAGE, key)
+                            confirmKey = null
+                            pairNote = "Paired. VictorLaunch now trusts this key."
+                            pairRev++
+                        }) { Text("Trust this key") }
+                    },
+                    dismissButton = { TextButton(onClick = { confirmKey = null }) { Text("Cancel") } },
+                )
+            }
         }
         Section("DroidCommand AI full control") {
             Text(

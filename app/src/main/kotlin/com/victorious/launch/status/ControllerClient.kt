@@ -159,3 +159,30 @@ sealed class PullResult {
 
     data class RemoteError(val category: String) : PullResult()
 }
+
+/** One plain sentence for Settings → Pair DroidCommand AI: what the last status pull found and why. */
+fun PullResult.plainReason(): String =
+    when (this) {
+        is PullResult.Ok ->
+            if (snapshots.isEmpty()) {
+                "Connected. DroidCommand AI answered, but it has no fleet status to share yet."
+            } else {
+                "Connected. DroidCommand AI shared status for ${snapshots.size} app(s)."
+            }
+        PullResult.MissingController -> "DroidCommand AI isn't installed."
+        PullResult.NotPaired -> "Not paired yet."
+        PullResult.Unauthorized -> "VictorLaunch doesn't trust the installed DroidCommand AI's signing key."
+        is PullResult.Unreachable ->
+            if (reason.contains("not exported")) {
+                "The key is trusted, but this DroidCommand AI build doesn't answer status requests. A DroidCommand AI update adds that."
+            } else {
+                "DroidCommand AI didn't answer ($reason)."
+            }
+        is PullResult.RemoteError ->
+            when (category) {
+                "unauthorized" -> "DroidCommand AI refused VictorLaunch because it doesn't trust this VictorLaunch build's signing key."
+                "replay_detected", "expired" -> "DroidCommand AI refused a stale request. Check the phone's clock, then try again."
+                "unsupported_op" -> "This DroidCommand AI build doesn't answer status requests yet."
+                else -> "DroidCommand AI answered with an error ($category)."
+            }
+    }

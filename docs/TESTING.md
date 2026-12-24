@@ -243,6 +243,15 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
     pick a black card at 50%. **Pass:** a half-dark card shows behind it, and the Text section says
     its text can't be changed. Restart the phone. **Pass:** sizes, places and looks are still there.
 
+12. **Long-press menu fits the screen.** Long-press an app in the dock and one high on home.
+    **Pass:** the whole menu sits between the status bar and the navigation buttons, and if it is
+    long it scrolls so **Remove from here** and **Uninstall** can be reached.
+13. **Pair DroidCommand AI.** Settings → **Fleet** → **Pair DroidCommand AI**. **Pass:** the card says
+    in one line whether DroidCommand AI is trusted and shows its key next to the pinned key. Tap
+    **Check connection**. **Pass:** it says *Connected* with a DroidCommand AI build that has the status
+    bridge (droidcommand-AI PR #555), or says that the build doesn't answer status requests with an
+    older one. With a build signed by another key, **Pair DroidCommand AI** asks before trusting it.
+
 ## Also new since Dec 22 (no separate check needed)
 
 PRs #74 to #116 add folder and dock editing, Undo after removing items, a

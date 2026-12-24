@@ -15,8 +15,10 @@ class FleetIconsTest {
     @Test
     fun urlsPointAtTheReleaseTagInTheAppsOwnRepo() {
         val urls = FleetIcons.urls(app("Victorious93/victorsms"))
-        assertEquals("https://raw.githubusercontent.com/Victorious93/victorsms/v0.4.0/fastlane/metadata/android/en-US/images/icon.png", urls.first())
-        assertEquals(FleetIcons.CANDIDATE_PATHS.size + 1, urls.size)
+        // The app's own launcher icon first: a fork's store icon can still be the upstream app's.
+        assertEquals("https://raw.githubusercontent.com/Victorious93/victorsms/v0.4.0/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png", urls.first())
+        assertEquals(FleetIcons.CANDIDATE_PATHS.size + 2, urls.size)
+        assertEquals("https://raw.githubusercontent.com/Victorious93/victorsms/HEAD/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png", urls[urls.size - 2])
         assertEquals("https://raw.githubusercontent.com/Victorious93/victorsms/HEAD/fastlane/metadata/android/en-US/images/icon.png", urls.last())
         assertTrue(urls.all { FleetIcons.isAllowedIconUrl(it) })
     }
@@ -44,7 +46,7 @@ class FleetIconsTest {
         assertTrue(FleetIcons.fresh(0, 6 * day, hit = true))
         assertFalse(FleetIcons.fresh(0, 8 * day, hit = true))
         assertFalse(FleetIcons.fresh(0, 2 * day, hit = false))
-        assertEquals("com.victorious.sms@v0.4.0", FleetIcons.cacheName(app("Victorious93/victorsms")))
+        assertEquals("v2-com.victorious.sms@v0.4.0", FleetIcons.cacheName(app("Victorious93/victorsms")))
         assertNull(FleetIcons.cacheName(app("Victorious93/victorsms", id = "a/b")))
     }
 }

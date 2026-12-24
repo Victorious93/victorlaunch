@@ -8,11 +8,14 @@ import com.victorious.launch.core.fleet.KnownFleetApps
  *
  * Order of evidence, strongest first:
  * 1. a category the user picked for the app (applied by the caller, see [DrawerModel.decodeOverrides]),
- * 2. fleet membership by exact package (never by the `com.victorious.` prefix, which the user's
+ * 2. the user's Victorious Arcade games by exact package ([ARCADE_PACKAGES]),
+ * 3. fleet membership by exact package (never by the `com.victorious.` prefix, which the user's
  *    standalone apps share),
- * 3. a table of well-known packages,
- * 4. words in the app's label and package name,
- * 5. the category the app declares in its manifest (often wrong: AI chat apps, clocks and
+ * 4. a table of well-known packages, including the app stores in [AppStores.KNOWN] and
+ *    [MORE_STORES], then apps that Android lists as app markets (`marketPackages`, from
+ *    CATEGORY_APP_MARKET),
+ * 5. words in the app's label and package name,
+ * 6. the category the app declares in its manifest (often wrong: AI chat apps, clocks and
  *    e-books declare "productivity" or "maps"), then the system flag.
  */
 object AppClassifier {
@@ -22,6 +25,41 @@ object AppClassifier {
             "com.victorious.match",
             "com.victorious.victoryped",
             "com.victorious.akbaracademy",
+        )
+
+    /**
+     * The user's gaming apps ("Victorious Arcade", kept apart from the fleet; user's words, Dec 2026),
+     * by the application ids their repos build. BOZ is in that group but the user asked to keep it out
+     * of the Arcade folder, so its packages are never listed here.
+     * - Dolphin-V: `org.dolphinemu.dolphinemu` (keeps upstream Dolphin's id; `.debug` on debug builds)
+     * - Vita3K-Android-V: `org.vita3k.emulator` (`.debug` on debug builds)
+     * - Shipwright-Ports-V (Ship of Harkinian): `com.linkzenic.soh`, test APKs `com.linkzenic.soh.touchcontroltest`
+     * - VictorLink64: `org.victoriousframework.victorlink64` (`.debug` on debug builds)
+     * - victorops-zombies (Victor Zombies): `com.victorious.zombie`
+     * Dolphin and Vita3K keep their upstream ids, so the upstream apps land in Arcade too.
+     */
+    val ARCADE_PACKAGES: Set<String> =
+        setOf(
+            "org.dolphinemu.dolphinemu",
+            "org.dolphinemu.dolphinemu.debug",
+            "org.vita3k.emulator",
+            "org.vita3k.emulator.debug",
+            "com.linkzenic.soh",
+            "com.linkzenic.soh.touchcontroltest",
+            "org.victoriousframework.victorlink64",
+            "org.victoriousframework.victorlink64.debug",
+            "com.victorious.zombie",
+        )
+
+    /**
+     * App stores and repository clients beyond the search bar's list ([AppStores.KNOWN]). Android has
+     * no "app store" flag in the manifest, so stores are found by package, by CATEGORY_APP_MARKET, and
+     * by store words in the label.
+     */
+    val MORE_STORES: Set<String> =
+        setOf(
+            "app.accrescent.client", "foundation.e.apps", "app.grapheneos.apps", "com.uptodown", "com.apkpure.aegon",
+            "com.apkmirror.helper.prod", "com.oppo.market", "com.bbk.appstore", "com.qooapp.qoohelper", "com.taptap.global",
         )
 
     /** Fleet helpers that belong in another tab (Termux is a dev tool the fleet depends on). */
@@ -87,7 +125,7 @@ object AppClassifier {
                 "com.android.calculator2", "com.android.settings", "com.google.android.googlequicksearchbox",
                 "com.google.android.inputmethod.latin", "com.google.android.apps.subscriptions.red",
                 "com.google.android.apps.nbu.files", "com.android.chrome", "org.mozilla.firefox", "com.brave.browser",
-                "com.wireguard.android", "com.google.android.apps.translate", "com.android.vending",
+                "com.wireguard.android", "com.google.android.apps.translate",
                 "com.google.android.apps.helprtc", "com.google.android.apps.walletnfcrel",
             )
             put(AppCategory.MAPS, "com.google.android.apps.maps", "com.waze", "com.ubercab", "me.lyft.android", "com.airbnb.android")
@@ -101,6 +139,7 @@ object AppClassifier {
     /** Checked in order; the first rule with a matching word wins. Words match label or package. */
     private val RULES: List<Pair<AppCategory, List<String>>> =
         listOf(
+            AppCategory.APP_STORES to listOf("app store", "appstore", "f-droid", "droid-ify", "droidify", "obtainium", "aurora store", "app market", "appmarket", "appgallery", "app gallery", "neo store"),
             AppCategory.AI to listOf("chatgpt", "openai", "claude", "anthropic", "gemini", "copilot", "perplexity", "grok", "deepseek", "ollama", "llm", "ai assistant", "ai chat", "base44"),
             AppCategory.READING to listOf("ebook", "e-book", "kindle", "epub", "audiobook", "academy", "learn", "course", "lesson", "quran", "bible", "dictionary", "wikipedia", "books"),
             AppCategory.DEV to listOf("github", "gitlab", "termux", "terminal", "ssh", "adb", "shizuku", "magisk", "kernelsu", "root", "apiclient", "api client", "http", "postman", "code", "devtool", "developer", "nethunter", "wireshark", "nmap", "packet", "pentest", "hacker", "2fa", "authenticator", "otp", "password", "bitwarden", "keepass", "aegis", "vault"),
@@ -134,9 +173,13 @@ object AppClassifier {
         androidCategory: Int? = null,
         isSystem: Boolean = false,
         fleetPackages: Set<String> = FLEET_PACKAGES,
+        marketPackages: Set<String> = emptySet(),
     ): AppCategory {
+        if (packageName in ARCADE_PACKAGES) return AppCategory.ARCADE
         if (packageName in fleetPackages) return AppCategory.FLEET
+        if (packageName in AppStores.KNOWN || packageName in MORE_STORES) return AppCategory.APP_STORES
         KNOWN[packageName]?.let { return it }
+        if (packageName in marketPackages) return AppCategory.APP_STORES
         val pkgWords = packageName.lowercase().replace('_', '.')
         val labelWords = label.lowercase()
         RULES.forEach { (cat, words) ->

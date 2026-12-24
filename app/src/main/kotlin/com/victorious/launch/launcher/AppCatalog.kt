@@ -30,7 +30,7 @@ class AppCatalog(private val context: Context) {
     fun allLaunchable(): List<LaunchableApp> {
         val mine = android.os.Process.myUserHandle()
         val mySerial = userManager.getSerialNumberForUser(mine)
-        val sorting = CategorySorting.read()
+        val sorting = CategorySorting.read(context.packageManager)
         return userManager.userProfiles.flatMap { user ->
             val serial = userManager.getSerialNumberForUser(user)
             launcherApps.getActivityList(null, user).map { info ->
@@ -107,24 +107,36 @@ class AppCatalog(private val context: Context) {
                         isSystem = (info.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0,
                         label = info.label.toString(),
                         fleetPackages = sorting.fleet,
+                        marketPackages = sorting.markets,
                     ),
         )
 }
 
-/** What sorting needs once per app list: the user's picks and the fleet's packages. */
+/** What sorting needs once per app list: the user's picks, the fleet's packages and the app stores Android lists. */
 internal class CategorySorting(
     val overrides: Map<String, com.victorious.launch.core.launcher.AppCategory>,
     val fleet: Set<String>,
+    val markets: Set<String> = emptySet(),
 ) {
     companion object {
-        fun read(): CategorySorting =
-            try {
+        fun read(pm: android.content.pm.PackageManager? = null): CategorySorting {
+            val markets = pm?.let { marketPackages(it) }.orEmpty()
+            return try {
                 val settings = com.victorious.launch.VictorLaunchApp.instance.settings
                 val feed = com.victorious.launch.fleet.FleetApps.loadManifest(settings)?.apps.orEmpty().map { it.applicationId }
-                CategorySorting(settings.categoryOverrides(), com.victorious.launch.core.launcher.AppClassifier.fleetPackages(feed))
+                CategorySorting(settings.categoryOverrides(), com.victorious.launch.core.launcher.AppClassifier.fleetPackages(feed), markets)
             } catch (_: Exception) {
                 // Settings not ready (tests, early start): automatic sorting with the built-in fleet list.
-                CategorySorting(emptyMap(), com.victorious.launch.core.launcher.AppClassifier.FLEET_PACKAGES)
+                CategorySorting(emptyMap(), com.victorious.launch.core.launcher.AppClassifier.FLEET_PACKAGES, markets)
             }
+        }
+
+        /** Apps that declare an app-market screen (CATEGORY_APP_MARKET). Reads the package list only. */
+        private fun marketPackages(pm: android.content.pm.PackageManager): Set<String> =
+            runCatching {
+                val market = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_APP_MARKET)
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(market, 0).map { it.activityInfo.packageName }.toSet()
+            }.getOrDefault(emptySet())
     }
 }

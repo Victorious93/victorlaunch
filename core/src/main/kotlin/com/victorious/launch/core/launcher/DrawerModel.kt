@@ -9,6 +9,7 @@ import kotlinx.serialization.json.Json
 /** Auto categories for drawer tabs, in chip order. [AppClassifier] picks one for each app. */
 enum class AppCategory(val title: String) {
     FLEET("Fleet"),
+    ARCADE("Arcade"),
     AI("AI"),
     SOCIAL("Social"),
     MEDIA("Media"),
@@ -16,6 +17,7 @@ enum class AppCategory(val title: String) {
     PRODUCTIVITY("Work"),
     DEV("Dev & Security"),
     TOOLS("Tools"),
+    APP_STORES("App stores"),
     MAPS("Travel"),
     READING("Learn & Read"),
     NEWS("News"),
@@ -38,7 +40,8 @@ object DrawerModel {
         isSystem: Boolean = false,
         label: String = "",
         fleetPackages: Set<String> = AppClassifier.FLEET_PACKAGES,
-    ): AppCategory = AppClassifier.categorize(packageName, label, androidCategory, isSystem, fleetPackages)
+        marketPackages: Set<String> = emptySet(),
+    ): AppCategory = AppClassifier.categorize(packageName, label, androidCategory, isSystem, fleetPackages, marketPackages)
 
     /** Categories the user picked for apps, keyed by package. Unknown names are dropped. */
     fun decodeOverrides(raw: String?): Map<String, AppCategory> {

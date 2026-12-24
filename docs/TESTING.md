@@ -243,6 +243,15 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
     pick a black card at 50%. **Pass:** a half-dark card shows behind it, and the Text section says
     its text can't be changed. Restart the phone. **Pass:** sizes, places and looks are still there.
 
+12. **Arcade, App stores and the fleet app list.** Open the drawer. **Pass:** an **Arcade** chip
+    holds the arcade games you have installed (Dolphin-V, Vita3K, Ship of Harkinian, VictorLink64,
+    Victor Zombies) and BOZ is not in it. **Pass:** an **App stores** chip holds Play Store and F-Droid
+    (or whichever stores you have). Long-press any app → **Move to category**. **Pass:** Arcade and App
+    stores are both offered. On the Fleet page, **Get more fleet apps** → **Edit list** → **Remove**
+    one app. **Pass:** it leaves the card and the Install / Update screen. On Install / Update, **⋮**
+    on a row → **Remove from this list**, then tap **Refresh list**. **Pass:** both removed apps come
+    back.
+
 ## Also new since Dec 22 (no separate check needed)
 
 PRs #74 to #116 add folder and dock editing, Undo after removing items, a
@@ -266,6 +275,7 @@ anything there looks wrong while you test, add a line to the table.
 | 9 | Redesign: look, Settings, drawer, Mods, GitHub | | | not run | |
 | 10 | Settings per app | | | not run | |
 | 11 | Widget move, resize and look | | | not run | |
+| 12 | Arcade, App stores, fleet app list | | | not run | |
 
 ---
 Victorious Framework · VictorLaunch

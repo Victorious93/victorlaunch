@@ -63,6 +63,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import com.victorious.launch.core.fleet.FleetDirectInstall
+import com.victorious.launch.core.fleet.FleetListHides
+import androidx.compose.foundation.horizontalScroll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -88,6 +90,13 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
     var progressFrac by remember { mutableStateOf(0f) }
     var feedDate by remember { mutableStateOf<String?>(null) }
     var canInstall by remember { mutableStateOf(canRequestInstalls(activity)) }
+    var hiddenFromList by remember { mutableStateOf(settings.fleetListHidden()) }
+    fun removeFromList(row: FleetPlanRow) {
+        hiddenFromList = FleetListHides.hide(hiddenFromList, listOf(row.app.applicationId))
+        settings.setFleetListHidden(hiddenFromList)
+        FleetListEdits.rev++
+        note = "Removed ${row.app.name} from the list. Tap Refresh list to bring it back."
+    }
     fun refreshFeed() {
         scope.launch {
             busy = "feed"
@@ -105,6 +114,13 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
                 busy = null
             }
         }
+    }
+    fun refreshList() {
+        hiddenFromList = FleetListHides.restoreAll()
+        settings.setFleetListHidden(hiddenFromList)
+        FleetListEdits.rev++
+        note = null
+        refreshFeed()
     }
     fun installFromFeed(row: FleetPlanRow) {
         val asset = FleetDirectInstall.pickAsset(row.app, abis) ?: return
@@ -188,10 +204,12 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
         }
 
     val colors = LocalFleetColors.current
-    val updates = rows.filter { it.state == FleetRowState.UPDATE_AVAILABLE }
-    val toGet = rows.filter { it.state == FleetRowState.NOT_INSTALLED }
-    val current = rows.filter { it.state == FleetRowState.UP_TO_DATE || it.state == FleetRowState.DOWNGRADE }
-    val untrusted = rows.filter { it.state == FleetRowState.UNTRUSTED }
+    val removedCount = rows.count { FleetListHides.isHidden(hiddenFromList, listOf(it.app.applicationId)) }
+    val shown = rows.filterNot { FleetListHides.isHidden(hiddenFromList, listOf(it.app.applicationId)) }
+    val updates = shown.filter { it.state == FleetRowState.UPDATE_AVAILABLE }
+    val toGet = shown.filter { it.state == FleetRowState.NOT_INSTALLED }
+    val current = shown.filter { it.state == FleetRowState.UP_TO_DATE || it.state == FleetRowState.DOWNGRADE }
+    val untrusted = shown.filter { it.state == FleetRowState.UNTRUSTED }
     fun pickFile(row: FleetPlanRow) {
         pending = row
         pickApk.launch(arrayOf("application/vnd.android.package-archive", "*/*"))
@@ -217,6 +235,7 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
                     progressFrac = progressFrac,
                     onInstall = { install(row) },
                     onFromFile = { pickFile(row) },
+                    onRemove = { removeFromList(row) },
                 )
             }
         }
@@ -254,8 +273,15 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 10.dp),
             )
-            TextButton(onClick = { pickManifest.launch(arrayOf("application/json", "*/*")) }) {
-                Text("Load a local manifest", color = colors.primary)
+            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { pickManifest.launch(arrayOf("application/json", "*/*")) }) {
+                    Text("Load a local manifest", color = colors.primary)
+                }
+                if (removedCount > 0) {
+                    TextButton(onClick = { refreshList() }, enabled = busy == null) {
+                        Text("Refresh list ($removedCount removed)", color = colors.primary)
+                    }
+                }
             }
         }
         if (!canInstall) {
@@ -274,6 +300,9 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
             GlassCard(modifier = Modifier.padding(top = 12.dp), accent = colors.secondary) {
                 Text(it, color = colors.secondary, fontSize = 13.sp)
             }
+        }
+        if (rows.isNotEmpty() && shown.isEmpty()) {
+            Text("You removed every app from this list. Tap Refresh list to bring them back.", color = colors.muted, modifier = Modifier.padding(top = 16.dp))
         }
         if (rows.isEmpty() && busy == null) {
             Text("No fleet apps yet. Tap the refresh button to read the fleet feed.", color = colors.muted, modifier = Modifier.padding(top = 16.dp))
@@ -324,6 +353,7 @@ private fun FleetRow(
     progressFrac: Float,
     onInstall: () -> Unit,
     onFromFile: () -> Unit,
+    onRemove: () -> Unit,
 ) {
     val colors = LocalFleetColors.current
     var menu by remember { mutableStateOf(false) }
@@ -355,12 +385,12 @@ private fun FleetRow(
                 row.state == FleetRowState.UNTRUSTED -> StatusPill("Untrusted", PillTone.BAD)
                 else -> StatusPill("From a file", PillTone.NEUTRAL)
             }
-            if (row.trusted) {
-                Box {
-                    IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Outlined.MoreVert, contentDescription = "More for ${row.app.name}", tint = colors.muted)
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = "More for ${row.app.name}", tint = colors.muted)
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (row.trusted) {
                         DropdownMenuItem(
                             text = { Text("Install from a file…") },
                             enabled = busy == null,
@@ -370,6 +400,14 @@ private fun FleetRow(
                             },
                         )
                     }
+                    DropdownMenuItem(
+                        text = { Text("Remove from this list") },
+                        enabled = !downloading,
+                        onClick = {
+                            menu = false
+                            onRemove()
+                        },
+                    )
                 }
             }
         }

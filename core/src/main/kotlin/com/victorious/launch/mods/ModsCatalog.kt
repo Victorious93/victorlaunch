@@ -63,6 +63,12 @@ data class ModsToolSpec(
     val nonRootPath: String,
     val embedStatus: String,
     val risks: String,
+    /** Plain-language "what is this", shown first on the card. Sourced from each project's README. */
+    val about: String = "",
+    /** What people use it for, one short line each. */
+    val goodFor: List<String> = emptyList(),
+    /** What it needs before it works. */
+    val needs: String = "",
 )
 
 object ModsCatalog {
@@ -77,6 +83,16 @@ object ModsCatalog {
                 embedStatus = "skeleton + stock org.lsposed.manager",
                 risks =
                     "Xposed modules run inside other apps. A bad module can steal data or break the system. Reboot to undo. Never install a module you do not trust.",
+                about =
+                    "Vector-V is your fork of JingMatrix's Vector, the maintained LSPosed. It is an Xposed framework: it lets small add-on apps called modules change how other apps and Android itself behave, in memory, while they run. No APK is changed, so a reboot undoes everything. You pick which apps each module may touch.",
+                goodFor =
+                    listOf(
+                        "Tweaks to apps that have no setting for it",
+                        "Privacy and ad modules that hook specific apps",
+                        "System UI changes on a rooted phone",
+                    ),
+                needs =
+                    "Root (Magisk or KernelSU) with Zygisk. It installs as a root module zip, not an app. Its settings open from a notification after reboot, so it may show Not installed here even when it works.",
             ),
             ModsToolSpec(
                 tool = ModsTool.LSPATCH,
@@ -87,6 +103,15 @@ object ModsCatalog {
                 embedStatus = "skeleton; lspatch.jar / native rewriter not vendored",
                 risks =
                     "Patched APKs resign the app. Play Integrity / banking apps may refuse them. Uninstall the patched package to undo. Confirm every install.",
+                about =
+                    "LSPatch-V is your fork of JingMatrix's LSPatch, the rootless partner of Vector. Instead of hooking the whole system, it rewrites one app's APK so that app loads Xposed modules by itself. Manager mode keeps the patched app tied to LSPatch so you can change modules later; integrated mode bakes the modules in.",
+                goodFor =
+                    listOf(
+                        "Running a module on a phone without root",
+                        "Trying a module on one app before rooting",
+                    ),
+                needs =
+                    "No root. The patched app is re-signed, so you uninstall the original first, Play Store updates stop for it, and apps that check their signature or Play Integrity may refuse to run.",
             ),
             ModsToolSpec(
                 tool = ModsTool.GETO,
@@ -97,6 +122,15 @@ object ModsCatalog {
                 embedStatus = "skeleton + stock com.android.geto",
                 risks =
                     "WRITE_SECURE_SETTINGS can hide developer options and change global settings. A banking app may still detect other signals. Revoke the grant in App permissions / appops.",
+                about =
+                    "Geto applies device settings to specific apps. Its author made it to switch Developer options off while a banking app runs, without going into Settings and losing your developer settings. You choose settings per app and Geto writes them for you.",
+                goodFor =
+                    listOf(
+                        "Hiding Developer options from banking apps",
+                        "Per-app system settings without root",
+                    ),
+                needs =
+                    "The WRITE_SECURE_SETTINGS permission, granted once with Shizuku or root. More actions has the grant.",
             ),
             ModsToolSpec(
                 tool = ModsTool.MMRL,
@@ -107,6 +141,15 @@ object ModsCatalog {
                 embedStatus = "skeleton + stock com.dergoogler.mmrl; no repo fetch",
                 risks =
                     "Magisk modules modify the system at boot. A bad zip can bootloop. Keep a recovery path. MMRL is GPLv3; we do not vendor its WebUI.",
+                about =
+                    "MMRL is a module manager and store for Magisk, KernelSU and APatch modules. It browses community module repositories, shows what files a module contains before you install it, installs several at once and handles module dependencies.",
+                goodFor =
+                    listOf(
+                        "Finding and installing root modules from one place",
+                        "Seeing what a module will add before installing it",
+                    ),
+                needs =
+                    "Root with Magisk, KernelSU or APatch to install modules. Without root it can only browse.",
             ),
         )
 

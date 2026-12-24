@@ -136,6 +136,8 @@ class HomeActivity : FragmentActivity() {
         if (appSettings.perAppPending() != null) {
             lifecycleScope.launch(Dispatchers.IO) { com.victorious.launch.perapp.PerAppRunner.restore(this@HomeActivity, appSettings) }
         }
+        // The PC keyboard & mouse widget follows whether Victorious Keyboard is installed.
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { com.victorious.launch.widgets.PcInputWidgets.updateAll(this@HomeActivity) } }
         // One automatic launcher backup a day (Settings → Backup → Restore an automatic backup).
         lifecycleScope.launch(Dispatchers.IO) {
             com.victorious.launch.backup.AutoBackupStore.saveDailyIfDue(this@HomeActivity, appSettings)

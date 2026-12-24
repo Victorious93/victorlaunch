@@ -110,6 +110,7 @@ fun AllAppsDrawer(
 ) {
     val colors = LocalFleetColors.current
     var query by remember { mutableStateOf("") }
+    var askDroidCommand by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     var palette by remember { mutableStateOf<String?>(null) }
     palette?.let { initial ->
@@ -234,6 +235,7 @@ fun AllAppsDrawer(
         settings?.setDrawerTabs(next)
         rev++
     }
+    if (askDroidCommand) AskDroidCommandDialog(activity, initial = query, onDismiss = { askDroidCommand = false })
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Apps", color = colors.onBackground, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -248,7 +250,12 @@ fun AllAppsDrawer(
             trailingIcon = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.IconButton(onClick = {
-                    if (!openAssistant(activity)) Toast.makeText(activity, "No assistant is set up on this phone", Toast.LENGTH_SHORT).show()
+                    // A pinned DroidCommand takes the question in the search box; else the phone's assistant.
+                    if (droidCommandReady(activity)) {
+                        askDroidCommand = true
+                    } else if (!openAssistant(activity)) {
+                        Toast.makeText(activity, "No assistant is set up on this phone", Toast.LENGTH_SHORT).show()
+                    }
                 }) {
                     Icon(androidx.compose.material.icons.Icons.Outlined.Assistant, contentDescription = "Assistant", tint = colors.muted)
                 }

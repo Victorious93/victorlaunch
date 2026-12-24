@@ -103,6 +103,7 @@
         <package android:name="com.victorious.browser" />
         <package android:name="com.victorious.mesh" />
         <package android:name="com.victorious.mango" />
+        <package android:name="com.victorious.victorroot" />
         <package android:name="ai.victorious.filemanager" />
         <package android:name="ai.victorious.filemanager.debug" />
         <package android:name="moe.shizuku.privileged.api" />

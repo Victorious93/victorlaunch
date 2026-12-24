@@ -840,6 +840,30 @@ Pull interval: 15 seconds, controller only. Empty / unknown tiles mean “we hav
 ![Status tray](screenshots/08-status-tray.png)
 *Placeholder: five tiles; some “no data”, none showing invented OK.*
 
+### Low battery alert (optional, off by default)
+
+Settings → **Power tools** → **Low battery alert**. Turn on **Remind me when
+battery is low** and pick a level from **2% to 14%** (5% until you change it)
+with the slider or the −1% and +1% buttons. On Android 13 or newer, Android
+asks once whether VictorLaunch may send notifications; if you say no, the
+switch stays off, and a line with **Open notification settings** shows if
+notifications are blocked later.
+
+- One alert, *Battery at N%*, when the battery reaches your level while not
+  charging. It stays quiet as the battery keeps dropping.
+- Plugging in removes the alert and arms it again. So does the battery
+  climbing 3 points above your level, in case it charged while VictorLaunch
+  was not running. A new level also arms it again.
+- Tap the alert to open Android's battery screen.
+
+How it watches: there is no foreground service and no always-on notification.
+While VictorLaunch runs (as the Home app it usually does), it hears every
+battery change and alerts right away. If Android closed it, a WorkManager check
+runs about every 15 minutes, so the alert can come a few minutes late, and
+later in Doze while the screen is off. If you turn it on when the battery is
+already at or under your level, the alert shows at once. [Certain] the
+once-per-drain rules are unit-tested. [Guessing] Not tested on a phone yet.
+
 ### Network Monitor (optional, off by default)
 
 Home → **cell-tower icon**, or Settings → **Network Monitor**. Everything stays **off** until you enable it and grant **phone state** + **fine location**. Backup import cannot turn it on. History and cell IDs stay on this phone. There is no telemetry, and this feature does not use `INTERNET`. Nothing here was tested on a device.
@@ -1068,6 +1092,7 @@ and a user-supplied URL only when you tap Expand). There is no telemetry.
 | `READ_PHONE_STATE` | Network Monitor RAT / data state. Runtime-granted. Off until you enable the monitor. |
 | `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Serving-cell ID and some signal fields. Runtime-granted. Cell info is blocked by the OS without this. |
 | `INTERNET` | Fleet Install / Update (feed, release APKs, and icons of apps you haven't installed from `raw.githubusercontent.com/Victorious93/…`), GitHub widgets (`https://api.github.com`) and URL Tools (`https://www.virustotal.com` / `https://is.gd` on an explicit tap; unshorten follows the user-supplied URL's hosts only when you tap Expand). Tokens and API keys are in EncryptedSharedPreferences and are not exported. |
+| `POST_NOTIFICATIONS` | Low battery alert on Android 13+. Asked only after you turn the alert on. VictorLaunch posts no other notifications. |
 | `BIND_NOTIFICATION_LISTENER_SERVICE` (on the listener service) | Opt-in notification badges and long-press previews. The OS only binds this after you grant Notification access. Content is not logged or exported. |
 
 Wallpaper is shown with `windowShowWallpaper`. VictorLaunch does not need `SET_WALLPAPER` to display the current wallpaper.

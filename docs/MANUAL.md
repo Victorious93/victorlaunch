@@ -1030,7 +1030,7 @@ Fields with forbidden names (`password`, `token`, `secret`, Twilio fields, …) 
 Settings → **Install / Update fleet apps**.
 
 To take an app off the list, tap **⋮** on its row → **Remove from this list**. On the Fleet page,
-the **Get more fleet apps** card has **Edit list**, with **Remove** beside each app. A removed app
+the **Get more fleet apps** and **Coming soon** cards have **Edit list**, with **Remove** beside each app. A removed app
 leaves both lists; the feed itself is not changed. **Refresh list (N removed)** brings every removed
 app back (on Install / Update it also reads the feed again). [Certain] the list logic is
 unit-tested (`FleetListHidesTest`). [Guessing] Not tested on a phone yet. Removed apps are not in

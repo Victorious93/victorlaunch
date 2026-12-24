@@ -53,6 +53,14 @@ object FleetVpnToggles {
     const val MESH_DISCONNECT_ACTION = "com.victorious.mesh.action.MESH_DISCONNECT"
     const val MESH_ACTIVITY_CLASS = "com.tailscale.ipn.launch.MeshControlActivity"
 
+    // Victorious Mesh's router dashboard (victorious-mesh #48 to #50): router VPN on/off. The class
+    // keeps Tailscale's com.tailscale.ipn namespace inside the com.victorious.mesh package.
+    const val MESH_ROUTER_ON_SHORTCUT = "router_vpn_on"
+    const val MESH_ROUTER_OFF_SHORTCUT = "router_vpn_off"
+    const val MESH_ROUTER_ON_ACTION = "com.victorious.mesh.action.ROUTER_VPN_ON"
+    const val MESH_ROUTER_OFF_ACTION = "com.victorious.mesh.action.ROUTER_VPN_OFF"
+    const val MESH_ROUTER_ACTIVITY_CLASS = "com.tailscale.ipn.launch.RouterVpnActivity"
+
     const val MANGO_ON_SHORTCUT = "vpn_on"
     const val MANGO_OFF_SHORTCUT = "vpn_off"
     const val MANGO_ON_ACTION = "com.victorious.mango.action.VPN_ON"
@@ -66,14 +74,14 @@ object FleetVpnToggles {
     const val MANGO_OFF_LABEL = "Router VPN off"
     const val MANGO_TOGGLE_LABEL = "Router VPN on/off"
 
-    val MESH_ACTIONS: List<String> = listOf(MESH_CONNECT_ACTION, MESH_DISCONNECT_ACTION)
+    val MESH_ACTIONS: List<String> = listOf(MESH_CONNECT_ACTION, MESH_DISCONNECT_ACTION, MESH_ROUTER_ON_ACTION, MESH_ROUTER_OFF_ACTION)
     val MANGO_ACTIONS: List<String> = listOf(MANGO_ON_ACTION, MANGO_OFF_ACTION, MANGO_TOGGLE_ACTION)
     val ALL_ACTIONS: List<String> = MESH_ACTIONS + MANGO_ACTIONS
 
     /** Mesh and router VPN switches. Listed over the bridge, but never opened by it. */
     fun isToggle(a: FleetPublicAction): Boolean =
         a.action in ALL_ACTIONS ||
-            a.shortcutId in setOf(MESH_CONNECT_SHORTCUT, MESH_DISCONNECT_SHORTCUT, MANGO_ON_SHORTCUT, MANGO_OFF_SHORTCUT) ||
+            a.shortcutId in setOf(MESH_CONNECT_SHORTCUT, MESH_DISCONNECT_SHORTCUT, MESH_ROUTER_ON_SHORTCUT, MESH_ROUTER_OFF_SHORTCUT, MANGO_ON_SHORTCUT, MANGO_OFF_SHORTCUT) ||
             a.packageName in setOf(MESH_PACKAGE, MANGO_PACKAGE) && a.kind != FleetActionKind.OPEN && a.kind != FleetActionKind.INFO
 
     fun packageForTrayDomain(domain: String): String? =
@@ -88,6 +96,22 @@ object FleetVpnToggles {
             MESH_PACKAGE -> MESH_ACTIVITY_CLASS
             MANGO_PACKAGE -> MANGO_ACTIVITY_CLASS
             else -> null
+        }
+
+    /**
+     * Router VPN on/off from whichever router app owns router control: Victorious Mesh's router
+     * dashboard, or VictorMango. Empty when the app hasn't published them. Each app shows its own
+     * confirm screen; nothing flips silently.
+     */
+    fun routerActionsFor(packageName: String, capability: PublishedCapability): List<FleetPublicAction> =
+        when (packageName) {
+            MESH_PACKAGE ->
+                listOfNotNull(
+                    resolve("mesh_router_on", MANGO_ON_LABEL, packageName, MESH_ROUTER_ON_SHORTCUT, MESH_ROUTER_ON_ACTION, capability, MESH_ROUTER_ACTIVITY_CLASS),
+                    resolve("mesh_router_off", MANGO_OFF_LABEL, packageName, MESH_ROUTER_OFF_SHORTCUT, MESH_ROUTER_OFF_ACTION, capability, MESH_ROUTER_ACTIVITY_CLASS),
+                )
+            MANGO_PACKAGE -> actionsFor(packageName, capability)
+            else -> emptyList()
         }
 
     fun actionsFor(

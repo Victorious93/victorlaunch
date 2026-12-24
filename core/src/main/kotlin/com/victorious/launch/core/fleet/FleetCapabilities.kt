@@ -119,7 +119,7 @@ object FleetCapabilities {
                 FleetFeature.ROUTER_CONTROL,
                 "a router app such as Victorious Mesh or VictorMango",
                 listOf(FleetVpnToggles.MESH_PACKAGE, FleetVpnToggles.MANGO_PACKAGE),
-                "its router controls open from the Fleet page.",
+                "router VPN on and off, and its router controls, open from the Fleet page's VPN tile.",
                 "no router controls.",
                 needsPin = true,
                 names = mapOf(FleetVpnToggles.MESH_PACKAGE to "Victorious Mesh", FleetVpnToggles.MANGO_PACKAGE to "VictorMango"),

@@ -145,10 +145,21 @@ fun FleetDashboardPage(
                                 tile.freshness == Freshness.STALE || tile.state == StatusTrayState.DEGRADED -> PillTone.WARN
                                 else -> PillTone.GOOD
                             }
-                        val togglePkg = FleetVpnToggles.packageForTrayDomain(tile.domain.wire)
+                        // The VPN tile is the router's: whichever router app owns router control (Mesh's
+                        // router dashboard, else VictorMango). The Mesh tile keeps Mesh's own on/off.
+                        val routerOwner =
+                            if (tile.domain.wire == "vpn") {
+                                remember(tile.id) { FleetCapabilityResolver.handoffPackage(activity, com.victorious.launch.core.fleet.FleetFeature.ROUTER_CONTROL) }
+                            } else {
+                                null
+                            }
+                        val togglePkg = routerOwner ?: FleetVpnToggles.packageForTrayDomain(tile.domain.wire)
                         val toggleActions =
-                            if (togglePkg == null) emptyList()
-                            else FleetVpnToggles.actionsFor(togglePkg, FleetToggleResolver.capability(activity, togglePkg))
+                            when {
+                                togglePkg == null -> emptyList()
+                                tile.domain.wire == "vpn" -> FleetVpnToggles.routerActionsFor(togglePkg, FleetToggleResolver.capability(activity, togglePkg))
+                                else -> FleetVpnToggles.actionsFor(togglePkg, FleetToggleResolver.capability(activity, togglePkg))
+                            }
                         // The router tile opens the router-control owner, whichever fleet app that is.
                         val routerOpen =
                             if (tile.domain.wire != "vpn") {

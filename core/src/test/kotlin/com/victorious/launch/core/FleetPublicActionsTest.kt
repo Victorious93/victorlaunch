@@ -190,3 +190,33 @@ class FleetPublicActionsTest {
         }
     }
 }
+
+class MeshRouterVpnTest {
+    private val T = com.victorious.launch.core.fleet.FleetVpnToggles
+
+    @org.junit.Test
+    fun meshRouterShortcutsWinThenActivity() {
+        val withShortcuts = com.victorious.launch.core.fleet.PublishedCapability(shortcutIds = setOf("router_vpn_on", "router_vpn_off"))
+        val a = T.routerActionsFor(T.MESH_PACKAGE, withShortcuts)
+        org.junit.Assert.assertEquals(listOf("router_vpn_on", "router_vpn_off"), a.map { it.shortcutId })
+        org.junit.Assert.assertTrue(a.all { T.isToggle(it) })
+
+        val withActivity = com.victorious.launch.core.fleet.PublishedCapability(
+            activities = mapOf(
+                T.MESH_ROUTER_ON_ACTION to listOf("com.tailscale.ipn.launch.MeshControlActivity", T.MESH_ROUTER_ACTIVITY_CLASS),
+                T.MESH_ROUTER_OFF_ACTION to listOf(T.MESH_ROUTER_ACTIVITY_CLASS),
+            ),
+        )
+        val b = T.routerActionsFor(T.MESH_PACKAGE, withActivity)
+        org.junit.Assert.assertEquals(listOf(T.MESH_ROUTER_ACTIVITY_CLASS, T.MESH_ROUTER_ACTIVITY_CLASS), b.map { it.activityClass })
+        org.junit.Assert.assertEquals(listOf("Router VPN on", "Router VPN off"), b.map { it.label })
+    }
+
+    @org.junit.Test
+    fun meshWithoutRouterDashboardOffersNoRouterSwitch() {
+        val meshOnly = com.victorious.launch.core.fleet.PublishedCapability(shortcutIds = setOf("mesh_connect", "mesh_disconnect"))
+        org.junit.Assert.assertTrue(T.routerActionsFor(T.MESH_PACKAGE, meshOnly).isEmpty())
+        // The Mesh tile's own on/off is unchanged and never includes the router switch.
+        org.junit.Assert.assertEquals(listOf("mesh_on", "mesh_off"), T.actionsFor(T.MESH_PACKAGE, meshOnly).map { it.id })
+    }
+}

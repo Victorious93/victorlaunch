@@ -102,7 +102,7 @@ class LauncherSmokeTest {
 
     @Test
     fun setupGuide_opensFromSettingsAndCloses() {
-        searchSettings("setup guide")
+        openSettingsPage("Setup & backup")
         Device.scrollTo("Open setup guide").click()
         Device.waitFor(By.text("Set up VictorLaunch"), "the setup guide")
         Device.assertNotBlank("setup-guide")
@@ -125,7 +125,7 @@ class LauncherSmokeTest {
 
     @Test
     fun fleetInstallScreen_opensFromSettings() {
-        searchSettings("fleet apps")
+        openSettingsPage("Fleet")
         Device.scrollTo("Install / Update fleet apps").click()
         SystemClock.sleep(3_000) // reads the public fleet feed
         Device.screenshot("fleet-install")
@@ -213,15 +213,22 @@ class LauncherSmokeTest {
         assertEquals("VictorLaunch restarted over a screen off", pid, Device.pid())
     }
 
+    /** Opens the Settings hub with an empty search, whatever an earlier test left in the field. */
     private fun openSettings() {
         Device.clickDesc("Settings")
-        Device.waitFor(By.text("Search settings"), "the Settings hub search field")
+        Device.waitFor(By.text("VictorLaunch · Victorious Framework"), "the Settings hub header")
+        Device.ui.findObject(By.clazz("android.widget.EditText"))?.let { field ->
+            if (!field.text.isNullOrEmpty() && field.text != "Search settings") {
+                field.clear()
+                Device.ui.waitForIdle()
+            }
+        }
     }
 
-    private fun searchSettings(query: String) {
+    private fun openSettingsPage(title: String) {
         openSettings()
-        val field = Device.waitFor(By.clazz("android.widget.EditText"), "the Settings search field")
-        field.text = query
+        val row = Device.ui.findObject(By.text(title)) ?: Device.scrollTo(title)
+        row.click()
         Device.ui.waitForIdle()
     }
 

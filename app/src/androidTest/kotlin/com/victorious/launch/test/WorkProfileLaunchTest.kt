@@ -58,7 +58,7 @@ class WorkProfileLaunchTest {
 
     private fun parseWorkUser(listing: String): Int =
         listing.lineSequence()
-            .mapNotNull { Regex("UserInfo\\{(\\d+):([^:]*):([0-9a-fA-F]+)}").find(it) }
+            .mapNotNull { Regex("UserInfo\\{(\\d+):([^:]*):([0-9a-fA-F]+)\\}").find(it) }
             .map { it.groupValues[1].toInt() to it.groupValues[3].toInt(16) }
             // FLAG_MANAGED_PROFILE = 0x20
             .firstOrNull { (id, flags) -> id != 0 && flags and 0x20 != 0 }

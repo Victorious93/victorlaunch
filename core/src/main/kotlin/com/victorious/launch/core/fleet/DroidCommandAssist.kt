@@ -34,6 +34,13 @@ object DroidCommandAssist {
         ).toString()
     }
 
+    /** The question for "Ask DroidCommand about this app". Names only the app and its package. */
+    fun aboutAppPrompt(label: String, packageName: String): String {
+        val name = label.trim().ifEmpty { packageName }.take(120)
+        return "What is the Android app \"$name\" (package $packageName)? In a few sentences, say what it " +
+            "does and which permissions or settings are worth checking."
+    }
+
     sealed class Outcome {
         data class Answer(val text: String, val model: String?) : Outcome()
 

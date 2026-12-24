@@ -33,6 +33,7 @@ class FleetShortcutsTest {
         assertEquals(listOf(FleetShortcut.TOOLBOX), FleetShortcuts.search("Tool"))
         assertEquals(listOf(FleetShortcut.TERMINAL, FleetShortcut.TOOLBOX), FleetShortcuts.search("adb"))
         assertEquals(listOf(FleetShortcut.ASSISTANT), FleetShortcuts.search("assistant"))
+        assertEquals(listOf(FleetShortcut.NOTES), FleetShortcuts.search("notes"))
         assertTrue(FleetShortcuts.search("t").isEmpty())
         assertTrue(FleetShortcuts.search("maps").isEmpty())
         assertTrue(FleetShortcuts.search("> shell").isEmpty())
@@ -43,6 +44,7 @@ class FleetShortcutsTest {
         assertNull(FleetShortcut.TERMINAL.intentAction)
         assertEquals("ai.droidcommand.app.action.OPEN_TOOLBOX", FleetShortcut.TOOLBOX.intentAction)
         assertEquals("ai.droidcommand.app.action.OPEN_CHAT", FleetShortcut.ASSISTANT.intentAction)
+        assertEquals("ai.droidcommand.app.action.OPEN_NOTES", FleetShortcut.NOTES.intentAction)
     }
 
     @Test

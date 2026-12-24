@@ -1173,6 +1173,8 @@ Generic `remote.command` / other-peer external control is never auto-enabled, in
 When a fleet app does a job VictorLaunch also does, the fleet app takes it over. The Fleet page's **Working together** card shows who handles each one right now.
 
 - **Ask DroidCommand:** with a DroidCommand whose signature matches the pin installed, the assistant button on the home search bar and in the drawer opens **Ask DroidCommand**. In the drawer, it starts with what you typed. Tap **Ask**: DroidCommand shows its own Allow or Deny screen, answers with the model you set up there, and the answer comes back to VictorLaunch with **Copy**. Nothing is sent before you tap Ask and then Allow. VictorLaunch has no AI code, key or network access for this, and this path never runs tools or commands. Without a pinned DroidCommand, the button opens the phone's own assistant as before.
+- **Ask DroidCommand about an app:** with that pinned DroidCommand installed, an app's long-press menu has **Ask DroidCommand about this app**. It opens the same Ask DroidCommand card with a question already filled in, naming only the app and its package, so you can read or change it before you tap **Ask**. Locked apps don't show it.
+- **DroidCommand Notes:** type "notes" or "memo" in drawer search to open DroidCommand's Notes screen.
 - **Web search:** a pinned Victorious Browser takes "Search the web". It has no release pin yet, so until you pin its signature it stays on your default browser.
 - **Root modules:** with victorRoot installed, My modules shows **Manage in victorRoot**.
 - **PC keyboard & mouse, Mesh VPN, Router VPN:** already handed to Victorious Keyboard, Victorious Mesh and VictorMango.

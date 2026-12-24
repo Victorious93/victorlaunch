@@ -1164,7 +1164,7 @@ private fun DockRow(
                                     labelSp = look.labelSizeSp,
                                 )
                             }
-                            if (index == shown.lastIndex) {
+                            if (index == shown.lastIndex && GestureMap.showDockDrawerButton(dock.size, settings.gestureBindings())) {
                                 IconButton(onClick = onOpenDrawer) {
                                     Icon(Icons.Outlined.Apps, contentDescription = "App drawer", tint = colors.primary)
                                 }

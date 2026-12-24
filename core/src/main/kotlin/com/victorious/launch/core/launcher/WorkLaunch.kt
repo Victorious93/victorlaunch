@@ -90,6 +90,65 @@ object WorkLaunch {
         return "Couldn't open $label$where: $why."
     }
 
+    /** Why a work-app launch that Android dropped didn't open, when the phone can tell. */
+    enum class IgnoredCause {
+        /** Android lets only the default home app open apps in the work profile. [Likely] */
+        NOT_DEFAULT_HOME,
+
+        /** The work profile has its own lock and it hasn't been unlocked since the phone started. */
+        PROFILE_LOCKED,
+
+        /** Island (or another work-profile manager) has frozen the app. */
+        FROZEN,
+
+        /** The app, or its start screen, is no longer in the work profile. */
+        APP_GONE,
+
+        /** Nothing the phone reports explains it. */
+        UNKNOWN,
+    }
+
+    /** Checks in order of how sure each one is. Null means that fact couldn't be read. */
+    fun ignoredCause(
+        isDefaultHome: Boolean?,
+        profileUnlocked: Boolean?,
+        suspended: Boolean?,
+        appEnabled: Boolean?,
+    ): IgnoredCause =
+        when {
+            appEnabled == false -> IgnoredCause.APP_GONE
+            suspended == true -> IgnoredCause.FROZEN
+            profileUnlocked == false -> IgnoredCause.PROFILE_LOCKED
+            isDefaultHome == false -> IgnoredCause.NOT_DEFAULT_HOME
+            else -> IgnoredCause.UNKNOWN
+        }
+
+    /** Plain-words text for the "didn't open" dialog. */
+    fun ignoredMessage(label: String, cause: IgnoredCause, shizukuReady: Boolean): String {
+        val why =
+            when (cause) {
+                IgnoredCause.NOT_DEFAULT_HOME ->
+                    "VictorLaunch isn't set as your home app, and Android only lets the home app open work apps. " +
+                        "Set VictorLaunch as your home app in Android's Settings, under Default apps, then tap $label again."
+                IgnoredCause.PROFILE_LOCKED ->
+                    "Your work profile is locked. Unlock it with its PIN or fingerprint, for example by opening any work app from Android's own app list, then tap $label again."
+                IgnoredCause.FROZEN ->
+                    "$label is frozen in your work profile. Unfreeze it in Island, then tap it again."
+                IgnoredCause.APP_GONE ->
+                    "$label isn't in your work profile any more, or its start screen was turned off. Its icon here may be out of date."
+                IgnoredCause.UNKNOWN ->
+                    "Android didn't open $label in your work profile, and it didn't say why. " +
+                        "Sometimes the app opens and closes at once, for example when it needs you to sign in inside the work profile."
+            }
+        val extra =
+            when {
+                cause == IgnoredCause.APP_GONE || cause == IgnoredCause.FROZEN -> ""
+                shizukuReady -> " You can also try Open with Shizuku, which opens it another way."
+                else -> " If you turn on Shizuku in VictorLaunch's Settings, this message gets an Open with Shizuku button that opens it another way."
+            }
+        return why + extra
+    }
+
     /** `0x10000000`, Intent.FLAG_ACTIVITY_NEW_TASK. */
     private const val FLAG_ACTIVITY_NEW_TASK_HEX = "0x10000000"
 }

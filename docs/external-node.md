@@ -153,6 +153,8 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
 | `layout.set` | action | false (true for pinned controller) | **true** (false for pinned controller) |
 | `panel.open` | action | false (true for pinned controller) | false |
 | `fleet.action.open` | action | pinned controller with full control on, or other peers with the switch on | **true for every caller** |
+| `island.wipe_timer.get` | read | **pinned controller only** | false |
+| `island.wipe_timer.set` | action | **pinned controller only** | **true for every caller** |
 
 ---
 
@@ -164,6 +166,22 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
   (`packageName`, `id`, `label`, `kind`: open, info, sendto, view, shortcut, explicit). Locked apps
   are left out. No intent data, shortcut ids or activity names are sent, and nothing runs.
 - `layout.get` — dock / workspace / grid. Real prefs, not samples.
+
+## island.wipe_timer.get / island.wipe_timer.set
+
+The Island inactivity wipe (`docs/INACTIVITY_WIPE.md`): DroidCommand AI is its control panel, and VictorLaunch counts
+down and erases the Island work profile. Both ops answer only the pinned controller (DroidCommand's package and
+signing certificate, checked by `BridgeService`) and VictorLaunch's own UI. Any other caller gets `unauthorized`, even
+with the external-control switch on.
+
+- `island.wipe_timer.get`, no params. Returns `available`, `enabled`, `timeout_hours`, `remaining_minutes` (when on),
+  `work_profile`, `screen_lock`, `default_home`, `warnings_can_show` (notifications allowed) and `wipe_pending`.
+- `island.wipe_timer.set`, params `enabled` (JSON true or false) and optional `timeout_hours` (whole number, 2 to 720,
+  default 72). Anything else is `invalid_parameters` before any prompt. Every change, turning it off included, waits
+  for **Allow** on the phone. Turning it on needs an Island work profile and a screen lock, or it fails with
+  `not_available`. Turning it on, or changing the length, starts a full countdown. `dryRun` checks without applying.
+
+There is no bridge op that wipes now; a remote wipe is a later, separately signed command.
 
 ## fleet.action.open
 

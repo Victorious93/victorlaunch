@@ -654,7 +654,12 @@ private fun OverlayScrim(content: @Composable () -> Unit) {
             )
             // Taps on empty parts of a screen stay on that screen.
             .pointerInput(Unit) { detectTapGestures { } },
-    ) { content() }
+    ) {
+        // Every screen opened over home stops above the back, home and recents buttons (or the
+        // gesture bar), and clear of side bars in landscape. Screens that already pad for these get
+        // nothing extra: the padding is consumed here.
+        Box(Modifier.fillMaxSize().navigationBarsPadding()) { content() }
+    }
 }
 
 private fun localRadioTile(settings: AppSettings): TrayTile {

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -87,7 +87,7 @@ class IslandVaultActivity : FragmentActivity() {
 
 @Composable
 private fun NotInIsland(onClose: () -> Unit) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp)) {
         Text("The Island vault opens only inside Island. Use Open Island vault on VictorLaunch's Island screen.", color = Muted)
         TextButton(onClick = onClose) { Text("Close", color = Cyan) }
     }
@@ -144,7 +144,7 @@ private fun VaultScreen(activity: FragmentActivity, vault: IslandVault, shared: 
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .systemBarsPadding()
             .padding(16.dp)
             .verticalScroll(rememberScrollState()),
     ) {

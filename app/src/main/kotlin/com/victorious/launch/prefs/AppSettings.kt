@@ -20,6 +20,52 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 class AppSettings(context: Context) {
+    enum class HomeSpace(val id: String) {
+        PERSONAL("personal"),
+        DEVELOPER("developer"),
+    }
+
+    data class SpaceLayout(val dock: List<String>, val items: List<WorkspaceItem>)
+
+    private fun HomeSpace.key(base: String) = if (this == HomeSpace.PERSONAL) base else "spaces.$id.$base"
+
+    /** A malformed destination must never replace a working Home. */
+    fun spaceLayout(space: HomeSpace): SpaceLayout? =
+        try {
+            SpaceLayout(stringList(space.key(KEY_DOCK)), workspace(space.key(KEY_WORKSPACE)))
+        } catch (_: org.json.JSONException) {
+            null
+        } catch (_: ClassCastException) {
+            null
+        }
+
+    fun selectedSpace(): HomeSpace {
+        val id = prefs.all["spaces.selected"]
+        return HomeSpace.entries.firstOrNull { it.id == id && spaceLayout(it) != null }
+            ?: HomeSpace.PERSONAL
+    }
+
+    fun selectSpace(space: HomeSpace): Boolean {
+        if (spaceLayout(space) == null) return false
+        prefs.edit().putString("spaces.selected", space.id).apply()
+        return true
+    }
+
+    /** An explicit destination keeps delayed edits from following a Space switch.
+     * Personal still uses the existing edit paths, including widget ID cleanup.
+     */
+    fun saveDeveloperLayout(layout: SpaceLayout): Boolean {
+        if (homeLayout().layoutLocked) return false
+        if (layout.items.any { it.kind == WorkspaceItem.KIND_WIDGET || it.widgetId != null }) return false
+        if (layout.items.any { it.kind == WorkspaceItem.KIND_APP && it.packageName.isBlank() }) return false
+        val space = HomeSpace.DEVELOPER
+        prefs.edit()
+            .putString(space.key(KEY_DOCK), JSONArray(layout.dock).toString())
+            .putString(space.key(KEY_WORKSPACE), encodeWorkspace(layout.items))
+            .apply()
+        return true
+    }
+
     private val app = context.applicationContext
     private val prefs: SharedPreferences =
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -396,8 +442,8 @@ class AppSettings(context: Context) {
         }
     }
 
-    private fun workspace(): List<WorkspaceItem> {
-        val raw = prefs.getString(KEY_WORKSPACE, null) ?: return emptyList()
+    private fun workspace(key: String = KEY_WORKSPACE): List<WorkspaceItem> {
+        val raw = prefs.getString(key, null) ?: return emptyList()
         val arr = JSONArray(raw)
         return buildList {
             for (i in 0 until arr.length()) {

@@ -185,3 +185,26 @@ All done 2026-12-24 and merged on green CI; none phone-tested.
 
 Still open: the swipe back from the Fleet page (no cause found in code, needs a phone), and feed entries for VictorBots, ShizukuV and Victorious Browser plus PNG icons in seven repos, which belong to other repos.
 
+## VictorSpaces and launcher modules (proposal)
+
+Start with Personal and Developer. Keep Home usable offline and without fleet apps.
+A Space changes presentation only. Guest restrictions, app locks, profile boundaries
+and global permissions must still apply. Keep root and Xposed management in My modules.
+
+1. Core policy (in this patch). Resolve an active Space and visible panels from
+   trusted availability and user choices. Safe mode suppresses all optional panels.
+2. Storage (draft API and Robolectric tests for dock and workspace, no Home UI yet). Treat the current layout as Personal without rewriting it. Store each
+   new layout under a stable ID. Commit the active ID only after loading succeeds.
+   Test process death, invalid backups, upgrade and return to the previous layout.
+3. Home. Add a long-press Space picker and independent docks, folders and pages.
+   Respect layout lock. Test work-profile pins, widget ownership, Undo and Back
+   across switches. Keep existing horizontal paging intact.
+4. Recovery. Export versioned layouts without secrets or grants. Preview imports,
+   retain the last working layout and offer safe startup after repeated failures.
+5. Optional panels. Start with search, shelf and developer shortcuts. Validate
+   companion package and certificate before marking Fleet or AI available.
+   Recheck access on every action. Never execute a command on Space selection.
+6. Expand after phone checks. Add Gaming, Fleet, AI, Vehicle, Private and Islamic
+   templates, then themes, gestures, routines and widget stacks. Private requires
+   real profile isolation for protected content. Keep AI execution in DroidCommand
+   and privileged management in VictorRoot with explicit user actions.

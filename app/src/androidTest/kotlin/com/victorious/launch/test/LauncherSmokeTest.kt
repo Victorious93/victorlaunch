@@ -216,7 +216,12 @@ class LauncherSmokeTest {
     /** Opens the Settings hub with an empty search, whatever an earlier test left in the field. */
     private fun openSettings() {
         Device.clickDesc("Settings")
-        Device.waitFor(By.text("VictorLaunch · Victorious Framework"), "the Settings hub header")
+        val hub = By.text("VictorLaunch · Victorious Framework")
+        // Settings reopens on the page last shown; step back to the hub.
+        repeat(2) {
+            if (!Device.has(hub, 2_000)) Device.ui.findObject(By.desc("Back"))?.click()
+        }
+        Device.waitFor(hub, "the Settings hub header")
         Device.ui.findObject(By.clazz("android.widget.EditText"))?.let { field ->
             if (!field.text.isNullOrEmpty() && field.text != "Search settings") {
                 field.clear()

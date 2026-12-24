@@ -6,7 +6,7 @@ import android.os.Bundle
 
 /**
  * On-device confirmation for remote ops that need it: layout.set from non-controller peers,
- * fleet.action.open from anyone, and island.wipe_timer.set from DroidCommand AI.
+ * fleet.action.open from anyone, and island.wipe_timer.set and island.remote_wipe.set from DroidCommand AI.
  */
 class ConfirmActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,6 +25,8 @@ class ConfirmActivity : Activity() {
         val message =
             if (env.op == com.victorious.launch.core.protocol.Ops.ISLAND_WIPE_TIMER_SET) {
                 "${w.pending.sourceNodeRef} wants to change the Island inactivity wipe:\n\n${w.pending.summary ?: summary}"
+            } else if (env.op == com.victorious.launch.core.protocol.Ops.ISLAND_REMOTE_WIPE_SET) {
+                "${w.pending.sourceNodeRef} wants to change the Island remote wipe:\n\n${w.pending.summary ?: summary}"
             } else if (env.op == com.victorious.launch.core.protocol.Ops.FLEET_ACTION_OPEN) {
                 "${w.pending.sourceNodeRef} wants to open an app action:\n\n${w.pending.summary ?: summary}"
             } else {

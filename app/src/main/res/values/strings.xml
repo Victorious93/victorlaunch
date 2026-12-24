@@ -44,6 +44,7 @@
     <string name="island_wipe_channel">Island inactivity wipe</string>
     <string name="island_wipe_title">Unlock your phone to keep Island</string>
     <string name="island_wipe_warning">Island\'s apps and data will be erased in about %1$d hour(s) unless this phone is unlocked.</string>
+    <string name="island_remote_wipe_done">Island was erased by a remote wipe sent through DroidCommand AI. The remote wipe is now off.</string>
     <string name="island_wipe_done">Island was erased because the phone wasn\'t unlocked in time. The inactivity wipe is now off.</string>
 </resources>
 

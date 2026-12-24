@@ -99,6 +99,8 @@ To pause or resume the profile: **Pause Island** / **Resume Island** (Quiet mode
 
 **Inactivity wipe** (off by default; not tried on a phone yet): if the phone isn't unlocked for a set time (72 hours unless you choose 2 to 720), VictorLaunch erases Island. You turn it on, off or change the time from DroidCommand AI, and every change asks **Allow** on this phone first. It needs a screen lock. Warnings show on the lock screen 24 hours and 1 hour before. The time is counted even while the phone is off: if the deadline passed while it was off, Island is erased after the next unlock, because a late unlock doesn't count. Only Island is erased; your personal apps and VictorLaunch stay. While Island is paused it can't be erased, so the erase happens when Island is resumed. Details: `docs/INACTIVITY_WIPE.md`.
 
+**Remote wipe** (off by default; not tried on a phone yet): lets you erase Island from your VictorLinux coordinator if you lose the phone. You turn it on or off from DroidCommand AI, and the change asks **Allow** on this phone. Once it is on, a wipe that DroidCommand AI has checked erases Island without asking, because a lost phone can't answer. Only Island is erased. After Island is gone, the remote wipe and the inactivity wipe both turn off. The DroidCommand and coordinator parts come in later updates.
+
 ![Island provisioning](screenshots/03-island-provision.png)
 *Placeholder: Android managed-profile provision flow.*
 

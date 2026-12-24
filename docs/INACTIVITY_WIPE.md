@@ -56,6 +56,21 @@ the 24 h and 1 h warnings, a short timer, and settings checks.
    Island work profile and a screen lock. `core/src/test/.../BridgeIslandWipeTimerTest.kt` covers another paired app
    being refused with external control on, a request that claims to be DroidCommand without the verified
    certificate being refused, the Allow and Deny paths, bad settings refused before any prompt, and dry run.
-3. **droidcommand-AI:** the settings screen, the logs, and later the signed remote wipe.
+3. **droidcommand-AI:** the settings screen and the logs (built 24 Dec 2026, droidcommand-AI #556).
+4. **Remote wipe** (VictorLaunch side built 24 Dec 2026; the owner picked the VictorLinux coordinator as the channel):
+   bridge ops `island.remote_wipe.set` and `island.wipe` (`docs/external-node.md`), both for DroidCommand's pinned
+   package and certificate and VictorLaunch's own UI only. The remote wipe is off until DroidCommand turns it on and
+   the owner taps **Allow** on the phone; turning it on needs an Island work profile and a screen lock. While it is on,
+   `island.wipe` erases Island without asking, because a lost phone can't answer: the request must say
+   `destructive: true` and carry a `wipe_id`. Checking that the wipe really came from the owner's coordinator
+   (its signature, its age, whether this phone was named) is DroidCommand's job, before it calls `island.wipe`.
+   A wipe once accepted runs to the end through the same 15-minute retry as the inactivity wipe, whatever the
+   inactivity wipe's own settings; another request meanwhile starts nothing new. When Island is gone, both the
+   inactivity wipe and the remote wipe turn themselves off, so a new Island inherits neither, and a lock-screen
+   notification says a remote wipe erased it. `core/src/test/.../BridgeIslandRemoteWipeTest.kt` covers another app
+   and a forged controller refused, Allow and Deny on the switch, the wipe refused while off and run without a
+   prompt once on, `destructive` and bad params refused, and dry run; `InactivityWipeWiringTest` covers the store
+   defaults, no work profile, a repeated request and both switches turning off. droidcommand-AI and the VictorLinux
+   coordinator sides are separate PRs.
 
 Nothing here has run on a phone.

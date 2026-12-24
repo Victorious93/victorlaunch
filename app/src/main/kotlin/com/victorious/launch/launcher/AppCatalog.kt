@@ -50,13 +50,13 @@ class AppCatalog(private val context: Context) {
         return info?.getBadgedIcon(0)
     }
 
+    /**
+     * Opens [app] in its own profile. Failures, a paused work profile and a work-profile launch
+     * that Android silently drops each end in a message or a prompt, never a dead tap
+     * (see [ProfileLauncher]).
+     */
     fun launch(app: LaunchableApp) {
-        val cn =
-            android.content.ComponentName.unflattenFromString(app.component)
-                ?: return
-        // Settings per app: change this app's settings first; home puts them back.
-        com.victorious.launch.perapp.PerAppRunner.beforeLaunch(context, com.victorious.launch.VictorLaunchApp.instance.settings, app.packageName)
-        launcherApps.startMainActivity(cn, app.user, null, openOptions(context))
+        ProfileLauncher.open(context, launcherApps, userManager, app)
     }
 
     companion object {

@@ -179,10 +179,10 @@ Mods is a **gated** screen for four GPLv3 tools. VictorLaunch does **not** vendo
 4. Install the stock app if it is missing (**Download**, below), then use **Open**.
 
 Each tool is one card: its switch, an **Installed** pill, and either **Download** (not installed)
-or **Open** plus **Get latest** (installed), then four folding
-parts: **What it does** (a plain explanation, what it's good for and what it needs; open by
-default until the tool is installed), **Compatibility** (LSPosed and LSPatch), **More actions** (the tool's own steps) and **How
-it works and risks**.
+or **Open** plus **Get latest** (installed), then up to three folding parts: **About, needs and
+risks** (what the tool does, what it's good for, what it needs, its risks, and a link to how
+VictorLaunch uses it; open by default until the tool is installed), **Compatibility** (Vector-V
+and LSPatch-V) and **More actions** (the tool's own steps).
 
 **Download.** Reads the latest GitHub release of the source shown under the button and fetches
 it only when you tap. Tap **From: … · tap to switch** to change source. LSPosed and LSPatch offer
@@ -595,7 +595,7 @@ it off). From left to right:
   this store**. Long-press the store button to forget that choice and pick again.
 - Today's date.
 
-The drawer's search field has the same store button next to its mic. Stores are found from
+The drawer's search field, above the Home and Island tabs, has the same assistant and store buttons next to its mic. Stores are found from
 Android's app-market category, apps that open `market://` links, and a short list of well-known
 stores that are installed. Only the package list is read; nothing is sent.
 

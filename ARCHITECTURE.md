@@ -100,7 +100,7 @@ opens the app's own screen or shortcut needs the package to be installed. The Fl
 | Web search | Victorious Browser | "Search the web" opens there | Yes (no release pin yet) |
 | PC keyboard & mouse | Victorious Keyboard | widget opens its pairing screen | No |
 | Mesh VPN | Victorious Mesh | its published on/off shortcuts | No |
-| Router controls | Victorious Mesh (once it declares `com.victorious.fleet.action.ROUTER_CONTROL`), else VictorMango | the VPN tile's menu opens the owner's router controls; VictorMango's router VPN on/off stays | Yes |
+| Router controls | Victorious Mesh (router VPN on/off from its router dashboard, or `com.victorious.fleet.action.ROUTER_CONTROL`), else VictorMango | the VPN tile's menu shows the owner's Router VPN on/off, and Open router controls when declared | Yes |
 | Root modules | VictorRoot | My modules → Manage in VictorRoot | No |
 
 No new permission. `com.victorious.victorroot` was added to `<queries>`.

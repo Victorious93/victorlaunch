@@ -48,11 +48,10 @@ object FleetCapabilityResolver {
     private fun offers(context: Context, feature: FleetFeature, packageName: String): Boolean {
         if (feature != FleetFeature.ROUTER_CONTROL) return true
         if (routerControlIntent(context, packageName) != null) return true
-        return packageName == com.victorious.launch.core.fleet.FleetVpnToggles.MANGO_PACKAGE &&
-            com.victorious.launch.core.fleet.FleetVpnToggles.actionsFor(
-                packageName,
-                FleetToggleResolver.capability(context, packageName),
-            ).isNotEmpty()
+        return com.victorious.launch.core.fleet.FleetVpnToggles.routerActionsFor(
+            packageName,
+            FleetToggleResolver.capability(context, packageName),
+        ).isNotEmpty()
     }
 
     /** The package to hand [feature] to right now, or null to keep VictorLaunch's own. */

@@ -23,39 +23,16 @@ object XposedScanner {
 
     @Suppress("DEPRECATION")
     fun scan(pm: PackageManager, ownPackage: String): XposedScan {
-        val all = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        val all = installedWithMeta(pm)
         val system = all.filter { it.flags and ApplicationInfo.FLAG_SYSTEM != 0 }.map { it.packageName }.toSet()
         val modules = mutableListOf<ModuleFacts>()
         val apps = mutableListOf<AppFacts>()
         for (info in all) {
-            val label = runCatching { info.loadLabel(pm).toString() }.getOrDefault(info.packageName)
-            val entries = apkEntries(info.sourceDir)
-            val meta = info.metaData
-            val classic = meta?.containsKey("xposedmodule") == true || "assets/xposed_init" in entries
-            val modern = "META-INF/xposed/java_init.list" in entries
-            if (classic || modern) {
-                modules +=
-                    ModuleFacts(
-                        packageName = info.packageName,
-                        label = label,
-                        minApi = XposedCompat.parseMinApi(meta?.get("xposedminversion")),
-                        scope = scopeOf(pm, info, modern),
-                        modernApi = modern,
-                        description = meta?.get("xposeddescription")?.toString(),
-                    )
+            try {
+                scanOne(pm, info, ownPackage, system, modules, apps)
+            } catch (_: Exception) {
+                // One unreadable app must not stop the whole check.
             }
-            val launchable = pm.getLaunchIntentForPackage(info.packageName) != null
-            if (!launchable || info.packageName == ownPackage) continue
-            val isSystem = info.packageName in system
-            val category = AppClassifier.categorize(info.packageName, label, info.category, isSystem)
-            apps +=
-                AppFacts(
-                    packageName = info.packageName,
-                    label = label,
-                    isSystem = isSystem,
-                    isPatched = entries.any { it.startsWith("assets/lspatch/") } || (android.os.Build.VERSION.SDK_INT >= 28 && info.appComponentFactory?.contains("lspatch", ignoreCase = true) == true),
-                    integritySensitive = category == AppCategory.FINANCE || INTEGRITY_WORDS.any { label.lowercase().contains(it) },
-                )
         }
         return XposedScan(
             modules = modules.sortedBy { it.label.lowercase() },
@@ -63,6 +40,59 @@ object XposedScanner {
             systemPackages = system,
             installed = all.map { it.packageName }.toSet(),
         )
+    }
+
+    /**
+     * Asking for every app's metadata in one call can overflow the binder buffer on a phone
+     * with many apps (TransactionTooLargeException), which left the card stuck on
+     * "Checking modules". On failure, list apps without metadata, then read each one alone.
+     */
+    @Suppress("DEPRECATION")
+    private fun installedWithMeta(pm: PackageManager): List<ApplicationInfo> =
+        try {
+            pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        } catch (_: Exception) {
+            pm.getInstalledApplications(0).map { bare ->
+                runCatching { pm.getApplicationInfo(bare.packageName, PackageManager.GET_META_DATA) }.getOrDefault(bare)
+            }
+        }
+
+    private fun scanOne(
+        pm: PackageManager,
+        info: ApplicationInfo,
+        ownPackage: String,
+        system: Set<String>,
+        modules: MutableList<ModuleFacts>,
+        apps: MutableList<AppFacts>,
+    ) {
+        val label = runCatching { info.loadLabel(pm).toString() }.getOrDefault(info.packageName)
+        val entries = apkEntries(info.sourceDir)
+        val meta = info.metaData
+        val classic = meta?.containsKey("xposedmodule") == true || "assets/xposed_init" in entries
+        val modern = "META-INF/xposed/java_init.list" in entries
+        if (classic || modern) {
+            modules +=
+                ModuleFacts(
+                    packageName = info.packageName,
+                    label = label,
+                    minApi = XposedCompat.parseMinApi(meta?.get("xposedminversion")),
+                    scope = scopeOf(pm, info, modern),
+                    modernApi = modern,
+                    description = meta?.get("xposeddescription")?.toString(),
+                )
+        }
+        val launchable = pm.getLaunchIntentForPackage(info.packageName) != null
+        if (!launchable || info.packageName == ownPackage) return
+        val isSystem = info.packageName in system
+        val category = AppClassifier.categorize(info.packageName, label, info.category, isSystem)
+        apps +=
+            AppFacts(
+                packageName = info.packageName,
+                label = label,
+                isSystem = isSystem,
+                isPatched = entries.any { it.startsWith("assets/lspatch/") } || (android.os.Build.VERSION.SDK_INT >= 28 && info.appComponentFactory?.contains("lspatch", ignoreCase = true) == true),
+                integritySensitive = category == AppCategory.FINANCE || INTEGRITY_WORDS.any { label.lowercase().contains(it) },
+            )
     }
 
     /** Names of the few entries we look for; an unreadable APK gives none. */

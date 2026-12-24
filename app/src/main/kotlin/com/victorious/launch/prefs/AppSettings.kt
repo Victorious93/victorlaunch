@@ -41,8 +41,12 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_EXTERNAL, enabled).apply()
     }
 
-    /** Kill switch for Victorious's pinned-controller full control. Default ON. */
-    fun isControllerFullControlEnabled(): Boolean = prefs.getBoolean(KEY_CONTROLLER_FULL, true)
+    /**
+     * "Always allow" for the pinned controller's app.launch / layout.set / panel.open.
+     * Default OFF: DroidCommand AI asks on the phone first. Stored under a new key, so an
+     * install that had the old ON-by-default switch also starts at ask first (2026-12-24).
+     */
+    fun isControllerFullControlEnabled(): Boolean = prefs.getBoolean(KEY_CONTROLLER_FULL, false)
 
     fun setControllerFullControlEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_CONTROLLER_FULL, enabled).apply()
@@ -156,6 +160,38 @@ class AppSettings(context: Context) {
             homeLook = homeLayout(),
             categoryOverrides = categoryOverrides(),
         )
+
+    /** The launcher settings a zip backup carries ([FullBackup.SETTINGS]), as stored now. */
+    fun backupSettings(): Map<String, kotlinx.serialization.json.JsonPrimitive> =
+        com.victorious.launch.core.backup.FullBackup.settingsFrom(prefs.all)
+
+    /**
+     * Writes settings from a zip backup. Only [FullBackup.SETTINGS] keys of the right type and
+     * range are taken, so a file can't turn on a switch that needs its own confirm.
+     */
+    fun applyBackupSettings(values: Map<String, kotlinx.serialization.json.JsonPrimitive>) {
+        val full = com.victorious.launch.core.backup.FullBackup
+        val clean = full.settingsFrom(full.rawValues(values))
+        if (clean.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val wasAutoAdd = isAutoAddNewApps()
+        val edit = prefs.edit()
+        val raw = full.rawValues(clean)
+        full.SETTINGS.forEach { s ->
+            when (val v = raw[s.key]) {
+                is Boolean -> edit.putBoolean(s.key, v)
+                is Int -> edit.putInt(s.key, v)
+                is String -> edit.putString(s.key, v)
+                else -> Unit
+            }
+        }
+        // Turning on "add new apps" starts from now, so apps already installed aren't added.
+        if (raw[KEY_AUTO_ADD_NEW_APPS] == true && !wasAutoAdd) edit.putLong(KEY_AUTO_ADD_WATERMARK, now)
+        val themeChanged = clean.keys.any { it in THEME_KEYS }
+        if (themeChanged) edit.putLong(KEY_THEME_UPDATED, now)
+        edit.commit()
+        if (themeChanged) FleetThemePublisher.publish(app, this)
+    }
 
     fun applyPreferences(incoming: LauncherPreferences) {
         val forced = incoming.copy(externalControlEnabled = false)
@@ -672,7 +708,8 @@ class AppSettings(context: Context) {
         private const val PAIRING = "pairing"
         private const val KEY_NODE_ID = "node_id"
         private const val KEY_EXTERNAL = "external_control_enabled"
-        private const val KEY_CONTROLLER_FULL = "controller_full_control"
+        // Was "controller_full_control" (default ON) before ask-first; the old key is ignored on purpose.
+        private const val KEY_CONTROLLER_FULL = "controller_always_allow"
         private const val KEY_SHIZUKU = "shizuku_enabled"
         private const val KEY_MODS_MASTER = "mods_master_enabled"
         private const val KEY_NET_MONITOR = "network_monitor_enabled"

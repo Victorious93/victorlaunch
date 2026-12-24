@@ -158,11 +158,52 @@ class BridgeControlTest {
     }
 
     @Test
-    fun killSwitchOffFallsBackToGenericRules() {
+    fun askFirstParksEachControllerActionUntilAllowed() {
+        val cases =
+            listOf(
+                env("app.launch", "\"packageName\":\"com.a.one\""),
+                env("layout.set", "\"gridColumns\":5"),
+                env("panel.open", "\"panel\":\"settings\""),
+            )
+        for (raw in cases) {
+            val o = d.evaluate(raw, "ai.droidcommand.app", true, externalControlEnabled = false,
+                callerIsPinnedController = true, controllerFullControlEnabled = false)
+            assertTrue(raw, o is BridgeDispatcher.Outcome.NeedsConfirm)
+            val p = (o as BridgeDispatcher.Outcome.NeedsConfirm).pending
+            assertTrue(p.offersAlwaysAllow)
+            assertTrue(d.complete(p, approved = true).ok)
+        }
+        assertEquals("com.a.one", host.launched)
+        assertEquals(5, host.prefs.gridColumns)
+        assertEquals("settings", host.panel)
+    }
+
+    @Test
+    fun askFirstDeniedRunsNothingAndBadParamsNeverPrompt() {
+        val o = d.evaluate(env("app.launch", "\"packageName\":\"com.a.one\""), "ai.droidcommand.app", true,
+            externalControlEnabled = false, callerIsPinnedController = true, controllerFullControlEnabled = false)
+        val p = (o as BridgeDispatcher.Outcome.NeedsConfirm).pending
+        assertEquals(ErrorCategory.CONFIRMATION_REQUIRED, d.complete(p, approved = false).error?.category)
+        assertNull(host.launched)
         assertEquals(
-            ErrorCategory.EXTERNAL_CONTROL_DISABLED,
+            ErrorCategory.CONFIRMATION_REQUIRED,
             controller(env("app.launch", "\"packageName\":\"com.a.one\""), killSwitchOn = false).error?.category,
         )
+        assertEquals(
+            ErrorCategory.NOT_FOUND,
+            controller(env("panel.open", "\"panel\":\"nope\""), killSwitchOn = false).error?.category,
+        )
+        assertEquals(
+            ErrorCategory.INVALID_PARAMETERS,
+            controller(env("app.launch", ""), killSwitchOn = false).error?.category,
+        )
+        assertNull(host.launched)
+    }
+
+    @Test
+    fun otherPeersNeverGetAlwaysAllow() {
+        val o = d.evaluate(env("layout.set", "\"gridColumns\":5"), "com.other.peer", true, externalControlEnabled = true)
+        assertFalse((o as BridgeDispatcher.Outcome.NeedsConfirm).pending.offersAlwaysAllow)
     }
 
     @Test

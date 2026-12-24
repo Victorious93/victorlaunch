@@ -20,6 +20,12 @@
         tools:ignore="ProtectedPermissions" />
     <!-- LSPatch patched-APK sideload and fleet Install/Update. System confirm sheet required. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!--
+      Fleet Install / Update runs as a WorkManager job that keeps going after you leave the
+      screen; on Android 14+ its progress notification needs the dataSync foreground type.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!--
       Dev panel. Both are development/signature permissions: the OS never grants them on install.
@@ -261,6 +267,16 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- PackageInstaller's answer for background fleet updates (done, failed, or tap to confirm). -->
+        <receiver
+            android:name=".fleet.FleetInstallResultReceiver"
+            android:exported="false" />
+
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <receiver
             android:name=".widgets.MeshVpnWidget"

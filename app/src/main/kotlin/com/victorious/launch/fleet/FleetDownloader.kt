@@ -33,8 +33,13 @@ object FleetDownloader {
      * Downloads [asset] into the cache and returns the file and its SHA-256. [onProgress] gets the
      * bytes read so far. The file is deleted again if anything goes wrong.
      */
-    fun download(context: Context, asset: FleetAsset, onProgress: (Long) -> Unit): Pair<File, String> {
-        val dest = File(context.cacheDir, "fleet-download.apk")
+    fun download(
+        context: Context,
+        asset: FleetAsset,
+        fileName: String = "fleet-download.apk",
+        onProgress: (Long) -> Unit,
+    ): Pair<File, String> {
+        val dest = File(context.cacheDir, fileName)
         dest.delete()
         val conn = open(asset.url, allowPagesHost = false)
         try {
@@ -47,6 +52,7 @@ object FleetDownloader {
                     val buf = ByteArray(64 * 1024)
                     var lastReport = 0L
                     while (true) {
+                        if (Thread.currentThread().isInterrupted) throw java.io.InterruptedIOException("Stopped")
                         val n = input.read(buf)
                         if (n < 0) break
                         total += n

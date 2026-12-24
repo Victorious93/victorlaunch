@@ -1,14 +1,15 @@
 package com.victorious.launch.core.protocol
 
 /**
- * Who may run remote action ops, and whether they skip on-device
+ * Who may run remote action ops, and whether they need on-device
  * confirmation.
  *
- * Victorious's choice (deviates from the fleet default that destructive ops
- * stay gated): the **pinned debug controller**
- * (`ai.droidcommand.app` + debug cert) has full control of
- * `app.launch` / `layout.set` / `panel.open` with no confirmation,
- * until the user flip the Settings kill switch off.
+ * The **pinned debug controller** (`ai.droidcommand.app` + debug cert) may
+ * ask for `app.launch` / `layout.set` / `panel.open`, but each one waits for
+ * an on-device Allow (ask first), unless the user chose **Always allow**
+ * (Settings, or the Always allow button on the prompt). Victorious chose
+ * ask-first on 2026-12-24 because DroidCommand's debug key is public, so
+ * anyone can sign an APK that matches the pin.
  *
  * Every other peer keeps the old defaults: external control OFF,
  * `layout.set` still requires confirmation even if that generic
@@ -43,9 +44,8 @@ object RemoteActionPolicy {
     ): Boolean {
         val descriptor = Ops.descriptor(op) ?: return false
         if (op in FULL_CONTROL_OPS) {
-            if (controllerHasFullControl(callerIsPinnedController, controllerFullControlEnabled)) {
-                return true
-            }
+            // The pinned controller may always ask; requiresConfirm decides whether it waits for an Allow.
+            if (callerIsPinnedController) return true
             return genericExternalControl
         }
         return descriptor.remoteAllowed
@@ -57,10 +57,9 @@ object RemoteActionPolicy {
         controllerFullControlEnabled: Boolean,
     ): Boolean {
         val descriptor = Ops.descriptor(op) ?: return true
-        if (op in FULL_CONTROL_OPS &&
-            controllerHasFullControl(callerIsPinnedController, controllerFullControlEnabled)
-        ) {
-            return false
+        if (op in FULL_CONTROL_OPS && callerIsPinnedController) {
+            // Ask first unless the user chose Always allow.
+            return !controllerFullControlEnabled
         }
         return descriptor.requiresConfirm
     }

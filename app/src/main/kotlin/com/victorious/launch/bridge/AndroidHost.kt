@@ -263,9 +263,17 @@ class AndroidHost(
         if (island.isQuietMode()) {
             throw com.victorious.launch.core.bridge.GateException(ErrorCategory.NOT_AVAILABLE, "Island is paused; resume it first")
         }
-        island.sendCommand(change.command.wire, change.packageName) {
-            putExtra(com.victorious.launch.island.IslandCommandReceiver.EXTRA_PERMISSION, change.permission)
-            putExtra(com.victorious.launch.island.IslandCommandReceiver.EXTRA_GRANT_STATE, change.grantState)
+        val sent =
+            island.sendCommand(change.command.wire, change.packageName) {
+                putExtra(com.victorious.launch.island.IslandCommandReceiver.EXTRA_PERMISSION, change.permission)
+                putExtra(com.victorious.launch.island.IslandCommandReceiver.EXTRA_GRANT_STATE, change.grantState)
+            }
+        if (!sent) {
+            // A work profile made by the Island app, Shelter or a company is not VictorLaunch's to change.
+            throw com.victorious.launch.core.bridge.GateException(
+                ErrorCategory.NOT_AVAILABLE,
+                "this work profile was not made by VictorLaunch, so VictorLaunch leaves it alone",
+            )
         }
         return buildJsonObject {
             put("package", change.packageName)

@@ -70,6 +70,32 @@ Single stages: `SKIP_SMOKE=1`, `SKIP_SOAK=1`, `SKIP_MONKEY=1`. Repeat a monkey r
 from its summary: `MONKEY_SEED=1234 scripts/emulator/monkey.sh out 5000`. The smoke tests alone run
 from Android Studio or with `./gradlew connectedDebugAndroidTest`.
 
+## On your phone, once the emulator run is clean
+
+The emulator lowers the risk; your phone is the real check. Do this on a night when a dead phone
+in the morning would not hurt you.
+
+1. **Before you install:** turn on Developer options and USB debugging. On a computer with
+   [Android platform-tools](https://developer.android.com/tools/releases/platform-tools), check
+   `adb devices` lists the phone. This is your way out if the screen fails again.
+2. **Install:** the `app-debug.apk` from the `debug-latest` pre-release (its title names the
+   commit; it is published only after the emulator tests pass). Set VictorLaunch as Home.
+3. **Use it for 5 minutes:** open the drawer, search, long-press an app, open Settings, add a
+   widget, open an Island app if you have one. Then lock the phone and leave it on the table,
+   not charging, for the night.
+4. **In the morning:** press power. **Pass:** the lock screen and PIN pad show, the PIN unlocks,
+   home shows. Then save the logs (below) even if it passed: they show whether anything grew.
+5. **If it fails again:** do not type the PIN over and over. Plug in and run
+   `adb uninstall com.victorious.launch` (removes VictorLaunch and gives the stock Home back; no
+   safe mode needed). Then save the logs.
+
+**Saving logs, one tap on the phone:** Settings → System → Developer options → **Take bug
+report** → **Interactive report**. Android makes a zip and offers to share it when done.
+
+**Saving logs, one command on a computer:** `scripts/phone-check/grab-logs.sh` (read-only). It
+writes `victorlaunch-logs-<date>.zip` with logcat, crashes, ANRs, memory and the bindings
+VictorLaunch holds, and prints the counts.
+
 ## Adding a test
 
 Put UI tests in `app/src/androidTest/kotlin/com/victorious/launch/test/` and use `Device` for the

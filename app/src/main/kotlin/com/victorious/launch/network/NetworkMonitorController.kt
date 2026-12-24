@@ -40,6 +40,7 @@ class NetworkMonitorController(
         main.post {
             unbindListener()
             engine.reset()
+            com.victorious.launch.widgets.NetworkWidgets.updateAll(context)
         }
     }
 
@@ -65,6 +66,8 @@ class NetworkMonitorController(
         )
 
     fun latestAlerts(): List<NetworkAlert> = engine.alerts()
+
+    fun latestSample(): NetworkSample? = if (settings.isNetworkMonitorEnabled()) engine.latest() else null
 
     fun historySize(): Int = engine.history().size
 
@@ -142,6 +145,7 @@ class NetworkMonitorController(
         if (!settings.isNetworkMonitorEnabled()) return
         val sample = readNetworkSample(context, clock()) ?: return
         val fresh = engine.ingest(true, sample)
+        com.victorious.launch.widgets.NetworkWidgets.updateAll(context)
         val alert = fresh.lastOrNull() ?: return
         maybeRecover(alert)
     }

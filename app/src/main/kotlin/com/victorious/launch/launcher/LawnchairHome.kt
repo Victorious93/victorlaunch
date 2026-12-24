@@ -505,6 +505,24 @@ fun LawnchairWorkspace(
                             }
                         }
                     },
+                    onResizeWidget = { item, w, h ->
+                        if (!refuseIfLayoutLocked(settings, activity)) {
+                            // Re-read: the dialog can resize twice before home redraws.
+                            val now = settings.launcherPreferences().workspace
+                            settings.setWorkspace(com.victorious.launch.core.launcher.WidgetEdit.resize(now, item.itemId(), w, h, columns, look.homeRows))
+                            editRev++
+                        }
+                    },
+                    onMoveWidget = { item, targetId ->
+                        if (!refuseIfLayoutLocked(settings, activity)) {
+                            val now = settings.launcherPreferences().workspace
+                            val next = com.victorious.launch.core.launcher.WidgetEdit.moveTo(now, item.itemId(), targetId)
+                            if (next != now) {
+                                settings.setWorkspace(next)
+                                editRev++
+                            }
+                        }
+                    },
                 )
                 }
                 }
@@ -774,6 +792,9 @@ private fun WorkspacePage(
     folderTargets: List<WorkspaceItem> = emptyList(),
     onAddToFolder: (WorkspaceItem, String) -> Unit = { _, _ -> },
     movesFor: (WorkspaceItem) -> List<Pair<String, () -> Unit>> = { emptyList() },
+    onResizeWidget: (WorkspaceItem, Int, Int) -> Unit = { _, _, _ -> },
+    /** Puts the widget where the other item (by its itemId) sits on this page. */
+    onMoveWidget: (WorkspaceItem, String) -> Unit = { _, _ -> },
 ) {
     if (items.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -788,8 +809,34 @@ private fun WorkspacePage(
     BoxWithConstraints(Modifier.fillMaxSize()) {
     val rows = look.homeRows
     val rowH = ((maxHeight - 16.dp - 12.dp * (rows - 1)) / rows).coerceAtLeast(48.dp)
+    val cellW = ((maxWidth - 16.dp - 12.dp * (columns - 1)) / columns).coerceAtLeast(24.dp)
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    // A widget dragged in edit mode lands where its centre was let go: on the item under that
+    // point, or after the last item when it was let go past the end of the page.
+    val dropWidget: (WorkspaceItem, androidx.compose.ui.geometry.Offset) -> Unit = { item, moved ->
+        val infos = gridState.layoutInfo.visibleItemsInfo
+        val me = infos.firstOrNull { it.key == item.itemId() }
+        if (me != null) {
+            val cx = me.offset.x + me.size.width / 2f + moved.x
+            val cy = me.offset.y + me.size.height / 2f + moved.y
+            val others = infos.filter { it.key != item.itemId() }
+            val hit =
+                others.firstOrNull {
+                    cx >= it.offset.x && cx < it.offset.x + it.size.width && cy >= it.offset.y && cy < it.offset.y + it.size.height
+                }
+            val last = infos.maxByOrNull { it.index }
+            val target =
+                hit
+                    ?: last?.takeIf { l ->
+                        l.key != item.itemId() &&
+                            (cy >= l.offset.y + l.size.height || (cy >= l.offset.y && cx >= l.offset.x + l.size.width))
+                    }
+            (target?.key as? String)?.let { onMoveWidget(item, it) }
+        }
+    }
     LazyVerticalGrid(
         columns = GridCells.Fixed(columns),
+        state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -814,6 +861,13 @@ private fun WorkspacePage(
                         onAddToStack = onAddToStack,
                         onRemoveWidget = onRemoveWidget,
                         onRemoveSlot = onRemove,
+                        columns = columns,
+                        rows = rows,
+                        cellWidth = cellW,
+                        rowHeight = rowH,
+                        moves = movesFor(item),
+                        onResize = onResizeWidget,
+                        onDrop = dropWidget,
                     )
                 }
                 WorkspaceItem.KIND_FOLDER -> {

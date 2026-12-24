@@ -22,6 +22,8 @@
     <string name="widget_refresh">Refresh</string>
     <string name="widget_device_info">Device info</string>
     <string name="widget_network">Network Monitor</string>
+    <string name="widget_pc_input">PC keyboard &amp; mouse</string>
+    <string name="widget_pc_input_desc">Use this phone as a keyboard and mouse, through Victorious Keyboard</string>
     <string name="widget_device_root">Root status</string>
     <string name="widget_device_resources">CPU, RAM and battery</string>
     <string name="notification_listener_label">VictorLaunch notification badges</string>

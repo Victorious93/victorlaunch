@@ -756,6 +756,11 @@ sheet on a phone.
 
 ### Fleet status widgets
 
+All VictorLaunch widgets are rounded cards in your fleet theme's tile colour and opacity. On
+Android 12 and later the widget picker shows a preview and a one-line description of each, and
+they open at a sensible size (2×1, or 3×1 for Fleet health and Mesh / VPN) and resize down to
+small.
+
 Long-press the home wallpaper (or the system widget picker) and add:
 
 - **Fleet mesh / VPN**

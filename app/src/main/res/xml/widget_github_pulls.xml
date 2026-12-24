@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="com.victorious.launch.github.GitHubWidgetConfigureActivity"
+    android:description="@string/widget_github_pulls_desc"
+    android:previewLayout="@layout/widget_github"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="60dp"
     android:initialLayout="@layout/widget_github"
     android:minWidth="110dp"
     android:minHeight="80dp"

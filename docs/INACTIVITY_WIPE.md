@@ -39,11 +39,17 @@ the 24 h and 1 h warnings, a short timer, and settings checks.
 
 ## Still to build (each its own PR, off by default)
 
-1. **VictorLaunch wiring:** record unlocks (`ACTION_USER_PRESENT` and `BOOT_COMPLETED`), keep the state where the
-   check can read it, schedule the next check with `AlarmManager`, show the warnings, and run the wipe through the
-   existing signed Island `wipe` command. Open question for a phone test: whether the personal-side copy can reach
-   the work-profile copy when the alarm fires in the background (see the last row above). If it can't, the check has
-   to run in the work-profile copy itself, which then has to learn about unlocks.
+1. **VictorLaunch wiring** (built 24 Dec 2026, `app/.../island/wipe/`, still unreachable until step 2): the
+   personal-profile copy, which sees every unlock, keeps the state in its own preferences file (never backed up or
+   exported), listens for `ACTION_USER_PRESENT` while VictorLaunch runs and for `BOOT_COMPLETED`, checks the deadline
+   first on every unlock (a late unlock doesn't save the profile), schedules the next check with an inexact
+   `AlarmManager` alarm (Doze can delay it by some minutes), shows the 24 h and 1 h warnings on the lock screen, and
+   asks the work-profile copy to erase through the existing signed Island `wipe` command. A wipe that can't run yet
+   is tried again every 15 minutes until the profile is gone, and then the feature turns itself off. Open questions
+   for a phone test: whether the cross-profile `wipe` reaches the work-profile copy when the alarm fires in the
+   background (see the last row of the facts table), and that a paused Island is erased once it is resumed.
+   Robolectric tests (`app/src/test/.../InactivityWipeWiringTest.kt`) cover what is exported, the store, an unlock
+   before and after the deadline, and an overdue check with no work profile.
 2. **Settings from DroidCommand:** bridge ops to read and set the timer, accepted only from DroidCommand's pinned
    package and signing certificate. Turning it on also needs a confirm on VictorLaunch's own screen. Tests cover a
    request from any other app or certificate being refused.

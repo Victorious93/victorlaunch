@@ -111,8 +111,8 @@ object Device {
                     if (area != null) {
                         area.scroll(direction, 0.8f).also {
                             if (tried.size < 6) {
-                                val texts = ui.findObjects(By.text(java.util.regex.Pattern.compile(".+"))).mapNotNull { o -> o.text?.take(30) }
-                                tried += "$direction ${area.className}@${area.visibleBounds}=$it, now shows ${texts.size}: ${texts.takeLast(4)}"
+                                val texts = ui.findObjects(By.text(java.util.regex.Pattern.compile(".+"))).mapNotNull { o -> runCatching { o.text?.take(30) }.getOrNull() }
+                                tried += "$direction ${runCatching { area.visibleBounds }.getOrNull()}=$it, now shows ${texts.size}: ${texts.takeLast(4)}"
                             }
                         }
                     } else {

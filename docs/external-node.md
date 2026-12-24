@@ -172,6 +172,9 @@ Returns `protocolMajor: 1`, `protocolMinor: 1`, and per-op
 | `island.wipe_timer.get` | read | **pinned controller only** | false |
 | `island.wipe_timer.set` | action | **pinned controller only** | **true for every caller** |
 | `island.remote_wipe.set` | action | **pinned controller only** | **true for every caller** |
+| `island.apps.list` | read | **pinned controller only** | false |
+| `island.app.set` | action | **pinned controller only** | **true for every caller** |
+| `island.app.permission` | action | **pinned controller only** | **true for every caller** |
 | `island.wipe` | destructive | **pinned controller only**, and only while the remote wipe is on | false (a lost phone can't answer) |
 
 ---
@@ -212,6 +215,26 @@ Same callers as above: the pinned controller and VictorLaunch's own UI only.
   prompt: it is for a phone its owner no longer has. Returns `wipe_id` and `state`: `wiping`, `already_wiping` (a wipe
   is under way; nothing new starts) or `no_island`. `dryRun` checks without wiping. VictorLaunch does not check where
   the wipe came from beyond the pinned controller; DroidCommand checks the coordinator's signature first.
+
+## island.apps.list / island.app.set / island.app.permission
+
+App control for apps **inside Island only**, through VictorLaunch's profile-owner powers, so no Shizuku or root is
+needed and it keeps working after a reboot. Your personal apps can't be reached this way. Same callers as the wipe ops:
+the pinned controller and VictorLaunch's own UI.
+
+- `island.apps.list`, no params: `available`, `work_profile`, `paused`, and `apps` (`package`, `label`, `suspended`)
+  for Island's launchable apps. Hidden apps aren't launchable, so they don't appear; a paused Island lists none.
+- `island.app.set`, params `package` and `action` (`freeze`, `unfreeze`, `hide`, `unhide`), strings only, nothing
+  else. Clone, offline mode and the wipe stay on VictorLaunch's own Island screen. VictorLaunch's own Island copy is
+  refused.
+- `island.app.permission`, params `package`, `permission` (the full `android.permission.` name of a runtime permission
+  on the same list as droidcommand-AI's `RuntimePermissions.ALLOWED`) and `state` (`granted`, `denied`, `default`).
+  `granted` and `denied` lock the permission so the app can't change it; `default` gives it back to the app's prompt.
+- Both changes wait for **Allow** on the phone every time, and fail with `not_available` when Island is missing or
+  paused. The reply is `state: "sent"`: the change is handed to Island's own copy of VictorLaunch, which doesn't
+  answer back, so read `island.apps.list` to check a freeze. `dryRun` checks without sending.
+- [Likely, not checked on a phone] Since Android 12, a work profile's owner can deny but not grant sensor permissions
+  (location, camera, microphone, body sensors); Android then ignores the grant.
 
 ## fleet.action.open
 

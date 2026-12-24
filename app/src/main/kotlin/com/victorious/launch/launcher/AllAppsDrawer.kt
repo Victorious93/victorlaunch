@@ -83,6 +83,8 @@ import kotlinx.coroutines.launch
 fun AllAppsDrawer(
     apps: List<LaunchableApp>,
     islandApps: List<LaunchableApp>,
+    /** Island is hidden: no Island tab and no Clone to Island. */
+    islandHidden: Boolean = false,
     tab: Int,
     islandLocked: Boolean,
     searchFocused: Boolean,
@@ -340,8 +342,10 @@ fun AllAppsDrawer(
             TextButton(onClick = { onTab(0) }, modifier = Modifier.tabSemantics(tab == 0)) {
                 Text("Personal", color = if (tab == 0) colors.primary else colors.muted)
             }
-            TextButton(onClick = { onTab(1) }, modifier = Modifier.tabSemantics(tab == 1)) {
-                Text("Island", color = if (tab == 1) colors.secondary else colors.muted)
+            if (!islandHidden) {
+                TextButton(onClick = { onTab(1) }, modifier = Modifier.tabSemantics(tab == 1)) {
+                    Text("Island", color = if (tab == 1) colors.secondary else colors.muted)
+                }
             }
         }
         if (tab == 0) {
@@ -485,7 +489,7 @@ fun AllAppsDrawer(
                                 },
                             )
                             // A copy of a personal app in the Island work profile: its own data and accounts.
-                            if (tab == 0 && island.hasWorkProfile()) {
+                            if (tab == 0 && !islandHidden && island.hasWorkProfile()) {
                                 add(
                                     "Clone to Island" to {
                                         island.sendCommand(com.victorious.launch.island.IslandCommandReceiver.CMD_CLONE, app.packageName)

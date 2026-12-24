@@ -4,6 +4,7 @@ import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import com.victorious.launch.core.island.IslandCommand
 import com.victorious.launch.core.island.IslandCommands
 import com.victorious.launch.core.island.IslandPolicy
@@ -26,6 +27,7 @@ class IslandCommandReceiver : BroadcastReceiver() {
                 intent.getBooleanExtra(EXTRA_CONFIRMED, false),
                 intent.getStringExtra(EXTRA_PERMISSION),
                 intent.getStringExtra(EXTRA_GRANT_STATE),
+                intent.getIntExtra(EXTRA_COUNT, -1),
             ) ?: return
         if (IslandCommands.check(request) != null) return
         val pkg = request.packageName
@@ -48,6 +50,36 @@ class IslandCommandReceiver : BroadcastReceiver() {
                         else -> DevicePolicyManager.PERMISSION_GRANT_STATE_DEFAULT
                     },
                 )
+            IslandCommand.LOCK_SETUP -> openLockSetup(context)
+            IslandCommand.WRONG_TRIES -> setWrongTries(context, dpm, admin, request.count)
+        }
+    }
+
+    /** Android's "set new password" screen, started from the work profile, sets Island's own lock (the work challenge). */
+    private fun openLockSetup(context: Context) {
+        try {
+            context.startActivity(Intent(DevicePolicyManager.ACTION_SET_NEW_PASSWORD).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            say(context, "Island couldn't open the lock setup: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /** Island's copy says what happened, because it can't answer the personal profile. */
+    private fun setWrongTries(context: Context, dpm: DevicePolicyManager, admin: android.content.ComponentName, tries: Int) {
+        try {
+            dpm.setMaximumFailedPasswordsForWipe(admin, tries)
+            say(context, if (tries == 0) "Island: wipe after wrong tries is off." else "Island: erased after $tries wrong tries at its lock.")
+        } catch (e: SecurityException) {
+            // An Island made before this build may lack the wipe-data and watch-login policies. [Guessing]
+            say(context, "Island refused the wrong-tries limit. Removing and creating Island again may be needed.")
+        }
+    }
+
+    private fun say(context: Context, text: String) {
+        try {
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        } catch (_: Exception) {
+            // No looper in a background broadcast; the Island screen still shows what was asked.
         }
     }
 
@@ -65,6 +97,7 @@ class IslandCommandReceiver : BroadcastReceiver() {
         const val EXTRA_CONFIRMED = "confirmed"
         const val EXTRA_PERMISSION = "permission"
         const val EXTRA_GRANT_STATE = "grant_state"
+        const val EXTRA_COUNT = "count"
         val CMD_CLONE = IslandCommand.CLONE.wire
         val CMD_FREEZE = IslandCommand.FREEZE.wire
         val CMD_UNFREEZE = IslandCommand.UNFREEZE.wire
@@ -72,5 +105,7 @@ class IslandCommandReceiver : BroadcastReceiver() {
         val CMD_UNHIDE = IslandCommand.UNHIDE.wire
         val CMD_OFFLINE = IslandCommand.OFFLINE.wire
         val CMD_WIPE = IslandCommand.WIPE.wire
+        val CMD_LOCK_SETUP = IslandCommand.LOCK_SETUP.wire
+        val CMD_WRONG_TRIES = IslandCommand.WRONG_TRIES.wire
     }
 }

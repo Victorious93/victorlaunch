@@ -91,7 +91,17 @@ if [ "${SKIP_SMOKE:-0}" != "1" ]; then
     log "smoke tests"
     adb shell rm -rf "/sdcard/Android/data/$PKG/files/test-artifacts" >/dev/null 2>&1
     adb shell am instrument -w -r "$RUNNER" > "$OUT/instrument.txt" 2>&1
-    python3 -I "$HERE/instrument_report.py" "$OUT/instrument.txt" "$OUT/smoke-summary.md" || RESULT=1
+    if ! python3 -I "$HERE/instrument_report.py" "$OUT/instrument.txt" "$OUT/smoke-summary.md"; then
+      RESULT=1
+      # Artifacts can be hard to open, so put the evidence in the job log too.
+      echo "----- smoke test failures"
+      cat "$OUT/smoke-summary.md"
+      echo "----- end of instrument output"
+      tail -n 40 "$OUT/instrument.txt"
+      echo "----- VictorLaunch crashes in logcat so far"
+      grep -A40 "FATAL EXCEPTION" "$OUT/logcat-full.txt" | grep -B2 -A38 "Process: $PKG" | head -n 120
+      echo "-----"
+    fi
     mkdir -p "$OUT/smoke"
     adb pull "/sdcard/Android/data/$PKG/files/test-artifacts/." "$OUT/smoke/" >/dev/null 2>&1 || true
     cat "$OUT/smoke-summary.md" >> "$SUMMARY"
@@ -149,5 +159,7 @@ anrs=$(grep -c "Process: $PKG" "$OUT/dropbox-anrs.txt" 2>/dev/null || true)
 if [ "${crashes:-0}" -gt 0 ] || [ "${anrs:-0}" -gt 0 ]; then RESULT=1; fi
 
 [ -n "${GITHUB_STEP_SUMMARY:-}" ] && cat "$SUMMARY" >> "$GITHUB_STEP_SUMMARY"
+echo "===== summary"
+cat "$SUMMARY"
 log "done, result $RESULT"
 exit $RESULT

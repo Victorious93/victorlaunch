@@ -294,6 +294,19 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
    **Pass:** the alert still shows within about 15 minutes. [Guessing] Doze can
    push this later while the screen is off.
 
+## 15. Fleet updates keep going in the background
+
+1. Open Install / Update and tap **Update** on a fleet app (allow notifications if asked). Press
+   Home right away. **Pass:** a "Updating …" notification shows the download and ends with
+   "… is up to date", with no prompt when Shizuku or root is on.
+2. Turn Shizuku and root off, then update an app VictorLaunch installed before (Android 12+).
+   **Pass:** it installs with no prompt, or a **Tap to finish installing** notification opens
+   Android's sheet. On the home screen the sheet may open by itself.
+3. Turn off Wi-Fi and data mid-download. **Pass:** the job waits and resumes when you're back
+   online, or after 3 tries the notification says why it stopped.
+4. **Cancel** in the notification. **Pass:** the download stops and the row shows **Update** again.
+   Note the Android version and which route the notification named.
+
 ## Also new since Dec 22 (no separate check needed)
 
 PRs #74 to #116 add folder and dock editing, Undo after removing items, a

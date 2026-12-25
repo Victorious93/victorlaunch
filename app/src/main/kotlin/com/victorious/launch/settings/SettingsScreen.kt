@@ -1255,15 +1255,15 @@ fun SettingsScreen(
 private fun Section(title: String, content: @Composable () -> Unit) {
     val view = LocalSettingsView.current
     val section = SettingsCatalog.section(title)
-    if (!SettingsCatalog.shows(section, view.page, view.query)) return
-    // Same look as the main Settings list: a small caps label over a rounded card.
-    com.victorious.launch.ui.GroupLabel(
-        if (view.query.isNotBlank()) "${section.page.title} · ${section.title}" else section.title,
-    )
-    GlassCard(padding = 16.dp) {
-        androidx.compose.foundation.layout.Column(
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
-        ) { content() }
+    // One node per section, emitted only when it shows, so the page's layout tree keeps one shape.
+    if (SettingsCatalog.shows(section, view.page, view.query)) {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
+            // Same look as the main Settings list: a small caps label over a rounded card.
+            com.victorious.launch.ui.GroupLabel(
+                if (view.query.isNotBlank()) "${section.page.title} · ${section.title}" else section.title,
+            )
+            GlassCard(padding = 16.dp) { content() }
+        }
     }
 }
 

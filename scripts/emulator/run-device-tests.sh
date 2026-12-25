@@ -84,11 +84,6 @@ echo "Focus after: $(adb shell dumpsys window | tr -d '\r' | grep -m2 -E 'mCurre
 
 # A work profile VictorLaunch did not make, like one made by the Island app.
 if [ "${WORK_PROFILE:-1}" = "1" ]; then
-  # A cached emulator snapshot can still hold the profile from an earlier run, half set up, and
-  # then create-user fails. Remove any old one first so every run starts from a fresh profile.
-  for OLD in $(adb shell pm list users 2>/dev/null | tr -d '\r' | grep -oE 'UserInfo\{[0-9]+:VLTestWork' | grep -oE '[0-9]+'); do
-    adb shell pm remove-user "$OLD" >/dev/null 2>&1 && log "removed old work profile user $OLD"
-  done
   WORK=$(adb shell pm create-user --profileOf 0 --managed VLTestWork 2>&1 | tr -d '\r' | grep -oE 'id [0-9]+' | grep -oE '[0-9]+')
   if [ -n "$WORK" ]; then
     adb shell am start-user -w "$WORK" >/dev/null 2>&1

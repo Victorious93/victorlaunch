@@ -1257,12 +1257,11 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     val section = SettingsCatalog.section(title)
     // One node per section, emitted only when it shows, so the page's layout tree keeps one shape.
     if (SettingsCatalog.shows(section, view.page, view.query)) {
-        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
-            // Same look as the main Settings list: a small caps label over a rounded card.
+        GlassCard(modifier = Modifier.padding(top = 12.dp)) {
             com.victorious.launch.ui.GroupLabel(
                 if (view.query.isNotBlank()) "${section.page.title} · ${section.title}" else section.title,
             )
-            GlassCard(padding = 16.dp) { content() }
+            content()
         }
     }
 }

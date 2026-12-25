@@ -1113,6 +1113,22 @@ fun SettingsScreen(
             )
             Button(onClick = { activity.startActivity(UrlToolsActivity.intent(activity)) }, modifier = Modifier.padding(top = 8.dp)) { Text("URL Tools…") }
         }
+        Section("Add-ons") {
+            AddOnsList(
+                activity = activity,
+                settings = settings,
+                onClose = { close() },
+                onOpen = { id ->
+                    when (id) {
+                        com.victorious.launch.core.addons.AddOnId.NETWORK_MONITOR -> onNetwork()
+                        com.victorious.launch.core.addons.AddOnId.DEVICE_STATS -> onDevice()
+                        com.victorious.launch.core.addons.AddOnId.SEARCH_EXTRAS -> openPage(SettingsPage.SEARCH)
+                        else -> {}
+                    }
+                },
+                onFleet = onFleet,
+            )
+        }
         Section("GitHub widgets") {
             Text(
                 "Sign in with GitHub, pick your repositories and add pull request, Actions and release widgets to the home screen. The token stays encrypted on this phone and is never in a backup.",

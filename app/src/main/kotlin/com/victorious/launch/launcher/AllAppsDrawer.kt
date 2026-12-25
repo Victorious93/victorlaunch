@@ -192,7 +192,7 @@ fun AllAppsDrawer(
     var rev by remember { mutableStateOf(0) }
     val hidden = remember(rev) { settings?.launcherPreferences()?.hiddenPackages?.toSet().orEmpty() }
     var showHidden by remember { mutableStateOf(settings?.isShowHiddenInDrawer() ?: false) }
-    val userTabs = remember(rev) { settings?.drawerTabs().orEmpty() }
+    val userTabs = remember(rev, CategoryEdits.rev) { settings?.drawerTabs().orEmpty() }
     // "all", "new", "user:<id>" or "cat:<CATEGORY>"
     var section by remember { mutableStateOf("all") }
     var newTabName by remember { mutableStateOf<String?>(null) }
@@ -364,7 +364,7 @@ fun AllAppsDrawer(
                     Chip(c.title, section == "cat:" + c.name) { section = "cat:" + c.name }
                 }
                 if (settings != null) {
-                    item { Chip("+ Tab", false) { newTabName = "" } }
+                    item { Chip("+ Category", false) { newTabName = "" } }
                     item {
                         Chip(if (showHidden) "Hidden: shown" else "Hidden: off", showHidden) {
                             showHidden = !showHidden
@@ -380,7 +380,7 @@ fun AllAppsDrawer(
                         value = name,
                         onValueChange = { newTabName = it },
                         modifier = Modifier.weight(1f),
-                        placeholder = { Text("Tab name", color = colors.muted) },
+                        placeholder = { Text("Name it, like Important", color = colors.muted) },
                         singleLine = true,
                     )
                     TextButton(onClick = {
@@ -402,7 +402,7 @@ fun AllAppsDrawer(
                             value = renaming,
                             onValueChange = { renameTabText = it.take(DrawerModel.MAX_TAB_TITLE) },
                             modifier = Modifier.weight(1f),
-                            placeholder = { Text("Tab name", color = colors.muted) },
+                            placeholder = { Text("Category name", color = colors.muted) },
                             singleLine = true,
                         )
                         TextButton(onClick = {
@@ -413,7 +413,7 @@ fun AllAppsDrawer(
                     }
                 } else if (confirmDeleteTab) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Delete ${current?.title ?: "this tab"}? Apps stay installed.", color = colors.onBackground, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text("Delete ${current?.title ?: "this category"}? Its apps stay installed.", color = colors.onBackground, fontSize = 12.sp, modifier = Modifier.weight(1f))
                         TextButton(onClick = {
                             saveTabs(DrawerModel.removeTab(userTabs, id))
                             confirmDeleteTab = false
@@ -427,11 +427,11 @@ fun AllAppsDrawer(
                         item { TextButton(onClick = { renameTabText = current?.title.orEmpty() }) { Text("Rename", color = colors.muted, fontSize = 12.sp) } }
                         if (at > 0) item { TextButton(onClick = { saveTabs(DrawerModel.moveTab(userTabs, id, -1)) }) { Text("Move left", color = colors.muted, fontSize = 12.sp) } }
                         if (at in 0 until userTabs.lastIndex) item { TextButton(onClick = { saveTabs(DrawerModel.moveTab(userTabs, id, 1)) }) { Text("Move right", color = colors.muted, fontSize = 12.sp) } }
-                        item { TextButton(onClick = { confirmDeleteTab = true }) { Text("Delete tab", color = colors.muted, fontSize = 12.sp) } }
+                        item { TextButton(onClick = { confirmDeleteTab = true }) { Text("Delete category", color = colors.muted, fontSize = 12.sp) } }
                     }
                 }
                 if (filtered.isEmpty() && query.isBlank()) {
-                    Text("Empty tab. Long-press an app in All and choose \"Add to …\".", color = colors.muted, fontSize = 12.sp)
+                    Text("Nothing here yet. Long-press any app and choose \"Add to ${current?.title ?: "this category"}\" or \"Move to category\".", color = colors.muted, fontSize = 12.sp)
                 }
             }
         }

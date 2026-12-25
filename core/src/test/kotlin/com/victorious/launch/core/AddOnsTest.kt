@@ -56,4 +56,15 @@ class AddOnsTest {
         assertEquals(mapOf(AddOnId.PC_INPUT to false), AddOnCatalog.decode("PC_INPUT=0,GONE=1,ASSISTANT=yes,junk"))
         assertEquals(emptyMap<AddOnId, Boolean>(), AddOnCatalog.decode(null))
     }
+
+    @Test
+    fun ownWidgetsBelongToOneAddOnEach() {
+        val all = AddOnCatalog.ALL.flatMap { it.providers }
+        assertEquals(all.size, all.toSet().size)
+        AddOnCatalog.ALL.forEach { a ->
+            val w = a.widget
+            if (w is AddOnWidget.Own && a.switchHere) assertTrue(a.id.name, w.providerClass in a.providers)
+        }
+        assertFalse(AddOnCatalog.get(AddOnId.NETWORK_MONITOR).switchHere)
+    }
 }

@@ -27,6 +27,13 @@ data class AddOn(
     /** What to call the app(s) above when one is missing. */
     val appName: String? = null,
     val widget: AddOnWidget? = null,
+    /**
+     * VictorLaunch's own widget providers that belong to this add-on, by class name relative to the
+     * app package. Switching the add-on off takes them out of every widget list.
+     */
+    val providers: List<String> = emptyList(),
+    /** False when the add-on has its own screen with its own switch and permissions. */
+    val switchHere: Boolean = true,
 )
 
 /** Whether an add-on can work on this phone right now. */
@@ -51,6 +58,7 @@ object AddOnCatalog {
                 "Which fleet apps are installed, up to date or need an update",
                 defaultOn = true,
                 widget = AddOnWidget.Own(".widgets.HealthWidget"),
+                providers = listOf(".widgets.HealthWidget", ".widgets.BrowserWidget", ".widgets.MessagingWidget"),
             ),
             AddOn(
                 AddOnId.ASSISTANT,
@@ -68,6 +76,7 @@ object AddOnCatalog {
                 needsAnyOf = listOf(MESH, MANGO),
                 appName = "Victorious Mesh or VictorMango",
                 widget = AddOnWidget.Own(".widgets.MeshVpnWidget"),
+                providers = listOf(".widgets.MeshVpnWidget"),
             ),
             AddOn(
                 AddOnId.PYRA_CLAW,
@@ -84,6 +93,7 @@ object AddOnCatalog {
                 "Warns when the phone drops to 2G and shows the signal on a widget",
                 defaultOn = false,
                 widget = AddOnWidget.Own(".widgets.NetworkWidget"),
+                switchHere = false,
             ),
             AddOn(
                 AddOnId.SEARCH_EXTRAS,
@@ -97,6 +107,7 @@ object AddOnCatalog {
                 "A widget that opens Victorious Keyboard's PC control",
                 defaultOn = true,
                 widget = AddOnWidget.Own(".widgets.PcInputWidget"),
+                providers = listOf(".widgets.PcInputWidget"),
             ),
             AddOn(
                 AddOnId.DEVICE_STATS,
@@ -104,6 +115,7 @@ object AddOnCatalog {
                 "Device info, root status, CPU, RAM, battery and heat on the home screen",
                 defaultOn = true,
                 widget = AddOnWidget.Own(".widgets.DeviceInfoWidget"),
+                providers = listOf(".widgets.DeviceInfoWidget", ".widgets.DeviceRootWidget", ".widgets.DeviceResourcesWidget"),
             ),
         )
 

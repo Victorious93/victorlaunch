@@ -498,7 +498,7 @@ asked. Dolphin-V and Vita3K keep upstream's package names, so the upstream apps 
 Store, Obtainium, Accrescent, App Lounge, Galaxy Store and other known stores, any app that Android
 lists as an app market, and apps with words like "app store" in their name.
 
-If an app still lands in the wrong place, long-press it → **Move to category** and pick one;
+If an app still lands in the wrong place, long-press it → **Categories…** and pick one under **Sorted into**;
 **Automatic** undoes your pick. Your picks are kept on this phone and in a backup file. [Certain]
 the sorting rules are unit-tested (`AppClassifierTest`), and so is carrying picks in a backup
 (`BackupCategoryPicksTest`). [Guessing] Not tested on a phone yet.
@@ -753,10 +753,13 @@ Settings → **Fleet theme**.
    Search matches the start of a name, the start of any word, initials and loose letter order.
    Accents don't matter ("cafe" finds Café), and a capital inside a name starts a new word, so "yt"
    finds YouTube and "app" finds WhatsApp. [Certain] unit-tested.
-   **Your own tabs.** Tap **+ Tab** in the chip row to make one, then long-press an app in **All**
-   and pick **Add to** *tab*. With your tab selected, the row under the chips has **Rename** (up to
-   30 characters), **Move left**, **Move right** and **Delete tab**, which asks first; deleting a tab
-   never uninstalls anything. [Guessing] Not tested on a phone yet.
+   **Your own categories.** Tap **+ Category** in the chip row and name it, for example
+   *Important*, or long-press any app → **Categories…** and type a name under **Your categories**.
+   An app can be in as many of your categories as you like: tick or untick them in **Categories…**,
+   or use **Add to** / **Remove from** *category* in the long-press menu. Your categories show as
+   chips before the automatic ones. With one selected, the row under the chips has **Rename** (up to
+   30 characters), **Move left**, **Move right** and **Delete category**, which asks first; deleting
+   a category never uninstalls anything. [Guessing] Not tested on a phone yet.
 
 5. Tap the **mic** in the search field to search by voice. The first time, a short note explains
    the microphone use before Android asks. Say "open Spotify" to open the top match (locked apps

@@ -213,8 +213,11 @@ One pass through Settings → **Home screen** (dock, icons and gestures); note a
    top offers to fix that.
 3. **Drawer categories (#137).** **Pass:** the Fleet chip holds only fleet
    apps, and chips such as AI, Dev & Security and Shopping hold the apps you'd
-   expect. Long-press an app → **Move to category** → pick one. **Pass:** it
+   expect. Long-press an app → **Categories…** → pick one under **Sorted into**. **Pass:** it
    moves at once; **Automatic** puts it back.
+   Tap **+ Category**, name it *Important*, then long-press two apps →
+   **Categories…** and tick *Important*. **Pass:** the *Important* chip shows
+   both; unticking one takes it out, and **Delete category** keeps the apps.
 4. **Install / Update (#141).** Covered by section 1.
 5. **Mods (#140).** Settings → **Power tools** → **Mods**. **Pass:** each tool
    is a card with an Installed pill, **Download** and **Open**, and folding
@@ -320,7 +323,7 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
 Open the drawer. **Pass:** an **Arcade** chip
 holds the arcade games you have installed (Dolphin-V, Vita3K, Ship of Harkinian, VictorLink64,
 Victor Zombies) and BOZ is not in it. **Pass:** an **App stores** chip holds Play Store and F-Droid
-(or whichever stores you have). Long-press any app → **Move to category**. **Pass:** Arcade and App
+(or whichever stores you have). Long-press any app → **Categories…**. **Pass:** Arcade and App
 stores are both offered. On the Fleet page, **Get more fleet apps** → **Edit list** → **Remove**
 one app. **Pass:** it leaves the card and the Install / Update screen. On Install / Update, **⋮**
 on a row → **Remove from this list**, then tap **Refresh list**. **Pass:** both removed apps come

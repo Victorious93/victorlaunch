@@ -1,5 +1,7 @@
 package com.victorious.launch.settings
 
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -75,10 +77,7 @@ fun DockIconSettingsScreen(
     }
 
     Column(Modifier.fillMaxSize().pageInsets().padding(16.dp).verticalScroll(rememberScrollState())) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Dock & icons", color = colors.primary, fontSize = 22.sp, modifier = Modifier.weight(1f))
-            TextButton(onClick = onClose) { Text("Close", color = colors.primary) }
-        }
+        SettingsPageHeader("Dock & icons", "Dock size, icon size and labels", Icons.Outlined.Apps, colors.primary, onBack = onClose)
 
         TextButton(onClick = onThemeGallery) { Text("Theme gallery (palettes & icon packs)…", color = colors.primary) }
         Header("Home")

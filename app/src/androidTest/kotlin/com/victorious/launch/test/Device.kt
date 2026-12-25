@@ -110,11 +110,13 @@ object Device {
                 val moved =
                     if (area != null) {
                         val before = shownTexts()
-                        var ok = runCatching { area.scroll(direction, 0.8f) }.getOrDefault(false)
-                        if (!ok && shownTexts() == before) {
-                            // UiAutomator reports "at the end" when it saw no scroll event, which also
-                            // happens when the emulator drops a fast swipe. Try once more, slowly,
-                            // and count it as moved only if what's on screen changed.
+                        runCatching { area.scroll(direction, 0.8f) }
+                        // Go by what's on screen, not scroll()'s answer: it reports "at the end"
+                        // whenever it saw no scroll event, even after the list moved.
+                        var ok = shownTexts() != before
+                        if (!ok) {
+                            // Nothing moved: the emulator may have dropped a fast swipe. Try once more,
+                            // slowly, and count it as moved only if what's on screen changed.
                             val b = runCatching { area.visibleBounds }.getOrNull()
                             if (b != null) {
                                 val down = direction == androidx.test.uiautomator.Direction.DOWN

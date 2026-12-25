@@ -1120,7 +1120,11 @@ backup files yet.
 6. **On this phone, not in the feed** lists fleet apps you have installed that the feed has no
    release for (for example Victorious Browser, VictorBots or ShizukuV), so they aren't missing from the
    list. VictorLaunch can't check or install updates for those until the feed lists them.
-7. Your standalone apps (MatchVictorious, VictoryPed, Akbar Academy) never show here or on the
+7. **No build yet** lists the fleet apps that are neither on this phone nor in the feed, such as
+   VictorBots, Victorious Browser and Victorious Flash, each with a **Repo** button. They show as
+   Coming soon on the Fleet page too, and become installable here once their repo publishes a
+   GitHub release with an APK (publishing a release is yours to do).
+8. Your standalone apps (MatchVictorious, VictoryPed, Akbar Academy) never show here or on the
    Fleet page, even if an older saved copy of the feed still lists them.
 
 See `docs/fleet-manifest.md`. [Certain] the parser and pin checks have

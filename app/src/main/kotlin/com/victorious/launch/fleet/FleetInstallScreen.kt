@@ -355,6 +355,30 @@ fun FleetInstallScreen(activity: Activity, onClose: () -> Unit) {
                 )
             }
         }
+        // Fleet apps with no published build yet (VictorBots, Victorious Browser, Victorious Flash…):
+        // listed so none goes missing; each installs here once its repo publishes a release.
+        val coming =
+            remember(rows) {
+                com.victorious.launch.core.fleet.FleetOutsideFeed.noBuildYet(
+                    FleetApps.loadManifest(settings),
+                    FleetApps.installedMap(activity.packageManager),
+                ).filterNot { FleetListHides.isHidden(hiddenFromList, it.packages) }
+            }
+        if (coming.isNotEmpty()) {
+            GroupLabel("No build yet · ${coming.size}")
+            GlassCard(padding = 8.dp) {
+                coming.forEachIndexed { i, app ->
+                    if (i > 0) HorizontalDivider(color = colors.muted.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(app.name, color = colors.onBackground, fontSize = 15.sp)
+                            Text("Coming soon: no release with an APK yet", color = colors.muted, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = { openFleetRepo(activity, app.repo) }) { Text("Repo", color = colors.primary) }
+                    }
+                }
+            }
+        }
     }
 }
 

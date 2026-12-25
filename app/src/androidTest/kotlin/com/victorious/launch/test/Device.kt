@@ -109,12 +109,24 @@ object Device {
                 val area = ui.findObject(By.scrollable(true))
                 val moved =
                     if (area != null) {
-                        area.scroll(direction, 0.8f).also {
-                            if (tried.size < 6) {
-                                val texts = ui.findObjects(By.text(java.util.regex.Pattern.compile(".+"))).mapNotNull { o -> runCatching { o.text?.take(30) }.getOrNull() }
-                                tried += "$direction ${runCatching { area.visibleBounds }.getOrNull()}=$it, now shows ${texts.size}: ${texts.takeLast(4)}"
+                        val before = shownTexts()
+                        var ok = runCatching { area.scroll(direction, 0.8f) }.getOrDefault(false)
+                        if (!ok && shownTexts() == before) {
+                            // UiAutomator reports "at the end" when it saw no scroll event, which also
+                            // happens when the emulator drops a fast swipe. Try once more, slowly,
+                            // and count it as moved only if what's on screen changed.
+                            val b = runCatching { area.visibleBounds }.getOrNull()
+                            if (b != null) {
+                                val down = direction == androidx.test.uiautomator.Direction.DOWN
+                                val from = if (down) b.bottom - b.height() / 6 else b.top + b.height() / 6
+                                val to = if (down) b.top + b.height() / 6 else b.bottom - b.height() / 6
+                                ui.swipe(b.centerX(), from, b.centerX(), to, 80)
+                                ui.waitForIdle()
+                                ok = shownTexts() != before
                             }
                         }
+                        if (tried.size < 6) tried += "$direction=$ok, now shows ${shownTexts().takeLast(3)}"
+                        ok
                     } else {
                         val (from, to) = if (direction == androidx.test.uiautomator.Direction.DOWN) 3 to 1 else 1 to 3
                         ui.swipe(ui.displayWidth / 2, ui.displayHeight * from / 4, ui.displayWidth / 2, ui.displayHeight * to / 4, 20)
@@ -125,10 +137,14 @@ object Device {
             }
             ui.findObject(By.text(text))?.let { return it }
         }
-        val scrollables =
-            runCatching { ui.findObjects(By.scrollable(true)).joinToString { "${it.className}@${it.visibleBounds}" } }.getOrDefault("?")
-        return waitFor(By.text(text), "\"$text\" after scrolling both ways (scrolls: $tried; scrollable now: $scrollables)", 2_000)
+        return waitFor(By.text(text), "\"$text\" after scrolling both ways (scrolls: $tried)", 2_000)
     }
+
+    /** The texts on screen now, for telling whether a scroll moved anything. */
+    private fun shownTexts(): List<String> =
+        runCatching {
+            ui.findObjects(By.text(java.util.regex.Pattern.compile(".+"))).mapNotNull { o -> runCatching { o.text }.getOrNull() }
+        }.getOrDefault(emptyList())
 
     fun focusedWindow(): String =
         shell("dumpsys window").lineSequence().firstOrNull { it.contains("mCurrentFocus") }?.trim().orEmpty()

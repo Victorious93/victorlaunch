@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Palette
@@ -67,6 +68,7 @@ private fun SettingsPage.icon(): ImageVector =
         SettingsPage.SEARCH -> Icons.Outlined.Search
         SettingsPage.FLEET -> Icons.Outlined.Hub
         SettingsPage.ACCOUNTS -> Icons.Outlined.AccountCircle
+        SettingsPage.ADDONS -> Icons.Outlined.Extension
         SettingsPage.PRIVACY -> Icons.Outlined.Shield
         SettingsPage.POWER -> Icons.Outlined.Bolt
         SettingsPage.SYSTEM -> Icons.Outlined.SettingsBackupRestore

@@ -137,7 +137,10 @@ fun FleetDashboardPage(
                     Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    dash.tiles.forEach { tile ->
+                    // Settings → Add-ons → Router VPN off hides the router's VPN tile.
+                    val routerVpnOn =
+                        remember { com.victorious.launch.addons.AddOnRuntime.isOn(activity, com.victorious.launch.core.addons.AddOnId.ROUTER_VPN) }
+                    dash.tiles.filter { routerVpnOn || it.domain.wire != "vpn" }.forEach { tile ->
                         val tone =
                             when {
                                 tile.freshness == Freshness.EXPIRED || tile.state == StatusTrayState.UNKNOWN -> PillTone.NEUTRAL

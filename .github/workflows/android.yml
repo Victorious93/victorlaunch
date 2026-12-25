@@ -150,14 +150,17 @@ jobs:
               echo "monkey=4000" >> "$GITHUB_OUTPUT" ;;
           esac
 
-      - name: Cache emulator image
-        uses: actions/cache@v4
+      # Restore and save in separate steps: actions/cache saves at the end of the job, after the
+      # tests have set a PIN, made a work profile and changed Home, so later runs started from a
+      # used phone. Saving right after the clean snapshot keeps the cache clean.
+      - name: Restore emulator image
+        uses: actions/cache/restore@v4
         id: avd-cache
         with:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-api34-google_apis-x86_64-pixel_6-v1
+          key: avd-api34-google_apis-x86_64-pixel_6-v2
 
       - name: Create emulator snapshot for the cache
         if: steps.avd-cache.outputs.cache-hit != 'true'
@@ -174,6 +177,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "Emulator snapshot made for the cache."
+
+      - name: Save clean emulator image
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api34-google_apis-x86_64-pixel_6-v2
 
       - name: Run device tests
         uses: reactivecircus/android-emulator-runner@v2

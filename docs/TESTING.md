@@ -211,6 +211,12 @@ One pass through Settings → **Home screen** (dock, icons and gestures); note a
    pages in four groups. Type `lock`: **Locked and hidden apps** shows. Back
    goes page → hub → closed. If VictorLaunch isn't your Home app, a card at the
    top offers to fix that.
+   Open any page, such as **Look** or **Power tools**. **Pass:** it has the
+   hub's look: back arrow, the page's coloured icon tile and a large title,
+   then each part under a small caps label in its own rounded card, with
+   radio buttons for choices and setting names in the main text colour. The
+   last card clears the navigation bar. **Home gestures**, **Dock & icons**
+   and **Theme gallery** open with the same header.
 3. **Drawer categories (#137).** **Pass:** the Fleet chip holds only fleet
    apps, and chips such as AI, Dev & Security and Shopping hold the apps you'd
    expect. Long-press an app → **Categories…** → pick one under **Sorted into**. **Pass:** it

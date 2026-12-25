@@ -185,3 +185,9 @@ All done 2026-12-24 and merged on green CI; none phone-tested.
 
 Still open: the swipe back from the Fleet page (no cause found in code, needs a phone), and feed entries for VictorBots, ShizukuV and Victorious Browser plus PNG icons in seven repos, which belong to other repos.
 
+## Victorious Continuity
+
+Planned under the [shared fleet roadmap](https://github.com/Victorious93/fleet-manifest/blob/main/ROADMAP.md#victorious-continuity). Phase numbers follow the fleet plan.
+
+- [ ] **Phase 4.** Add a device picker for now-playing controls. Display the selected media session and disable unavailable actions. Keep coordinated locking a separate opt-in shortcut with a named target list and confirmation. Never offer remote unlock.
+- [ ] Test two active players, a stale target and a revoked lock grant. Only the selected player should pause. Report partial lock failures per device without retrying later.

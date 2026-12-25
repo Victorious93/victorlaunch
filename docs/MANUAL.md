@@ -642,6 +642,20 @@ content, but Android's consent screen still lists key filtering.
   accessibility services see it; if "Last button press seen" never changes, this feature can't
   work on that phone.
 
+### Add-ons
+Settings → **Add-ons** lists the extras you can switch on or off, each with its widget and settings:
+Fleet status, DroidCommand assistant, Router VPN, Pyra Claw dashboard, Network Monitor, extra search
+results, PC keyboard and mouse, and device widgets. None needs root or a new permission.
+- **Off** hides the add-on's buttons and tiles (for example the Ask DroidCommand buttons, or the VPN
+  tile on the Fleet page) and takes its own widgets out of the widget list. Nothing is uninstalled
+  and its settings stay; switching it back on brings everything back.
+- **Add widget** places the add-on's widget on the home screen. The Pyra Claw dashboard is the Pyra
+  Claw app's own widget, placed through VictorLaunch.
+- An add-on that needs a fleet app (DroidCommand AI, Victorious Mesh or VictorMango, Pyra Claw) says
+  so and offers **Get it** until that app is installed and signed with a pinned key.
+- Network Monitor keeps its switch and permissions on its own screen (**Open**).
+[Guessing] Not tested on a phone yet.
+
 ### Search bar
 
 A search bar sits above the dock (Settings → **Dock & icons** → **Search bar above the dock** turns

@@ -207,7 +207,7 @@ One pass through Settings → **Home screen** (dock, icons and gestures); note a
    header is a row of short pills (tiles with no data are hidden), and the
    drawer, Settings and Install / Update are solid, with no home text showing
    through. The Fleet page shows cards, including **Get more fleet apps**.
-2. **Settings hub (#139).** Open Settings. **Pass:** a search box and nine
+2. **Settings hub (#139).** Open Settings. **Pass:** a search box and ten
    pages in four groups. Type `lock`: **Locked and hidden apps** shows. Back
    goes page → hub → closed. If VictorLaunch isn't your Home app, a card at the
    top offers to fix that.
@@ -217,6 +217,11 @@ One pass through Settings → **Home screen** (dock, icons and gestures); note a
    radio buttons for choices and setting names in the main text colour. The
    last card clears the navigation bar. **Home gestures**, **Dock & icons**
    and **Theme gallery** open with the same header.
+   Open **Add-ons**. **Pass:** eight add-ons, each with an icon, a summary and a
+   switch (Network Monitor has **Open** instead). Switch **Router VPN** off:
+   the VPN tile leaves the Fleet page and its widget leaves the widget list;
+   switch it back on and both return. With Pyra Claw installed, **Pyra Claw
+   dashboard** → **Add widget** places Pyra Claw's widget on home.
 3. **Drawer categories (#137).** **Pass:** the Fleet chip holds only fleet
    apps, and chips such as AI, Dev & Security and Shopping hold the apps you'd
    expect. Long-press an app → **Move to category** → pick one. **Pass:** it

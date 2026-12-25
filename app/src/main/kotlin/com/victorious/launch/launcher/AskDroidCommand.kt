@@ -33,9 +33,10 @@ import com.victorious.launch.core.fleet.FleetFeature
 import com.victorious.launch.fleet.FleetCapabilityResolver
 import com.victorious.launch.theme.LocalFleetColors
 
-/** True when a DroidCommand with a pinned signature is installed and can take a question. */
+/** True when the DroidCommand assistant add-on is on and a DroidCommand with a pinned signature can take a question. */
 fun droidCommandReady(context: Context): Boolean =
-    FleetCapabilityResolver.handoffPackage(context, FleetFeature.ASSISTANT) == FleetCapabilities.DROIDCOMMAND
+    com.victorious.launch.addons.AddOnRuntime.isOn(context, com.victorious.launch.core.addons.AddOnId.ASSISTANT) &&
+        FleetCapabilityResolver.handoffPackage(context, FleetFeature.ASSISTANT) == FleetCapabilities.DROIDCOMMAND
 
 /**
  * Ask DroidCommand: the question goes to DroidCommand's COMPANION_ASSIST screen, which asks the

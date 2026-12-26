@@ -45,8 +45,22 @@ class WorkProfileLaunchTest {
         val name = app!!.text
         app.click()
         val deadline = SystemClock.uptimeMillis() + 8_000
+        var confirmedResume = false
         var focus = Device.focusedWindow()
         while (!focus.contains(" u$workUser ") && SystemClock.uptimeMillis() < deadline) {
+            // Earlier smoke tests can leave the emulator's work profile paused.
+            // Only answer our own prompt for the selected app, never a system PIN screen.
+            if (!confirmedResume && Device.ui.hasObject(
+                    By.pkg("com.victorious.launch").text("Turn on work apps to open $name."),
+                )
+            ) {
+                val resume = Device.ui.findObject(By.pkg("com.victorious.launch").res("android:id/button1"))
+                if (resume != null && resume.text.equals("Turn on", ignoreCase = true)) {
+                    confirmedResume = true
+                    TestArtifacts.note("Confirmed work profile resume for $name")
+                    resume.click()
+                }
+            }
             SystemClock.sleep(300)
             focus = Device.focusedWindow()
         }

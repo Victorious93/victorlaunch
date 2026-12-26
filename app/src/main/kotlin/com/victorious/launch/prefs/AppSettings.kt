@@ -19,7 +19,58 @@ import java.security.SecureRandom
 import org.json.JSONArray
 import org.json.JSONObject
 
-class AppSettings(context: Context) {
+class AppSettings private constructor(context: Context, val homeSpace: HomeSpace) {
+    constructor(context: Context) : this(context, HomeSpace.PERSONAL)
+
+    // Keep callbacks bound to the Space in which the edit began.
+    fun forHome(space: HomeSpace): AppSettings = if (space == homeSpace) this else AppSettings(app, space)
+
+    enum class HomeSpace(val id: String) {
+        PERSONAL("personal"),
+        DEVELOPER("developer"),
+    }
+
+    data class SpaceLayout(val dock: List<String>, val items: List<WorkspaceItem>)
+
+    private fun HomeSpace.key(base: String) = if (this == HomeSpace.PERSONAL) base else "spaces.$id.$base"
+
+    /** A malformed destination must never replace a working Home. */
+    fun spaceLayout(space: HomeSpace): SpaceLayout? =
+        try {
+            SpaceLayout(stringList(space.key(KEY_DOCK)), workspace(space.key(KEY_WORKSPACE)))
+        } catch (_: org.json.JSONException) {
+            null
+        } catch (_: ClassCastException) {
+            null
+        }
+
+    fun selectedSpace(): HomeSpace {
+        val id = prefs.all["spaces.selected"]
+        return HomeSpace.entries.firstOrNull { it.id == id && spaceLayout(it) != null }
+            ?: HomeSpace.PERSONAL
+    }
+
+    fun selectSpace(space: HomeSpace): Boolean {
+        if (spaceLayout(space) == null) return false
+        prefs.edit().putString("spaces.selected", space.id).apply()
+        return true
+    }
+
+    /** An explicit destination keeps delayed edits from following a Space switch.
+     * Personal still uses the existing edit paths, including widget ID cleanup.
+     */
+    fun saveDeveloperLayout(layout: SpaceLayout): Boolean {
+        if (homeLayout().layoutLocked) return false
+        if (layout.items.any { it.kind == WorkspaceItem.KIND_WIDGET || it.widgetId != null }) return false
+        if (layout.items.any { it.kind == WorkspaceItem.KIND_APP && it.packageName.isBlank() }) return false
+        val space = HomeSpace.DEVELOPER
+        prefs.edit()
+            .putString(space.key(KEY_DOCK), JSONArray(layout.dock).toString())
+            .putString(space.key(KEY_WORKSPACE), encodeWorkspace(layout.items))
+            .apply()
+        return true
+    }
+
     private val app = context.applicationContext
     private val prefs: SharedPreferences =
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -147,8 +198,8 @@ class AppSettings(context: Context) {
 
     fun launcherPreferences(): LauncherPreferences =
         LauncherPreferences(
-            dock = stringList(KEY_DOCK),
-            workspace = workspace(),
+            dock = stringList(homeSpace.key(KEY_DOCK)),
+            workspace = workspace(homeSpace.key(KEY_WORKSPACE)),
             hiddenPackages = stringList(KEY_HIDDEN),
             lockedPackages = stringList(KEY_LOCKED),
             lockedFolders = stringList(KEY_LOCKED_FOLDERS),
@@ -298,11 +349,15 @@ class AppSettings(context: Context) {
         prefs.edit().putBoolean(KEY_SHOW_HIDDEN, show).apply()
     }
 
-    fun homeLayout(): com.victorious.launch.core.launcher.HomeLayoutConfig =
-        com.victorious.launch.core.launcher.HomeLayoutConfig.decode(prefs.getString(KEY_HOME_LAYOUT, null))
+    fun homeLayout(): com.victorious.launch.core.launcher.HomeLayoutConfig {
+        val shared = com.victorious.launch.core.launcher.HomeLayoutConfig.decode(prefs.getString(KEY_HOME_LAYOUT, null))
+        if (homeSpace == HomeSpace.PERSONAL) return shared
+        val pages = com.victorious.launch.core.launcher.HomeLayoutConfig.decode(prefs.getString(homeSpace.key(KEY_HOME_LAYOUT), null))
+        return shared.copy(mainPage = pages.mainPage, extraPages = pages.extraPages)
+    }
 
     fun setHomeLayout(config: com.victorious.launch.core.launcher.HomeLayoutConfig) {
-        prefs.edit().putString(KEY_HOME_LAYOUT, config.clamped().encode()).apply()
+        prefs.edit().putString(homeSpace.key(KEY_HOME_LAYOUT), config.clamped().encode()).apply()
     }
 
     fun setGridColumns(columns: Int) {
@@ -310,11 +365,11 @@ class AppSettings(context: Context) {
     }
 
     fun setDock(packages: List<String>) {
-        prefs.edit().putString(KEY_DOCK, JSONArray(packages).toString()).apply()
+        prefs.edit().putString(homeSpace.key(KEY_DOCK), JSONArray(packages).toString()).apply()
     }
 
     fun setWorkspace(items: List<WorkspaceItem>) {
-        prefs.edit().putString(KEY_WORKSPACE, encodeWorkspace(items)).apply()
+        prefs.edit().putString(homeSpace.key(KEY_WORKSPACE), encodeWorkspace(items)).apply()
     }
 
     fun setHidden(packages: Set<String>) {
@@ -405,8 +460,8 @@ class AppSettings(context: Context) {
         }
     }
 
-    private fun workspace(): List<WorkspaceItem> {
-        val raw = prefs.getString(KEY_WORKSPACE, null) ?: return emptyList()
+    private fun workspace(key: String = KEY_WORKSPACE): List<WorkspaceItem> {
+        val raw = prefs.getString(key, null) ?: return emptyList()
         val arr = JSONArray(raw)
         return buildList {
             for (i in 0 until arr.length()) {
@@ -562,10 +617,10 @@ class AppSettings(context: Context) {
     }
 
     /** AppWidget id shown in the dock, or null for none. */
-    fun dockWidgetId(): Int? = prefs.getInt(KEY_DOCK_WIDGET, -1).takeIf { it >= 0 }
+    fun dockWidgetId(): Int? = prefs.getInt(homeSpace.key(KEY_DOCK_WIDGET), -1).takeIf { it >= 0 }
 
     fun setDockWidgetId(id: Int?) {
-        prefs.edit().putInt(KEY_DOCK_WIDGET, id ?: -1).apply()
+        prefs.edit().putInt(homeSpace.key(KEY_DOCK_WIDGET), id ?: -1).apply()
     }
 
     /** Per-app icon (from any installed pack) and label edits. Not secret; kept in launcher prefs. */

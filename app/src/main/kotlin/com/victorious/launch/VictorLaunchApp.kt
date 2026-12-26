@@ -26,6 +26,7 @@ class VictorLaunchApp : Application() {
         super.onCreate()
         instance = this
         settings = AppSettings(this)
+        trackSafeStartup()
         settings.nodeId()
         shizuku =
             ShizukuSession(
@@ -50,7 +51,31 @@ class VictorLaunchApp : Application() {
         }
     }
 
+    /**
+     * Safe startup: a crash anywhere before Home has drawn counts as a failed start. The handler
+     * records it (and clears the pending flag so the next start doesn't count it twice), then lets
+     * the system handle the crash as usual. Process deaths that skip the handler are counted by
+     * the pending flag on the next Home start instead.
+     */
+    private fun trackSafeStartup() {
+        homeDrawn = false
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            if (!homeDrawn) {
+                runCatching {
+                    val core = com.victorious.launch.core.launcher.SafeStartup
+                    settings.setSafeStartupState(core.onCrashDuringStart(settings.safeStartupState(), System.currentTimeMillis()))
+                }
+            }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
     companion object {
+        /** True once Home has drawn cleanly in this process. */
+        @Volatile
+        var homeDrawn: Boolean = false
+
         lateinit var instance: VictorLaunchApp
             private set
     }

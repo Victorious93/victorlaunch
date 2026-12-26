@@ -51,6 +51,7 @@ object SettingsCatalog {
             SettingsSection("Setup guide", SettingsPage.SYSTEM, "Setup guide", listOf("first run", "permissions", "start")),
             SettingsSection("Default launcher", SettingsPage.SYSTEM, "Default Home app", listOf("default", "home app", "launcher")),
             SettingsSection("Backup", SettingsPage.SYSTEM, "Backup", listOf("export", "import", "restore", "save", "zip", "undo")),
+            SettingsSection("VictorSpaces recovery", SettingsPage.SYSTEM, "VictorSpaces recovery", listOf("spaces", "layout", "export", "import", "restore", "last working", "safe mode", "recovery")),
             SettingsSection("Help", SettingsPage.HELP, "Help", listOf("manual", "guide", "docs")),
         )
 

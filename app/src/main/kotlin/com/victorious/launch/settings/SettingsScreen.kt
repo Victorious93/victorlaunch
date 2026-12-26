@@ -1065,6 +1065,9 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
+        Section("VictorSpaces recovery") {
+            SpaceRecoverySettings(activity = activity, settings = settings, onNote = { note = it })
+        }
         Section("Network Monitor") {
             Text(
                 "Off until you turn it on. Watches signal and cell changes and warns about drops to 2G or sudden cell switches. Can lock the network type with Shizuku where the phone allows it.",

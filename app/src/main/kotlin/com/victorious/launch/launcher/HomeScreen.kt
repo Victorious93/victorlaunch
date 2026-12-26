@@ -371,6 +371,7 @@ fun HomeScreen(
     }
 
     var activeSpace by remember(settings) { mutableStateOf(settings.selectedSpace()) }
+    var restoreRevision by remember { mutableStateOf(0) }
     val homeSettings = remember(settings, activeSpace) { settings.forHome(activeSpace) }
     val iconShape = remember(layoutRev) { settings.homeLayout().iconShape.toComposeShape() }
     CompositionLocalProvider(
@@ -405,9 +406,10 @@ fun HomeScreen(
                 onHelp = { overlay = Overlay.HELP },
                 onSettings = { overlay = Overlay.SETTINGS },
             )
-            androidx.compose.runtime.key(activeSpace) {
+            androidx.compose.runtime.key(activeSpace, restoreRevision) {
             LawnchairWorkspace(
                 settings = homeSettings,
+                onRestored = { restoreRevision++ },
                 onSpace = { target ->
                     if (settings.selectSpace(target)) {
                         activeSpace = target

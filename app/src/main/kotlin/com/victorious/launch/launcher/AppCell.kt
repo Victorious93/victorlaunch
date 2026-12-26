@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -179,7 +180,10 @@ fun AppCell(
                 )
                 .padding(horizontal = if (compact) 2.dp else 6.dp, vertical = 6.dp),
     ) {
-        Box(Modifier.size(outerDp.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(outerDp.dp).testTag("app-icon:" + app.component),
+            contentAlignment = Alignment.Center,
+        ) {
             Box(
                 Modifier
                     .size(outerDp.dp)

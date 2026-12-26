@@ -20,6 +20,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.victorious.launch.core.launcher.DrawerModel
+import com.victorious.launch.core.launcher.DrawerTab
 import com.victorious.launch.VictorLaunchApp
 import com.victorious.launch.core.launcher.AppCategory
 import com.victorious.launch.theme.LocalFleetColors
@@ -30,7 +39,8 @@ object CategoryEdits {
 }
 
 /**
- * Picks the drawer category for one app. "Automatic" removes the user's pick. Fleet is not
+ * Puts one app into your own categories (as many as you like, or a new one you name here) and
+ * picks the drawer category it is sorted into. "Automatic" removes the user's pick. Fleet is not
  * offered: an app is in Fleet only when it is a fleet app.
  */
 @Composable
@@ -38,6 +48,13 @@ fun CategoryPickerDialog(app: LaunchableApp, onDismiss: () -> Unit) {
     val colors = LocalFleetColors.current
     val settings = remember { runCatching { VictorLaunchApp.instance.settings }.getOrNull() }
     val current = remember(app.packageName) { settings?.categoryOverrides()?.get(app.packageName) }
+    var mine by remember { mutableStateOf(settings?.drawerTabs().orEmpty()) }
+    var newName by remember { mutableStateOf("") }
+    fun saveMine(next: List<DrawerTab>) {
+        settings?.setDrawerTabs(next)
+        mine = next
+        CategoryEdits.rev++
+    }
     fun pick(category: AppCategory?) {
         settings?.setCategoryOverride(app.packageName, category)
         CategoryEdits.rev++
@@ -45,16 +62,58 @@ fun CategoryPickerDialog(app: LaunchableApp, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Move ${app.label} to") },
+        title = { Text("Categories for ${app.label}") },
         text = {
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+                Text("Your categories", color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                if (mine.isEmpty()) {
+                    Text("None yet. Name one below.", color = colors.muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 4.dp))
+                }
+                mine.forEach { t ->
+                    val inIt = app.packageName in t.packages
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .toggleable(value = inIt, role = Role.Checkbox) { saveMine(DrawerModel.toggleMembership(mine, t.id, app.packageName)) }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = inIt, onCheckedChange = null)
+                        Text(t.title, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    OutlinedTextField(
+                        value = newName,
+                        onValueChange = { newName = it.take(DrawerModel.MAX_TAB_TITLE) },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text("New category, like Important", color = colors.muted) },
+                        singleLine = true,
+                    )
+                    TextButton(
+                        enabled = DrawerModel.cleanTabTitle(newName).isNotEmpty(),
+                        onClick = {
+                            val id = java.util.UUID.randomUUID().toString()
+                            val added = DrawerModel.addTab(mine, id, newName)
+                            saveMine(DrawerModel.toggleMembership(added, id, app.packageName))
+                            newName = ""
+                        },
+                    ) { Text("Add", color = colors.primary) }
+                }
+                Text(
+                    "Sorted into",
+                    color = colors.primary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
                 Option(if (current == null) "Automatic (${app.category.title})" else "Automatic", current == null) { pick(null) }
                 AppCategory.entries.filter { it != AppCategory.FLEET }.forEach { cat ->
                     Option(cat.title, current == cat) { pick(cat) }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = colors.primary) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done", color = colors.primary) } },
         containerColor = colors.surface,
         titleContentColor = colors.onBackground,
         textContentColor = colors.onBackground,

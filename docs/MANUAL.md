@@ -202,6 +202,12 @@ Mods is a **gated** screen for four GPLv3 tools. VictorLaunch does **not** vendo
    Under the Mods switch, a status row shows how many of the four tools are installed, how many
    Xposed modules are on the phone, and which root manager app (Magisk, KernelSU, APatch) is
    installed, if any. **My modules** opens the My modules screen.
+   Below that sits the optional **Modification Center** card: it checks `com.victorious.victorroot`
+   by package and pinned signing certificate (never requesting root on startup), shows the last
+   verified framework status with its timestamp (`Unknown` when missing, stale, rebooted or denied),
+   and routes system changes to **Vector-V** and single-app rootless work to **LSPatch-V** via
+   explicit taps. Standalone **Vector-V**, **LSPatch-V**, **Geto** and **MMRL** cards stay
+   available and independent whether VictorRoot is installed or not.
 2. Enable **Mods**, read the warning, confirm.
 3. Enable the tool you want, confirm its risks.
 4. Install the stock app if it is missing (**Download**, below), then use **Open**.
@@ -498,7 +504,7 @@ asked. Dolphin-V and Vita3K keep upstream's package names, so the upstream apps 
 Store, Obtainium, Accrescent, App Lounge, Galaxy Store and other known stores, any app that Android
 lists as an app market, and apps with words like "app store" in their name.
 
-If an app still lands in the wrong place, long-press it → **Move to category** and pick one;
+If an app still lands in the wrong place, long-press it → **Categories…** and pick one under **Sorted into**;
 **Automatic** undoes your pick. Your picks are kept on this phone and in a backup file. [Certain]
 the sorting rules are unit-tested (`AppClassifierTest`), and so is carrying picks in a backup
 (`BackupCategoryPicksTest`). [Guessing] Not tested on a phone yet.
@@ -642,6 +648,20 @@ content, but Android's consent screen still lists key filtering.
   accessibility services see it; if "Last button press seen" never changes, this feature can't
   work on that phone.
 
+### Add-ons
+Settings → **Add-ons** lists the extras you can switch on or off, each with its widget and settings:
+Fleet status, DroidCommand assistant, Router VPN, Pyra Claw dashboard, Network Monitor, extra search
+results, PC keyboard and mouse, and device widgets. None needs root or a new permission.
+- **Off** hides the add-on's buttons and tiles (for example the Ask DroidCommand buttons, or the VPN
+  tile on the Fleet page) and takes its own widgets out of the widget list. Nothing is uninstalled
+  and its settings stay; switching it back on brings everything back.
+- **Add widget** places the add-on's widget on the home screen. The Pyra Claw dashboard is the Pyra
+  Claw app's own widget, placed through VictorLaunch.
+- An add-on that needs a fleet app (DroidCommand AI, Victorious Mesh or VictorMango, Pyra Claw) says
+  so and offers **Get it** until that app is installed and signed with a pinned key.
+- Network Monitor keeps its switch and permissions on its own screen (**Open**).
+[Guessing] Not tested on a phone yet.
+
 ### Search bar
 
 A search bar sits above the dock (Settings → **Dock & icons** → **Search bar above the dock** turns
@@ -753,10 +773,13 @@ Settings → **Fleet theme**.
    Search matches the start of a name, the start of any word, initials and loose letter order.
    Accents don't matter ("cafe" finds Café), and a capital inside a name starts a new word, so "yt"
    finds YouTube and "app" finds WhatsApp. [Certain] unit-tested.
-   **Your own tabs.** Tap **+ Tab** in the chip row to make one, then long-press an app in **All**
-   and pick **Add to** *tab*. With your tab selected, the row under the chips has **Rename** (up to
-   30 characters), **Move left**, **Move right** and **Delete tab**, which asks first; deleting a tab
-   never uninstalls anything. [Guessing] Not tested on a phone yet.
+   **Your own categories.** Tap **+ Category** in the chip row and name it, for example
+   *Important*, or long-press any app → **Categories…** and type a name under **Your categories**.
+   An app can be in as many of your categories as you like: tick or untick them in **Categories…**,
+   or use **Add to** / **Remove from** *category* in the long-press menu. Your categories show as
+   chips before the automatic ones. With one selected, the row under the chips has **Rename** (up to
+   30 characters), **Move left**, **Move right** and **Delete category**, which asks first; deleting
+   a category never uninstalls anything. [Guessing] Not tested on a phone yet.
 
 5. Tap the **mic** in the search field to search by voice. The first time, a short note explains
    the microphone use before Android asks. Say "open Spotify" to open the top match (locked apps
@@ -1120,7 +1143,11 @@ backup files yet.
 6. **On this phone, not in the feed** lists fleet apps you have installed that the feed has no
    release for (for example Victorious Browser, VictorBots or ShizukuV), so they aren't missing from the
    list. VictorLaunch can't check or install updates for those until the feed lists them.
-7. Your standalone apps (MatchVictorious, VictoryPed, Akbar Academy) never show here or on the
+7. **No build yet** lists the fleet apps that are neither on this phone nor in the feed, such as
+   VictorBots, Victorious Browser and Victorious Flash, each with a **Repo** button. They show as
+   Coming soon on the Fleet page too, and become installable here once their repo publishes a
+   GitHub release with an APK (publishing a release is yours to do).
+8. Your standalone apps (MatchVictorious, VictoryPed, Akbar Academy) never show here or on the
    Fleet page, even if an older saved copy of the feed still lists them.
 
 See `docs/fleet-manifest.md`. [Certain] the parser and pin checks have

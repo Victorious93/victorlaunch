@@ -38,6 +38,20 @@ class LauncherSmokeTest {
     }
 
     @Test
+    fun savedLayoutCanBeReviewedAndRestored() {
+        Device.waitFor(By.text("Personal"), "Space picker").click()
+        Device.waitFor(By.text("Save layout"), "save layout action").click()
+        Device.waitFor(By.text("Save"), "confirm save").click()
+        Device.ui.waitForIdle()
+        Device.waitFor(By.text("Personal"), "reopen Spaces").click()
+        Device.waitFor(By.text("Review saved layout"), "restore preview").click()
+        Device.waitFor(By.text("Restore"), "confirm restore").click()
+        Device.ui.waitForIdle()
+        Device.waitFor(By.text("Personal"), "restored Space")
+        Device.assertHomeFocused("after restoring Personal")
+    }
+
+    @Test
     fun home_showsAndIsNotBlank() {
         Device.assertHomeFocused("home")
         Device.assertNotBlank("home")

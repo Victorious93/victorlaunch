@@ -263,7 +263,7 @@ fun AppCell(
             extraMenu.forEach { (label, action) -> MenuItem(label, Icons.Filled.MoreHoriz, close) { action() } }
             HorizontalDivider()
             MenuItem("Edit icon and label", Icons.Filled.Edit, close) { editIcon = true }
-            MenuItem("Move to category", Icons.Filled.Category, close) { pickCategory = true }
+            MenuItem("Categories…", Icons.Filled.Category, close) { pickCategory = true }
             MenuItem("Settings while open", Icons.Filled.Tune, close) { perApp = true }
             MenuItem("App info", Icons.Filled.Info, close) { AppActions.appInfo(context, app) }
             MenuItem("Inspect / extract APK", Icons.Filled.Search, close) { inspect = true }

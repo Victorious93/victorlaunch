@@ -128,6 +128,12 @@ object KnownFleetApps {
             KnownFleetApp("trade", "VictorTrade", listOf("com.victorious.trade"), FleetKind.OTHER, "Victorious93/victortrade"),
             KnownFleetApp("charge", "VictorCharge", listOf("com.victorious.charge"), FleetKind.OTHER, "Victorious93/VictorCharge"),
             KnownFleetApp("victorbreach", "VictorBreach", listOf("com.victorious.victorbreach"), FleetKind.OTHER, "Victorious93/VictorBreach"),
+            // Added Dec 25, 2026 at Victorious's ask ("Where is Victor flash or Victorious Flash?"). The
+            // Android app is the rooted phone-as-bootable-USB part of the repo; the desktop flasher isn't an APK.
+            KnownFleetApp("flash", "Victorious Flash", listOf("com.victorious.flash.android"), FleetKind.OTHER, "Victorious93/victorious-flash"),
+            // In the feed already; listed here too so they show before the feed is read.
+            KnownFleetApp("pyraclaw", "Pyra Claw", listOf("com.victorious.pyraclaw"), FleetKind.OTHER, "Victorious93/pyra-claw"),
+            KnownFleetApp("gps", "VictorGPS", listOf("com.victorious.gps"), FleetKind.OTHER, "Victorious93/victorgps"),
         )
 
     fun kindForPackage(packageName: String): FleetKind =
@@ -146,6 +152,22 @@ object FleetOutsideFeed {
             .filterNot { app -> app.packages.any { it in inFeed } }
             .mapNotNull { app -> app.packages.firstOrNull { it in installed }?.let { app to (installed[it]?.second.orEmpty()) } }
             .filterNot { (app, _) -> app.packages.any { it in com.victorious.launch.core.launcher.AppClassifier.STANDALONE } }
+    }
+
+    /**
+     * Fleet apps that are neither on this phone nor in the feed (no published release with an APK
+     * yet), so Install / Update can list them as coming instead of leaving them out.
+     */
+    fun noBuildYet(
+        manifest: FleetManifest?,
+        installed: Map<String, Pair<Int, String>>,
+        known: List<KnownFleetApp> = KnownFleetApps.ALL,
+    ): List<KnownFleetApp> {
+        val inFeed = manifest?.apps?.map { it.applicationId }?.toSet().orEmpty()
+        return known
+            .filterNot { app -> app.packages.any { it in inFeed || it in installed } }
+            .filterNot { app -> app.packages.any { it in com.victorious.launch.core.launcher.AppClassifier.STANDALONE } }
+            .sortedBy { it.name.lowercase() }
     }
 }
 

@@ -207,14 +207,28 @@ One pass through Settings → **Home screen** (dock, icons and gestures); note a
    header is a row of short pills (tiles with no data are hidden), and the
    drawer, Settings and Install / Update are solid, with no home text showing
    through. The Fleet page shows cards, including **Get more fleet apps**.
-2. **Settings hub (#139).** Open Settings. **Pass:** a search box and nine
+2. **Settings hub (#139).** Open Settings. **Pass:** a search box and ten
    pages in four groups. Type `lock`: **Locked and hidden apps** shows. Back
    goes page → hub → closed. If VictorLaunch isn't your Home app, a card at the
    top offers to fix that.
+   Open any page, such as **Look** or **Power tools**. **Pass:** it has the
+   hub's look: back arrow, the page's coloured icon tile and a large title,
+   then each part under a small caps label in its own rounded card, with
+   radio buttons for choices and setting names in the main text colour. The
+   last card clears the navigation bar. **Home gestures**, **Dock & icons**
+   and **Theme gallery** open with the same header.
+   Open **Add-ons**. **Pass:** eight add-ons, each with an icon, a summary and a
+   switch (Network Monitor has **Open** instead). Switch **Router VPN** off:
+   the VPN tile leaves the Fleet page and its widget leaves the widget list;
+   switch it back on and both return. With Pyra Claw installed, **Pyra Claw
+   dashboard** → **Add widget** places Pyra Claw's widget on home.
 3. **Drawer categories (#137).** **Pass:** the Fleet chip holds only fleet
    apps, and chips such as AI, Dev & Security and Shopping hold the apps you'd
-   expect. Long-press an app → **Move to category** → pick one. **Pass:** it
+   expect. Long-press an app → **Categories…** → pick one under **Sorted into**. **Pass:** it
    moves at once; **Automatic** puts it back.
+   Tap **+ Category**, name it *Important*, then long-press two apps →
+   **Categories…** and tick *Important*. **Pass:** the *Important* chip shows
+   both; unticking one takes it out, and **Delete category** keeps the apps.
 4. **Install / Update (#141).** Covered by section 1.
 5. **Mods (#140).** Settings → **Power tools** → **Mods**. **Pass:** each tool
    is a card with an Installed pill, **Download** and **Open**, and folding
@@ -320,7 +334,7 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
 Open the drawer. **Pass:** an **Arcade** chip
 holds the arcade games you have installed (Dolphin-V, Vita3K, Ship of Harkinian, VictorLink64,
 Victor Zombies) and BOZ is not in it. **Pass:** an **App stores** chip holds Play Store and F-Droid
-(or whichever stores you have). Long-press any app → **Move to category**. **Pass:** Arcade and App
+(or whichever stores you have). Long-press any app → **Categories…**. **Pass:** Arcade and App
 stores are both offered. On the Fleet page, **Get more fleet apps** → **Edit list** → **Remove**
 one app. **Pass:** it leaves the card and the Install / Update screen. On Install / Update, **⋮**
 on a row → **Remove from this list**, then tap **Refresh list**. **Pass:** both removed apps come

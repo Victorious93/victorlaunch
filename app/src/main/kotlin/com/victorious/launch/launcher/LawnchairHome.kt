@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -89,6 +90,7 @@ import com.victorious.launch.ui.FitDropdownMenu
 @Composable
 fun LawnchairWorkspace(
     onSpace: (AppSettings.HomeSpace) -> Unit,
+    onRestored: () -> Unit,
     settings: AppSettings,
     apps: List<LaunchableApp>,
     catalog: AppCatalog,
@@ -275,26 +277,74 @@ fun LawnchairWorkspace(
     if (showSpaces) {
         val busy = lastRemoved != null || lastDockRemoved != null || picker ||
             pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID
-        AlertDialog(
-            onDismissRequest = { showSpaces = false },
-            title = { Text("VictorSpaces") },
-            text = {
-                Column {
-                    Text(if (busy) "Finish adding the widget or wait for Undo to close." else
-                        "Switch home pages and dock. Both Spaces share apps and privacy settings.")
-                    AppSettings.HomeSpace.entries.forEach { target ->
-                        val name = if (target == AppSettings.HomeSpace.PERSONAL) "Personal" else "Developer"
-                        TextButton(
-                            enabled = !busy && target != settings.homeSpace,
-                            onClick = { showSpaces = false; onSpace(target) },
-                        ) {
-                            Text(if (target == settings.homeSpace) "$name (current)" else "Switch to $name")
+        val point = remember(settings) { settings.restorePoint() }
+        var saving by remember { mutableStateOf(false) }
+        var preview by remember { mutableStateOf(false) }
+        if (saving || (preview && point != null)) {
+            val problem = if (!saving && point != null) settings.restoreProblem(point) else null
+            AlertDialog(
+                onDismissRequest = { showSpaces = false },
+                title = { Text(if (saving) "Save $currentSpace layout?" else "Restore $currentSpace layout?") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        if (saving) {
+                            Text("Save this Space’s pages, folders and dock on this device. This replaces its previous restore point.")
+                        } else if (point != null) {
+                            Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(point.savedAt)))
+                            Text("Home items: ${items.size} → ${point.layout.items.size}")
+                            Text("Dock pins: ${settings.launcherPreferences().dock.size} → ${point.layout.dock.size}")
+                            Text(problem ?: "Your current layout becomes the next restore point. The dock widget and privacy settings stay as they are.")
                         }
                     }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showSpaces = false }) { Text("Close") } },
-        )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !busy && problem == null,
+                        onClick = {
+                            val ok = if (saving) settings.saveRestorePoint() else point != null && settings.restoreLayout(point)
+                            val message = when {
+                                !ok -> "Layout unchanged. Check the Space and try again."
+                                saving -> "Layout saved"
+                                else -> "Layout restored"
+                            }
+                            showSpaces = false
+                            android.widget.Toast.makeText(activity, message, android.widget.Toast.LENGTH_SHORT).show()
+                            if (ok && !saving) onRestored()
+                        },
+                    ) { Text(if (saving) "Save" else "Restore") }
+                },
+                dismissButton = { TextButton(onClick = { showSpaces = false }) { Text("Cancel") } },
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = { showSpaces = false },
+                title = { Text("VictorSpaces") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Text(if (busy) "Finish adding the widget or wait for Undo to close." else
+                            "Switch home pages and dock. Both Spaces share apps and privacy settings.")
+                        AppSettings.HomeSpace.entries.forEach { target ->
+                            val name = if (target == AppSettings.HomeSpace.PERSONAL) "Personal" else "Developer"
+                            TextButton(
+                                enabled = !busy && target != settings.homeSpace,
+                                onClick = { showSpaces = false; onSpace(target) },
+                            ) {
+                                Text(if (target == settings.homeSpace) "$name (current)" else "Switch to $name")
+                            }
+                        }
+                        TextButton(enabled = !busy, onClick = { saving = true }) {
+                            Text("Save layout")
+                        }
+                        if (point != null) {
+                            TextButton(enabled = !busy, onClick = { preview = true }) {
+                                Text("Review saved layout")
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showSpaces = false }) { Text("Close") } },
+            )
+        }
     }
 
     Box(

@@ -226,3 +226,11 @@ Test two apps named Notes, personal and work copies, a locked profile, a removed
 Reference — [OpenUltron review](https://github.com/codeWithNitish01/OpenUltron/tree/81de965a08a1bfbfb7838745d6d1d7ab04ad233a).
 
 Regression to check before Pilot handoff — [the emulator run on #225](https://github.com/Victorious93/victorlaunch/actions/runs/51692396878/job/159794845149) reported Home still in focus after tapping Contacts in Island. The [refreshed #225 run](https://github.com/Victorious93/victorlaunch/actions/runs/51889346415/job/160427225276) and [CI548](https://github.com/Victorious93/victorlaunch/actions/runs/51899271251/job/160459502850) passed `WorkProfileLaunchTest` with Contacts in work user 10. Warm-profile repetition and physical-device verification remain outstanding. Require Contacts in the selected work user. If Home retains focus, report an unverified launch and stop without retrying in Personal.
+
+## Mobile AI · optional quick actions in Spaces
+
+Planned · 26 December 2026 · [Fleet comparison protocol](https://github.com/Victorious93/fleet-manifest/blob/main/docs/specs/MOBILE_AI.md)
+
+- [ ] Let the owner add shortcuts for selected-text rewrite, translation, transcription and image questions. Discover installed capabilities and show unavailable actions as disabled with a setup link.
+- [ ] Preview the destination app and processing location before handoff. Use explicit intents and temporary access to the selected item only. Keep sensitive text out of shortcuts, recents and the lock screen.
+- [ ] Test a missing provider, a revoked URI, a cancelled handoff and switching Spaces. None may silently choose a remote provider or launch an action twice.

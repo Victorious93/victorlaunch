@@ -197,7 +197,11 @@ and global permissions must still apply. Keep root and Xposed management in My m
    new layout under a stable ID (`spaces.developer.*`). Commit the active ID only after loading succeeds, refusing corrupt JSON.
 3. (Done 2026-12-25, emulator-tested, not phone-tested.) Home. Space picker on Home (tap the current Space beside the page label, or long-press the label) with independent docks, dock widgets, folders and pages.
    Respects layout lock and waits for Undo and pending widget setup while keeping horizontal paging intact.
-4. Recovery. Export versioned layouts without secrets or grants. Preview imports,
+4. Recovery. Local restore points are available from each Space picker. Review the
+   saved item counts before swapping layouts. The previous layout becomes the next
+   restore point. Changed home widget IDs or layout lock block the swap. The dock
+   widget, permissions, privacy settings and other Space are untouched.
+   Remaining work. Export versioned layouts without secrets or grants. Preview imports,
    retain the last working layout and offer safe startup after repeated failures.
 5. Optional panels. Start with search, shelf and developer shortcuts. Validate
    companion package and certificate before marking Fleet or AI available.

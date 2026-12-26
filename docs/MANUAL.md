@@ -202,6 +202,12 @@ Mods is a **gated** screen for four GPLv3 tools. VictorLaunch does **not** vendo
    Under the Mods switch, a status row shows how many of the four tools are installed, how many
    Xposed modules are on the phone, and which root manager app (Magisk, KernelSU, APatch) is
    installed, if any. **My modules** opens the My modules screen.
+   Below that sits the optional **Modification Center** card: it checks `com.victorious.victorroot`
+   by package and pinned signing certificate (never requesting root on startup), shows the last
+   verified framework status with its timestamp (`Unknown` when missing, stale, rebooted or denied),
+   and routes system changes to **Vector-V** and single-app rootless work to **LSPatch-V** via
+   explicit taps. Standalone **Vector-V**, **LSPatch-V**, **Geto** and **MMRL** cards stay
+   available and independent whether VictorRoot is installed or not.
 2. Enable **Mods**, read the warning, confirm.
 3. Enable the tool you want, confirm its risks.
 4. Install the stock app if it is missing (**Download**, below), then use **Open**.

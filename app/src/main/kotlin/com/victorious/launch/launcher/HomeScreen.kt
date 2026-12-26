@@ -133,7 +133,7 @@ fun HomeScreen(
     // Guest mode: only the allowed apps, nothing else, until you leave with fingerprint or PIN.
     val guest by GuestModeStore.state(settings).collectAsState()
     guest?.takeIf { it.enabled }?.let { g ->
-        var guestApps by remember { mutableStateOf(catalog.personal()) }
+        var guestApps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
         val guestOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
         LaunchedEffect(guestOwner) {
             // Only while guest home is on screen, and off the main thread.
@@ -158,8 +158,9 @@ fun HomeScreen(
     var searchFocused by remember { mutableStateOf(false) }
     var drawerVoice by remember { mutableStateOf(false) }
     var layoutRev by remember { mutableStateOf(0) }
-    var apps by remember { mutableStateOf(catalog.personal()) }
-    var islandApps by remember { mutableStateOf(if (settings.isIslandHidden()) emptyList() else catalog.island()) }
+    // The STARTED refresh below loads both profiles in one background scan.
+    var apps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
+    var islandApps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
     var tray by remember { mutableStateOf<PublishedTray?>(null) }
     var trayNote by remember { mutableStateOf("Waiting for the controller") }
     // A short, friendly controller state for the home header; null shows nothing.
@@ -185,6 +186,19 @@ fun HomeScreen(
                 overlay = Overlay.NONE
             } else {
                 workspaceHomePresses.tryEmit(Unit)
+            }
+        }
+    }
+    // Home pressed in another app: if that app was opened from the drawer, land on home, not back in
+    // the drawer. Screens that hold work in progress (Settings, the setup guide, GitHub sign-in) stay
+    // open, because people leave them for Android settings or a browser and come back; the next Home
+    // press closes them as before.
+    LaunchedEffect(Unit) {
+        LauncherIntents.homeReturns.collect {
+            if (overlay == Overlay.DRAWER) {
+                searchFocused = false
+                drawerVoice = false
+                overlay = Overlay.NONE
             }
         }
     }
@@ -291,7 +305,9 @@ fun HomeScreen(
 
     // A category picked in an app's menu re-sorts the drawer at once.
     LaunchedEffect(CategoryEdits.rev) {
-        if (CategoryEdits.rev > 0) apps = catalog.personal()
+        if (CategoryEdits.rev > 0) {
+            apps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { catalog.personal() }
+        }
     }
     // Refresh apps and the fleet tray only while home is on screen. Before 2026-12-24 this loop ran
     // every 15 seconds for as long as the launcher lived, screen off included, read every app's
@@ -354,6 +370,8 @@ fun HomeScreen(
         }
     }
 
+    var activeSpace by remember(settings) { mutableStateOf(settings.selectedSpace()) }
+    val homeSettings = remember(settings, activeSpace) { settings.forHome(activeSpace) }
     val iconShape = remember(layoutRev) { settings.homeLayout().iconShape.toComposeShape() }
     CompositionLocalProvider(
         LocalNotificationBadges provides notificationBadges,
@@ -387,8 +405,16 @@ fun HomeScreen(
                 onHelp = { overlay = Overlay.HELP },
                 onSettings = { overlay = Overlay.SETTINGS },
             )
+            androidx.compose.runtime.key(activeSpace) {
             LawnchairWorkspace(
-                settings = settings,
+                settings = homeSettings,
+                onSpace = { target ->
+                    if (settings.selectSpace(target)) {
+                        activeSpace = target
+                    } else {
+                        android.widget.Toast.makeText(activity, "Could not load this Space", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
                 // Island apps too, so pins from the work profile resolve (by pin id, see PinIds).
                 apps = apps + islandApps,
                 catalog = catalog,
@@ -417,6 +443,7 @@ fun HomeScreen(
                 onGesture = runBinding,
                 homePresses = workspaceHomePresses,
             )
+            }
         }
         }
         when (overlay) {
@@ -426,18 +453,18 @@ fun HomeScreen(
                     AllAppsDrawer(
                         apps = apps,
                         islandApps = islandApps,
-                        islandHidden = settings.isIslandHidden(),
-                        tab = if (settings.isIslandHidden()) 0 else drawerTab,
-                        islandLocked = settings.launcherPreferences().islandTabLocked,
+                        islandHidden = homeSettings.isIslandHidden(),
+                        tab = if (homeSettings.isIslandHidden()) 0 else drawerTab,
+                        islandLocked = homeSettings.launcherPreferences().islandTabLocked,
                         searchFocused = searchFocused,
                         startWithVoice = drawerVoice,
                         onVoiceStarted = { drawerVoice = false },
                         catalog = catalog,
                         iconPack = iconPack,
-                        iconPackPackage = settings.iconPackPackage(),
-                        iconStyle = settings.iconStyle(),
+                        iconPackPackage = homeSettings.iconPackPackage(),
+                        iconStyle = homeSettings.iconStyle(),
                         onTab = { next ->
-                            if (next == 1 && settings.launcherPreferences().islandTabLocked) {
+                            if (next == 1 && homeSettings.launcherPreferences().islandTabLocked) {
                                 biometric.prompt(
                                     title = "Unlock Island",
                                     onOk = { drawerTab = 1 },
@@ -446,16 +473,16 @@ fun HomeScreen(
                                 drawerTab = next
                             }
                         },
-                        onLaunch = { app -> gatedLaunch(settings, biometric, app, catalog) },
+                        onLaunch = { app -> gatedLaunch(homeSettings, biometric, app, catalog) },
                         unlock = { title, onOk -> biometric.prompt(title = title, onOk = onOk) },
                         onPinWorkspace = { app ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            pinToWorkspace(settings, app)
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            pinToWorkspace(homeSettings, app)
                             layoutRev++
                         },
                         onPinDock = { app ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            val movedOut = pinToDock(settings, app, (apps + islandApps).map { it.pinId })
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            val movedOut = pinToDock(homeSettings, app, (apps + islandApps).map { it.pinId })
                             if (movedOut != null) {
                                 val name = (apps + islandApps).firstOrNull { it.pinId == movedOut }?.label ?: movedOut
                                 android.widget.Toast.makeText(activity, "Dock is full, so $name left the dock", android.widget.Toast.LENGTH_SHORT).show()
@@ -463,15 +490,15 @@ fun HomeScreen(
                             layoutRev++
                         },
                         onCreateFolder = { app ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            createFolderFromApp(settings, app)
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            createFolderFromApp(homeSettings, app)
                             layoutRev++
                         },
                         onAddToFolder = { app, folderId ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            settings.setWorkspace(
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            homeSettings.setWorkspace(
                                 com.victorious.launch.core.launcher.WorkspacePages.addToFolder(
-                                    settings.launcherPreferences().workspace,
+                                    homeSettings.launcherPreferences().workspace,
                                     folderId,
                                     app.pinId,
                                 ),
@@ -483,7 +510,7 @@ fun HomeScreen(
                         activity = activity,
                         onOpenIsland = { overlay = Overlay.ISLAND },
                         onOpenUrlTools = { activity.startActivity(UrlToolsActivity.intent(activity)) },
-                        settings = settings,
+                        settings = homeSettings,
                     )
                 }
             Overlay.SETTINGS ->

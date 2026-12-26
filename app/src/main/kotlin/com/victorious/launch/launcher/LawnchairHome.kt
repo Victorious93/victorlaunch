@@ -88,6 +88,7 @@ import com.victorious.launch.ui.FitDropdownMenu
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LawnchairWorkspace(
+    onSpace: (AppSettings.HomeSpace) -> Unit,
     settings: AppSettings,
     apps: List<LaunchableApp>,
     catalog: AppCatalog,
@@ -127,6 +128,7 @@ fun LawnchairWorkspace(
     // on screen until something else redrew home.
     var editRev by remember { mutableIntStateOf(0) }
     // The item just removed from home, offered back for a few seconds (Undo).
+    var showSpaces by remember { mutableStateOf(false) }
     var lastRemoved by remember { mutableStateOf<WorkspaceItem?>(null) }
     // Where it sat in the workspace list; home pages lay items out in list order.
     var lastRemovedIndex by remember { mutableIntStateOf(-1) }
@@ -268,6 +270,32 @@ fun LawnchairWorkspace(
             pendingDockTarget = false
             pendingStackTarget = null
         }
+
+    val currentSpace = if (settings.homeSpace == AppSettings.HomeSpace.PERSONAL) "Personal" else "Developer"
+    if (showSpaces) {
+        val busy = lastRemoved != null || lastDockRemoved != null || picker ||
+            pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID
+        AlertDialog(
+            onDismissRequest = { showSpaces = false },
+            title = { Text("VictorSpaces") },
+            text = {
+                Column {
+                    Text(if (busy) "Finish adding the widget or wait for Undo to close." else
+                        "Switch home pages and dock. Both Spaces share apps and privacy settings.")
+                    AppSettings.HomeSpace.entries.forEach { target ->
+                        val name = if (target == AppSettings.HomeSpace.PERSONAL) "Personal" else "Developer"
+                        TextButton(
+                            enabled = !busy && target != settings.homeSpace,
+                            onClick = { showSpaces = false; onSpace(target) },
+                        ) {
+                            Text(if (target == settings.homeSpace) "$name (current)" else "Switch to $name")
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSpaces = false }) { Text("Close") } },
+        )
+    }
 
     Box(
         Modifier
@@ -601,8 +629,16 @@ fun LawnchairWorkspace(
                     label,
                     color = colors.muted,
                     fontSize = 11.sp,
-                    modifier = Modifier.weight(1f).clickable(onClickLabel = "Open page overview") { overviewOpen = true },
+                    modifier = Modifier.weight(1f).combinedClickable(
+                        onClickLabel = "Open page overview",
+                        onClick = { overviewOpen = true },
+                        onLongClickLabel = "Switch Space",
+                        onLongClick = { showSpaces = true },
+                    ),
                 )
+                TextButton(onClick = { showSpaces = true }) {
+                    Text(currentSpace, fontSize = 12.sp)
+                }
                 if (pagerState.currentPage == 0) {
                     TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(mainPagerPage) } }) {
                         Text("Back to home", color = colors.primary, fontSize = 12.sp)

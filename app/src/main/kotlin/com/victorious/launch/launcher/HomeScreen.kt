@@ -370,7 +370,11 @@ fun HomeScreen(
         }
     }
 
-    var activeSpace by remember(settings) { mutableStateOf(settings.selectedSpace()) }
+    // Safe Mode after repeated startup failures: Personal Space, optional panels hidden.
+    var safeStartup by remember(settings) { mutableStateOf(settings.isSafeStartup()) }
+    var activeSpace by remember(settings) {
+        mutableStateOf(if (safeStartup) AppSettings.HomeSpace.PERSONAL else settings.selectedSpace())
+    }
     var restoreRevision by remember { mutableStateOf(0) }
     val homeSettings = remember(settings, activeSpace) { settings.forHome(activeSpace) }
     val iconShape = remember(layoutRev) { settings.homeLayout().iconShape.toComposeShape() }
@@ -399,19 +403,43 @@ fun HomeScreen(
                 radio = radio,
                 controller = controllerPill,
                 onIsland = if (settings.isIslandHidden()) null else ({ overlay = Overlay.ISLAND }),
-                onDev = { overlay = Overlay.DEV },
-                onNetwork = { overlay = Overlay.NETWORK },
-                onMods = { overlay = Overlay.MODS },
+                onDev = if (safeStartup) null else ({ overlay = Overlay.DEV }),
+                onNetwork = if (safeStartup) null else ({ overlay = Overlay.NETWORK }),
+                onMods = if (safeStartup) null else ({ overlay = Overlay.MODS }),
                 onMyModules = { overlay = Overlay.MY_MODULES },
                 onHelp = { overlay = Overlay.HELP },
                 onSettings = { overlay = Overlay.SETTINGS },
             )
+            if (safeStartup) {
+                SafeStartupBanner(
+                    canRestore = settings.hasLastWorkingLayout(),
+                    onRestore = {
+                        if (settings.restoreLastWorkingLayout()) {
+                            settings.setSafeStartupState(
+                                com.victorious.launch.core.launcher.SafeStartup.exitSafeMode(settings.safeStartupState()),
+                            )
+                            activity.recreate()
+                        } else {
+                            android.widget.Toast.makeText(activity, "The kept layout can't be read", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onExit = {
+                        settings.setSafeStartupState(
+                            com.victorious.launch.core.launcher.SafeStartup.exitSafeMode(settings.safeStartupState()),
+                        )
+                        safeStartup = false
+                        activeSpace = settings.selectedSpace()
+                    },
+                )
+            }
             androidx.compose.runtime.key(activeSpace, restoreRevision) {
             LawnchairWorkspace(
                 settings = homeSettings,
                 onRestored = { restoreRevision++ },
                 onSpace = { target ->
-                    if (settings.selectSpace(target)) {
+                    if (safeStartup && target != AppSettings.HomeSpace.PERSONAL) {
+                        android.widget.Toast.makeText(activity, "Safe Mode stays on Personal", android.widget.Toast.LENGTH_SHORT).show()
+                    } else if (settings.selectSpace(target)) {
                         activeSpace = target
                     } else {
                         android.widget.Toast.makeText(activity, "Could not load this Space", android.widget.Toast.LENGTH_SHORT).show()
@@ -709,9 +737,10 @@ private fun HomeHeader(
     controller: Pair<String, PillTone>?,
     /** Null while Island is hidden: no Island button. */
     onIsland: (() -> Unit)?,
-    onDev: () -> Unit,
-    onNetwork: () -> Unit,
-    onMods: () -> Unit,
+    /** Null in Safe Mode: the optional panel is hidden. */
+    onDev: (() -> Unit)?,
+    onNetwork: (() -> Unit)?,
+    onMods: (() -> Unit)?,
     onMyModules: () -> Unit = {},
     onHelp: () -> Unit,
     onSettings: () -> Unit,
@@ -742,9 +771,9 @@ private fun HomeHeader(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     onIsland?.let { ToolbarButton(Icons.Outlined.WorkOutline, "Island", it) }
-                    ToolbarButton(Icons.Outlined.DeveloperMode, "Developer panel", onDev)
-                    ToolbarButton(Icons.Outlined.CellTower, "Network Monitor", onNetwork)
-                    ToolbarButton(Icons.Outlined.Extension, "Mods", onMods)
+                    onDev?.let { ToolbarButton(Icons.Outlined.DeveloperMode, "Developer panel", it) }
+                    onNetwork?.let { ToolbarButton(Icons.Outlined.CellTower, "Network Monitor", it) }
+                    onMods?.let { ToolbarButton(Icons.Outlined.Extension, "Mods", it) }
                     ToolbarButton(Icons.Outlined.Inventory2, "My modules", onMyModules)
                     ToolbarButton(Icons.AutoMirrored.Outlined.HelpOutline, "Help", onHelp)
                     ToolbarButton(Icons.Outlined.Settings, "Settings", onSettings)
@@ -780,4 +809,26 @@ private fun tilePill(tile: TrayTile): Pair<String, PillTone> {
             StatusTrayState.OFF -> "off" to PillTone.NEUTRAL
         }
     return "$label $state" to tone
+}
+
+/** Safe Mode notice on Home, with a roll back to the last working layout and a way out. */
+@Composable
+private fun SafeStartupBanner(canRestore: Boolean, onRestore: () -> Unit, onExit: () -> Unit) {
+    val colors = com.victorious.launch.theme.LocalFleetColors.current
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface.copy(alpha = 0.85f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Text("Safe Mode: Home had trouble starting, so Personal is shown and optional panels are hidden.", color = colors.onBackground, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                if (canRestore) {
+                    androidx.compose.material3.TextButton(onClick = onRestore) { Text("Restore last working layout", color = colors.primary) }
+                }
+                androidx.compose.material3.TextButton(onClick = onExit) { Text("Exit Safe Mode", color = colors.primary) }
+            }
+        }
+    }
 }

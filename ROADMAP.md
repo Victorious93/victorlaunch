@@ -185,3 +185,13 @@ All done 2026-12-24 and merged on green CI; none phone-tested.
 
 Still open: the swipe back from the Fleet page (no cause found in code, needs a phone), and feed entries for VictorBots, ShizukuV and Victorious Browser plus PNG icons in seven repos, which belong to other repos.
 
+## App names in Pilot requests (2026-12-24, planned)
+
+- [ ] P1. Resolve a spoken app name or owner alias locally against launchable entries visible in the selected profile. Reuse drawer search and Island profile handling. Show a chooser for duplicate labels and unclear matches. Keep hidden apps out of suggestions.
+- [ ] Give DroidCommand only the selected component and profile through an approved handoff. Recheck installation and profile availability at launch. Choosing an app grants no permission to act inside it.
+
+Test two apps named Notes, personal and work copies, a locked profile, a removed app and an offline alias. Expect no silent profile switch, inventory upload or substitute launch. Confirm the foreground target before Pilot continues.
+
+Reference — [OpenUltron review](https://github.com/codeWithNitish01/OpenUltron/tree/81de965a08a1bfbfb7838745d6d1d7ab04ad233a).
+
+Regression to check before Pilot handoff — [the emulator run on #225](https://github.com/Victorious93/victorlaunch/actions/runs/51692396878/job/159794845149) reported Home still in focus after tapping Contacts in Island. Repeat `WorkProfileLaunchTest` on a fresh profile and a warm profile. Require Contacts in the selected work user. If Home retains focus, report an unverified launch and stop without retrying in Personal.

@@ -189,6 +189,19 @@ fun HomeScreen(
             }
         }
     }
+    // Home pressed in another app: if that app was opened from the drawer, land on home, not back in
+    // the drawer. Screens that hold work in progress (Settings, the setup guide, GitHub sign-in) stay
+    // open, because people leave them for Android settings or a browser and come back; the next Home
+    // press closes them as before.
+    LaunchedEffect(Unit) {
+        LauncherIntents.homeReturns.collect {
+            if (overlay == Overlay.DRAWER) {
+                searchFocused = false
+                drawerVoice = false
+                overlay = Overlay.NONE
+            }
+        }
+    }
 
     val runBinding: (GestureBinding) -> Unit = { binding ->
         when (binding.action) {

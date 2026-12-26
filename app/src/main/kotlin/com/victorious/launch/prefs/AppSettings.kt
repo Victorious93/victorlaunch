@@ -71,6 +71,73 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         return true
     }
 
+    data class RestorePoint(
+        val layout: SpaceLayout,
+        val mainPage: Int,
+        val extraPages: Int,
+        val savedAt: Long,
+    )
+
+    private fun restoreKey(name: String) = "spaces.${homeSpace.id}.restore.v1.$name"
+
+    private fun currentPoint(): RestorePoint? {
+        val layout = spaceLayout(homeSpace) ?: return null
+        val look = homeLayout()
+        return RestorePoint(layout, look.mainPage, look.extraPages, System.currentTimeMillis())
+    }
+
+    private fun SharedPreferences.Editor.keep(point: RestorePoint): SharedPreferences.Editor =
+        putString(restoreKey(KEY_DOCK), JSONArray(point.layout.dock).toString())
+            .putString(restoreKey(KEY_WORKSPACE), encodeWorkspace(point.layout.items))
+            .putInt(restoreKey("main"), point.mainPage)
+            .putInt(restoreKey("extra"), point.extraPages)
+            .putLong(restoreKey("time"), point.savedAt)
+
+    fun saveRestorePoint(): Boolean {
+        val point = currentPoint() ?: return false
+        prefs.edit().keep(point).apply()
+        return true
+    }
+
+    fun restorePoint(): RestorePoint? = runCatching {
+        val saved = prefs.getLong(restoreKey("time"), 0L)
+        require(saved > 0)
+        val dock = stringList(restoreKey(KEY_DOCK))
+        val items = workspace(restoreKey(KEY_WORKSPACE))
+        // Reject missing, truncated or partially decoded records.
+        require(JSONArray(dock).toString() == prefs.getString(restoreKey(KEY_DOCK), null))
+        require(encodeWorkspace(items) == prefs.getString(restoreKey(KEY_WORKSPACE), null))
+        val main = prefs.getInt(restoreKey("main"), -1)
+        val extra = prefs.getInt(restoreKey("extra"), -1)
+        val limit = com.victorious.launch.core.launcher.PageOverview.MAX_PAGES
+        require(main in 0 until limit && extra in 0 until limit)
+        RestorePoint(SpaceLayout(dock, items), main, extra, saved)
+    }.getOrNull()
+
+    /** Compare with the preview again. Never revive a released widget or drop a live binding. */
+    fun restoreProblem(point: RestorePoint): String? {
+        if (homeLayout().layoutLocked) return "Unlock the layout first."
+        if (restorePoint() != point) return "The saved layout changed. Open the preview again."
+        val live = spaceLayout(homeSpace) ?: return "Cannot read the current layout."
+        fun widgets(layout: SpaceLayout) = layout.items
+            .flatMap { com.victorious.launch.core.launcher.WidgetStacks.ids(it) }.sorted()
+        if (widgets(live) != widgets(point.layout)) return "Home widgets changed. Save a new restore point."
+        return null
+    }
+
+    fun restoreLayout(point: RestorePoint): Boolean {
+        if (restoreProblem(point) != null) return false
+        val current = currentPoint() ?: return false
+        val look = homeLayout().copy(mainPage = point.mainPage, extraPages = point.extraPages)
+        // One preference transaction swaps the layouts. Locks, grants and dock widgets stay live.
+        prefs.edit().keep(current)
+            .putString(homeSpace.key(KEY_DOCK), JSONArray(point.layout.dock).toString())
+            .putString(homeSpace.key(KEY_WORKSPACE), encodeWorkspace(point.layout.items))
+            .putString(homeSpace.key(KEY_HOME_LAYOUT), look.clamped().encode())
+            .apply()
+        return true
+    }
+
     private val app = context.applicationContext
     private val prefs: SharedPreferences =
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

@@ -28,6 +28,16 @@ class LauncherSmokeTest {
     }
 
     @Test
+    fun switchSpacesAndReturn() {
+        Device.waitFor(By.text("Personal"), "Personal Space button").click()
+        Device.waitFor(By.text("Switch to Developer"), "Developer choice").click()
+        Device.waitFor(By.text("Developer"), "Developer Space button").click()
+        Device.waitFor(By.text("Switch to Personal"), "Personal choice").click()
+        Device.waitFor(By.text("Personal"), "restored Personal Space")
+        Device.assertHomeFocused("after Space round trip")
+    }
+
+    @Test
     fun home_showsAndIsNotBlank() {
         Device.assertHomeFocused("home")
         Device.assertNotBlank("home")
@@ -81,12 +91,22 @@ class LauncherSmokeTest {
         val pid = Device.pid()
         for (page in pages) {
             openSettings()
-            val row = Device.ui.findObject(By.text(page)) ?: runCatching { Device.scrollTo(page) }.getOrNull()
+            // The search field can be the first scrollable node. Swipe the list area
+            // directly if the accessibility scroll didn't expose the requested row.
+            val ui = Device.ui
+            var row = ui.findObject(By.text(page)) ?: runCatching { Device.scrollTo(page) }.getOrNull()
             if (row == null) {
-                TestArtifacts.note("Settings hub page not found: $page")
-                continue
+                val x = ui.displayWidth / 2
+                val low = ui.displayHeight * 4 / 5
+                val high = ui.displayHeight * 2 / 5
+                for (step in 0 until 9) {
+                    if (step < 3) ui.swipe(x, high, x, low, 30) else ui.swipe(x, low, x, high, 30)
+                    ui.waitForIdle()
+                    row = ui.findObject(By.text(page))
+                    if (row != null) break
+                }
             }
-            row.click()
+            (row ?: Device.waitFor(By.text(page), "Settings hub page $page")).click()
             Device.ui.waitForIdle()
             // Every section on the page composes as it scrolls into view; a crash in any fails here.
             repeat(15) {

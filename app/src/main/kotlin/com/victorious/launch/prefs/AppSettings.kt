@@ -71,6 +71,130 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         return true
     }
 
+    // ---- VictorSpaces recovery (roadmap item 4) ----
+
+    private fun isWidgetItem(item: WorkspaceItem) =
+        item.kind == WorkspaceItem.KIND_WIDGET || item.widgetId != null
+
+    /** Both Spaces as they are now, widgets and dock widget ids included (kept on the phone only). */
+    fun storedSpaces(): com.victorious.launch.core.launcher.StoredSpaces {
+        val spaces = LinkedHashMap<String, com.victorious.launch.core.launcher.StoredSpaceLayout>()
+        for (space in HomeSpace.entries) {
+            val layout = spaceLayout(space) ?: SpaceLayout(emptyList(), emptyList())
+            val scoped = forHome(space)
+            val look = scoped.homeLayout()
+            spaces[space.id] =
+                com.victorious.launch.core.launcher.StoredSpaceLayout(
+                    com.victorious.launch.core.launcher.SpaceLayoutData(layout.dock, layout.items, look.mainPage, look.extraPages),
+                    scoped.dockWidgetId(),
+                )
+        }
+        val selected = (prefs.all["spaces.selected"] as? String) ?: HomeSpace.PERSONAL.id
+        return com.victorious.launch.core.launcher.StoredSpaces(selected, spaces)
+    }
+
+    /** Versioned layout export of both Spaces: no widgets, secrets, grants, privacy or pairing state. */
+    fun exportSpaceLayouts(): String =
+        com.victorious.launch.core.launcher.SpaceLayoutExport.exportJson(
+            storedSpaces().spaces.mapValues { it.value.layout },
+        )
+
+    /** Keeps the current Space layouts as the last working layout. */
+    fun saveLastWorkingLayout() {
+        prefs.edit()
+            .putString(KEY_LAST_WORKING, com.victorious.launch.core.launcher.SpaceLayoutExport.encodeStored(storedSpaces()))
+            .apply()
+    }
+
+    fun lastWorkingLayout(): com.victorious.launch.core.launcher.StoredSpaces? =
+        com.victorious.launch.core.launcher.SpaceLayoutExport.decodeStored(prefs.getString(KEY_LAST_WORKING, null))
+
+    fun hasLastWorkingLayout(): Boolean = lastWorkingLayout() != null
+
+    /**
+     * After an import or a roll back, clean Home draws don't replace the kept layout until you keep
+     * the current one, so the layout from before the import stays available.
+     */
+    fun isLastWorkingHeld(): Boolean = prefs.getBoolean(KEY_LAST_WORKING_HELD, false)
+
+    fun keepCurrentAsLastWorking() {
+        saveLastWorkingLayout()
+        prefs.edit().putBoolean(KEY_LAST_WORKING_HELD, false).apply()
+    }
+
+    /** A clean Home draw commits the current layouts as known-good, unless an import holds the kept one. */
+    fun commitKnownGoodLayout() {
+        if (!isLastWorkingHeld()) saveLastWorkingLayout()
+    }
+
+    /**
+     * Applies a previewed import to the Spaces in the file. The layouts from before are kept as the
+     * last working layout first. Widgets already on a Space stay; dock widget ids, privacy settings,
+     * locks and pairing are not touched. Returns false (and changes nothing) if the kept copy can't be saved.
+     */
+    fun applySpaceImport(spaces: Map<String, com.victorious.launch.core.launcher.SpaceLayoutData>): Boolean {
+        val before = com.victorious.launch.core.launcher.SpaceLayoutExport.encodeStored(storedSpaces())
+        if (!prefs.edit().putString(KEY_LAST_WORKING, before).putBoolean(KEY_LAST_WORKING_HELD, true).commit()) return false
+        val edit = prefs.edit()
+        for (space in HomeSpace.entries) {
+            val incoming = spaces[space.id] ?: continue
+            val widgets = spaceLayout(space)?.items.orEmpty().filter { isWidgetItem(it) }
+            val scoped = forHome(space)
+            edit.putString(space.key(KEY_DOCK), JSONArray(incoming.dock).toString())
+            edit.putString(space.key(KEY_WORKSPACE), encodeWorkspace(incoming.workspace.filterNot { isWidgetItem(it) } + widgets))
+            val look = scoped.homeLayout().copy(mainPage = incoming.mainPage, extraPages = incoming.extraPages).clamped()
+            edit.putString(space.key(KEY_HOME_LAYOUT), look.encode())
+        }
+        return edit.commit()
+    }
+
+    /**
+     * Puts back the last working layout in one step. The layouts showing now become the kept one,
+     * so a roll back can itself be undone. Returns false if there is no readable kept layout.
+     */
+    fun restoreLastWorkingLayout(): Boolean {
+        val kept = lastWorkingLayout() ?: return false
+        val now = com.victorious.launch.core.launcher.SpaceLayoutExport.encodeStored(storedSpaces())
+        val edit = prefs.edit()
+        for (space in HomeSpace.entries) {
+            val s = kept.spaces[space.id] ?: continue
+            val scoped = forHome(space)
+            edit.putString(space.key(KEY_DOCK), JSONArray(s.layout.dock).toString())
+            edit.putString(space.key(KEY_WORKSPACE), encodeWorkspace(s.layout.workspace))
+            edit.putInt(space.key(KEY_DOCK_WIDGET), s.dockWidgetId ?: -1)
+            val look = scoped.homeLayout().copy(mainPage = s.layout.mainPage, extraPages = s.layout.extraPages).clamped()
+            edit.putString(space.key(KEY_HOME_LAYOUT), look.encode())
+        }
+        val selected = HomeSpace.entries.firstOrNull { it.id == kept.selected && it.id in kept.spaces } ?: HomeSpace.PERSONAL
+        edit.putString("spaces.selected", selected.id)
+        edit.putString(KEY_LAST_WORKING, now)
+        edit.putBoolean(KEY_LAST_WORKING_HELD, true)
+        return edit.commit()
+    }
+
+    // ---- Safe startup ----
+
+    fun safeStartupState(): com.victorious.launch.core.launcher.SafeStartup.State =
+        com.victorious.launch.core.launcher.SafeStartup.State(
+            pending = prefs.getBoolean(KEY_STARTUP_PENDING, false),
+            failures = prefs.getInt(KEY_STARTUP_FAILURES, 0),
+            lastFailureAtMs = prefs.getLong(KEY_STARTUP_LAST_FAILURE, 0L),
+            safeMode = prefs.getBoolean(KEY_SAFE_STARTUP, false),
+        )
+
+    /** Written to disk before returning, so a crash right after is still counted. */
+    fun setSafeStartupState(state: com.victorious.launch.core.launcher.SafeStartup.State) {
+        prefs.edit()
+            .putBoolean(KEY_STARTUP_PENDING, state.pending)
+            .putInt(KEY_STARTUP_FAILURES, state.failures)
+            .putLong(KEY_STARTUP_LAST_FAILURE, state.lastFailureAtMs)
+            .putBoolean(KEY_SAFE_STARTUP, state.safeMode)
+            .commit()
+    }
+
+    fun isSafeStartup(): Boolean = prefs.getBoolean(KEY_SAFE_STARTUP, false)
+
+
     data class RestorePoint(
         val layout: SpaceLayout,
         val mainPage: Int,
@@ -859,6 +983,12 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         private const val KEY_PER_APP_PROFILES = "per_app_settings"
         private const val KEY_PER_APP_PENDING = "per_app_settings_pending"
         private const val KEY_SHOW_HIDDEN = "drawer_show_hidden"
+        private const val KEY_LAST_WORKING = "spaces.recovery.last_working"
+        private const val KEY_LAST_WORKING_HELD = "spaces.recovery.last_working_held"
+        private const val KEY_STARTUP_PENDING = "spaces.recovery.startup_pending"
+        private const val KEY_STARTUP_FAILURES = "spaces.recovery.startup_failures"
+        private const val KEY_STARTUP_LAST_FAILURE = "spaces.recovery.startup_last_failure_ms"
+        private const val KEY_SAFE_STARTUP = "spaces.recovery.safe_startup"
         private const val KEY_DOCK = "dock"
         private const val KEY_WORKSPACE = "workspace"
         private const val KEY_HIDDEN = "hidden"

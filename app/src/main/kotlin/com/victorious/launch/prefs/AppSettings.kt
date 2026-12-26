@@ -135,6 +135,15 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         prefs.edit().putBoolean(modKey(tool), enabled).apply()
     }
 
+    /** Add-ons switched on or off on the Add-ons page; one that isn't saved uses its default. */
+    fun addOnChoices(): Map<com.victorious.launch.core.addons.AddOnId, Boolean> =
+        com.victorious.launch.core.addons.AddOnCatalog.decode(prefs.getString(KEY_ADD_ONS, null))
+
+    fun setAddOn(id: com.victorious.launch.core.addons.AddOnId, on: Boolean) {
+        val next = addOnChoices() + (id to on)
+        prefs.edit().putString(KEY_ADD_ONS, com.victorious.launch.core.addons.AddOnCatalog.encode(next)).apply()
+    }
+
     fun isNetworkMonitorEnabled(): Boolean = prefs.getBoolean(KEY_NET_MONITOR, false)
 
     fun setNetworkMonitorEnabled(enabled: Boolean) {
@@ -768,6 +777,7 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         private const val KEY_SHIZUKU = "shizuku_enabled"
         private const val KEY_MODS_MASTER = "mods_master_enabled"
         private const val KEY_NET_MONITOR = "network_monitor_enabled"
+        private const val KEY_ADD_ONS = "add_ons"
         private const val KEY_NET_BLOCK_2G = "network_block_2g"
         private const val KEY_NET_LOCK_LTE_NR = "network_lock_lte_nr"
         private const val KEY_NET_AUTO_RECOVER = "network_auto_recover"

@@ -1,5 +1,6 @@
 package com.victorious.launch.settings
 
+import com.victorious.launch.theme.LocalFleetColors
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,8 +26,12 @@ import com.victorious.launch.backup.FullBackupStore
 import com.victorious.launch.core.backup.ConfigBackupDiff
 import com.victorious.launch.core.backup.FullBackup
 import com.victorious.launch.prefs.AppSettings
-import com.victorious.launch.theme.Magenta
-import com.victorious.launch.theme.Muted
+
+// Backup text follows the theme instead of fixed neon colours.
+private val Muted: androidx.compose.ui.graphics.Color
+    @Composable get() = LocalFleetColors.current.muted
+private val Magenta: androidx.compose.ui.graphics.Color
+    @Composable get() = LocalFleetColors.current.secondary
 
 /**
  * Settings → Backup: back up everything to a zip and restore from one. The zip holds the layout,

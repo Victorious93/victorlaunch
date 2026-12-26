@@ -57,6 +57,51 @@ class LauncherSmokeTest {
     }
 
     @Test
+    fun homeButton_afterOpeningAnAppFromTheDrawer_goesHomeInOnePress() {
+        openDrawer()
+        val app = firstSystemApp()
+        val name = app.text
+        app.click()
+        Device.waitForOtherAppInFront("$name, opened from the drawer")
+        SystemClock.sleep(1_000)
+        // Before 2026-12-24 this press brought back the open drawer and a second press was needed.
+        Device.pressHomeOnceExpectHome("Home after opening $name from the drawer")
+        Device.assertHomeFocused("after one Home press from $name")
+    }
+
+    @Test
+    fun settings_pageOpenedFromLowOnTheHubOpensAtItsTop() {
+        val density = Device.instrumentation.targetContext.resources.displayMetrics.density
+        for (page in listOf("Help", "Setup & backup", "Power tools")) {
+            openSettings()
+            // Scroll the hub to its end so the page is opened from low down, the case that showed
+            // pages part-way down before 2026-12-24.
+            repeat(6) { Device.ui.findObject(By.scrollable(true))?.scroll(androidx.test.uiautomator.Direction.DOWN, 1f) }
+            Device.ui.waitForIdle()
+            val row = Device.ui.findObject(By.text(page)) ?: runCatching { Device.scrollTo(page) }.getOrNull()
+            if (row == null) {
+                TestArtifacts.note("Settings hub page not found: $page")
+                continue
+            }
+            row.click()
+            Device.ui.waitForIdle()
+            Device.screenshot("settings-opens-at-top-" + page.filter { it.isLetterOrDigit() })
+            val back = Device.waitFor(By.desc("Back"), "the Back button at the top of Settings → $page", 3_000)
+            val pageTop = Device.ui.findObject(By.scrollable(true))?.visibleBounds?.top ?: 0
+            val b = back.visibleBounds
+            assertTrue(
+                "Settings → $page opened part-way down: its header is at y=${b.top} (height ${b.height()}), the page starts at y=$pageTop",
+                b.height() > 0 && b.top <= pageTop + (96 * density).toInt(),
+            )
+            // Back to the hub (so Settings reopens there), then home for the next page.
+            back.click()
+            Device.ui.waitForIdle()
+            Device.goHome()
+        }
+        Device.assertHomeFocused("after the Settings pages")
+    }
+
+    @Test
     fun drawer_opensSearchesAndLongPressMenuFitsOnScreen() {
         openDrawer()
         Device.assertNotBlank("drawer")

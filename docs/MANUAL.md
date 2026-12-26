@@ -551,7 +551,7 @@ Pressing **Home** while VictorLaunch is already in front first closes an open pa
 Settings and the rest), then goes back to the main home page. Pressing it again on the main page
 runs the action set in Settings → **Home gestures** → **Home button, again on home**: open the app
 drawer, open search, open the fleet tray, expand notifications, launch an app, lock the screen or open Recent apps.
-It does nothing until you pick one. A Home press from another app just brings you home as before.
+It does nothing until you pick one. A Home press from another app just brings you home as before, with the app drawer closed if you opened the app from it.
 Borrowed from Nova. [Certain] the decision (panel, then main page, then action) is unit-tested.
 [Guessing] Not tested on a phone yet; some phones' gesture navigation may not deliver a second Home
 press to the launcher.

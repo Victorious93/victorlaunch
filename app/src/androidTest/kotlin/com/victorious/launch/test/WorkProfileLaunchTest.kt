@@ -30,6 +30,21 @@ class WorkProfileLaunchTest {
 
     @Test
     fun drawerIslandTab_tapOpensTheAppInTheWorkProfile() {
+        openWorkAppFromIslandTab()
+        Device.goHome()
+    }
+
+    @Test
+    fun drawerIslandTab_homeAfterTheWorkAppGoesHomeInOnePress() {
+        val name = openWorkAppFromIslandTab()
+        SystemClock.sleep(1_000)
+        // Before 2026-12-24 this press brought back the open drawer and a second press was needed.
+        Device.pressHomeOnceExpectHome("Home after opening work app $name from the Island tab")
+        Device.assertHomeFocused("after one Home press from work app $name")
+    }
+
+    /** Opens a stock app from the drawer's Island tab, checks it runs in the work profile, returns its name. */
+    private fun openWorkAppFromIslandTab(): String {
         Device.clickDesc("App drawer")
         Device.waitFor(By.text("Apps"), "the app drawer")
         val tab = Device.ui.findObject(By.text("Island"))
@@ -66,8 +81,11 @@ class WorkProfileLaunchTest {
         }
         Device.screenshot("island-app-opened")
         TestArtifacts.note("Island launch of $name: $focus")
-        assertTrue("Tapping $name in the Island tab did not open it in work profile user $workUser; focus: $focus", focus.contains(" u$workUser "))
-        Device.goHome()
+        assertTrue(
+            "Tapping $name in the Island tab did not open it in work profile user $workUser; focus: $focus. Log: ${Device.launchLog()}",
+            focus.contains(" u$workUser "),
+        )
+        return name
     }
 
     private fun parseWorkUser(listing: String): Int =

@@ -32,4 +32,20 @@ object HomeButton {
      * it had window focus and the intent did not bring it to the front from behind another app.
      */
     fun isPressWhileShowing(hadWindowFocus: Boolean, broughtToFront: Boolean): Boolean = hadWindowFocus && !broughtToFront
+
+    /** What a HOME intent that reached VictorLaunch means. */
+    enum class Arrival {
+        /** Home was already in front: a real Home press, handled by [decide]. */
+        PRESS_WHILE_SHOWING,
+
+        /**
+         * Home came back from another app. The app drawer closes on this one press, as in Launcher3,
+         * so a person who opened an app from the drawer lands on home and not back in the drawer.
+         * Before 2026-12-24 the drawer stayed open and needed a second Home press.
+         */
+        RETURN_FROM_APP,
+    }
+
+    fun arrival(hadWindowFocus: Boolean, broughtToFront: Boolean): Arrival =
+        if (isPressWhileShowing(hadWindowFocus, broughtToFront)) Arrival.PRESS_WHILE_SHOWING else Arrival.RETURN_FROM_APP
 }

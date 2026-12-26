@@ -44,8 +44,8 @@ object Device {
             TestArtifacts.note("First-run setup guide opened by itself")
             clickText("Skip setup") || clickText("Later")
         }
-        // A Home press while another app is in front only brings VictorLaunch back; an open
-        // drawer or screen closes on the next press, as on a phone.
+        // A Home press while another app is in front brings VictorLaunch back and closes the app
+        // drawer; a screen such as Settings closes on the next press.
         var presses = 1
         while (!has(By.desc("Settings"), 3_000) && presses < 3) {
             ui.pressHome()
@@ -55,6 +55,35 @@ object Device {
         if (presses > 1) TestArtifacts.note("Home needed $presses presses to show the home screen (window: ${focusedWindow()})")
         waitFor(By.desc("Settings"), "the home screen toolbar (Settings button)")
         return sawSetup
+    }
+
+    /**
+     * Presses Home once and fails unless the home screen shows. Use it after opening another app:
+     * one press must bring home back with the drawer closed, not the drawer that opened the app.
+     */
+    fun pressHomeOnceExpectHome(context: String) {
+        ui.pressHome()
+        ui.waitForIdle()
+        val home = has(By.desc("Settings"), 5_000) && has(By.desc("Add widget"), 1_000)
+        if (!home) {
+            screenshot("one-home-press-" + context.filter { it.isLetterOrDigit() }.take(40))
+            fail("$context: one Home press did not show the home screen. Window: ${focusedWindow()}. On screen: ${visibleTexts()}")
+        }
+    }
+
+    /** Waits until an app other than VictorLaunch has focus, then returns that window line. */
+    fun waitForOtherAppInFront(what: String): String {
+        val deadline = SystemClock.uptimeMillis() + WAIT
+        var focus = focusedWindow()
+        while ((focus.isBlank() || focus.contains(PKG)) && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(300)
+            focus = focusedWindow()
+        }
+        if (focus.isBlank() || focus.contains(PKG)) {
+            screenshot("not-opened-" + what.filter { it.isLetterOrDigit() }.take(40))
+            fail("$what did not come to the front; window: $focus. On screen: ${visibleTexts()}. Log: ${launchLog()}")
+        }
+        return focus
     }
 
     fun waitFor(
@@ -96,7 +125,7 @@ object Device {
 
     /**
      * Scrolls the first scrollable container down, then up, until [text] shows, then returns it.
-     * (A Settings page can open part-way down: it keeps the scroll position of the page before.)
+     * (Scrolls up too, for a screen that an earlier step left part-way down.)
      */
     fun scrollTo(
         text: String,
@@ -141,6 +170,17 @@ object Device {
         }
         return waitFor(By.text(text), "\"$text\" after scrolling both ways (scrolls: $tried)", 2_000)
     }
+
+    /** The last lines VictorLaunch and Android logged about starting activities, for failure messages. */
+    fun launchLog(): String =
+        runCatching {
+            shell("logcat -d -t 400 -s VictorLaunch/Launch:V ActivityTaskManager:I")
+                .lineSequence()
+                .filter { it.contains("VictorLaunch/Launch") || it.contains("START u") || it.contains("Abort") || it.contains("Background activity") }
+                .toList()
+                .takeLast(8)
+                .joinToString(" || ") { it.trim().take(220) }
+        }.getOrDefault("(could not read logcat)")
 
     /** The texts on screen now, for telling whether a scroll moved anything. */
     private fun shownTexts(): List<String> =

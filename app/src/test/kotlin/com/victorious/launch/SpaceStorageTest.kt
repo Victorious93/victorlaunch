@@ -107,6 +107,27 @@ class SpaceStorageTest {
         assertEquals(3, developer.homeLayout().extraPages)
     }
 
+    @Test fun dockCapacityAndPagesAreSharedWhileDockAppsStayPerSpace() {
+        val developer = settings.forHome(DEVELOPER)
+        assertTrue(settings.saveDeveloperLayout(dev))
+        settings.setDock(listOf("phone", "mail", "camera", "maps", "clock"))
+        settings.setHomeLayout(settings.homeLayout().copy(dockIcons = 4, dockRows = 1, dockPages = 3))
+
+        for (space in listOf(settings, developer)) {
+            val look = space.homeLayout().clamped()
+            assertEquals(4, look.dockIcons)
+            assertEquals(3, look.dockPages)
+            assertEquals(12, look.dockCapacity)
+        }
+        assertEquals(listOf("phone", "mail", "camera", "maps", "clock"), settings.launcherPreferences().dock)
+        assertEquals(dev.dock, developer.launcherPreferences().dock)
+        val pages = developer.homeLayout().dockPagesOf(settings.launcherPreferences().dock)
+        assertEquals(3, pages.size)
+        assertEquals(listOf(listOf("phone", "mail", "camera", "maps")), pages[0])
+        assertEquals(listOf(listOf("clock")), pages[1])
+        assertEquals(emptyList<List<String>>(), pages[2])
+    }
+
     @Test fun restoreSwapsOnlyTheChosenSpaceAndCanBeUndone() {
         settings.setDock(listOf("phone"))
         val developer = settings.forHome(DEVELOPER)

@@ -76,4 +76,48 @@ class HomeEditStorageTest {
         assertEquals("a.app1", movedOut)
         assertEquals(dock.drop(1) + "a.new", settings.launcherPreferences().dock)
     }
+
+    @Test
+    fun dockIconsAndDockPagesPersistAndExpandPinCapacity() {
+        val cfg = com.victorious.launch.core.launcher.HomeLayoutConfig(dockIcons = 6, dockRows = 1, dockPages = 3)
+        settings.setHomeLayout(cfg)
+        val loaded = settings.homeLayout()
+        assertEquals(6, loaded.dockIcons)
+        assertEquals(3, loaded.dockPages)
+        assertEquals(18, loaded.dockCapacity)
+
+        val installed = (1..19).map { "a.app$it" }
+        for (n in 1..18) {
+            val movedOut = pinToDock(settings, app("a.app$n"), installed)
+            assertNull("App $n should fit in 18-slot dock", movedOut)
+        }
+        assertEquals(18, settings.launcherPreferences().dock.size)
+
+        val movedOut = pinToDock(settings, app("a.app19"), installed)
+        assertEquals("a.app1", movedOut)
+        assertEquals(18, settings.launcherPreferences().dock.size)
+        assertEquals("a.app19", settings.launcherPreferences().dock.last())
+    }
+
+    @Test
+    fun dockPagesSurvivesConfigBackupRoundTripThroughAppSettings() {
+        settings.setHomeLayout(com.victorious.launch.core.launcher.HomeLayoutConfig(dockIcons = 7, dockPages = 4))
+        val exported = com.victorious.launch.core.backup.ConfigBackupCodec.exportJson(settings.backupPreferences())
+
+        // Reset to defaults, then import the backup.
+        settings.setHomeLayout(com.victorious.launch.core.launcher.HomeLayoutConfig())
+        assertEquals(5, settings.homeLayout().dockIcons)
+        assertEquals(1, settings.homeLayout().dockPages)
+
+        val result = com.victorious.launch.core.backup.ConfigBackupCodec.import(
+            live = settings.backupPreferences(),
+            incomingJson = exported,
+            dryRun = false,
+            policy = com.victorious.launch.core.backup.BackupConflictPolicy.OVERWRITE,
+            confirmed = true,
+        )
+        settings.applyPreferences(result.preferences!!)
+        assertEquals(7, settings.homeLayout().dockIcons)
+        assertEquals(4, settings.homeLayout().dockPages)
+    }
 }

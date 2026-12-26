@@ -8,6 +8,8 @@ package com.victorious.launch.core.launcher
 data class HomeLayoutConfig(
     val dockIcons: Int = 5,
     val dockRows: Int = 1,
+    /** Number of swipeable dock pages (1 = single page, no swipe). */
+    val dockPages: Int = 1,
     /** Dock hidden behind a handle; swipe up on it to reveal. */
     val dockSwipeUp: Boolean = false,
     /** Icon size in percent of the default (52dp home / 44dp dock). */
@@ -69,12 +71,17 @@ data class HomeLayoutConfig(
     /** Whether dock icons show labels: the global switch and the dock's own. */
     val dockLabelsShown: Boolean get() = showLabels && dockLabels
 
-    val dockCapacity: Int get() = dockIcons * dockRows
+    /** Number of apps that fit on one dock page. */
+    val dockPageCapacity: Int get() = dockIcons * dockRows
+
+    /** Total number of apps the dock holds across all swipeable pages. */
+    val dockCapacity: Int get() = dockIcons * dockRows * dockPages
 
     fun clamped(): HomeLayoutConfig =
         copy(
             dockIcons = dockIcons.coerceIn(DOCK_ICONS),
             dockRows = dockRows.coerceIn(DOCK_ROWS),
+            dockPages = dockPages.coerceIn(DOCK_PAGES),
             iconScalePct = iconScalePct.coerceIn(ICON_SCALE),
             labelSizeSp = labelSizeSp.coerceIn(LABEL_SP),
             homeRows = homeRows.coerceIn(HOME_ROWS),
@@ -96,6 +103,38 @@ data class HomeLayoutConfig(
         return packages.take(c.dockCapacity).chunked(c.dockIcons)
     }
 
+    /**
+     * Split the dock package list into swipeable pages, each holding up to [dockRows] rows of
+     * [dockIcons] packages. When [includeEmptyPages] is true, trailing empty pages are included
+     * up to [dockPages] so the dock pager always exposes all configured pages.
+     */
+    fun dockPagesOf(packages: List<String>, includeEmptyPages: Boolean = true): List<List<List<String>>> {
+        val c = clamped()
+        val perPage = c.dockPageCapacity
+        val populated = packages.take(c.dockCapacity).chunked(perPage).map { it.chunked(c.dockIcons) }
+        if (!includeEmptyPages) return populated
+        return List(c.dockPages) { idx -> populated.getOrElse(idx) { emptyList() } }
+    }
+
+    /** Zero-based dock page index that holds [pkg], or null if not within [dockCapacity]. */
+    fun dockPageIndexOf(packages: List<String>, pkg: String): Int? {
+        val c = clamped()
+        val idx = packages.take(c.dockCapacity).indexOf(pkg)
+        if (idx < 0) return null
+        return idx / c.dockPageCapacity
+    }
+
+    /**
+     * Maximum icon outer diameter (in dp) that fits [slotCount] equal-weight cells inside
+     * [availableWidthDp] without clipping, leaving [cellHorizontalPaddingDp] on each side of
+     * every cell.
+     */
+    fun dockIconMaxDp(availableWidthDp: Int, slotCount: Int, cellHorizontalPaddingDp: Int = 4): Int {
+        val slots = slotCount.coerceAtLeast(1)
+        val perSlot = availableWidthDp / slots
+        return (perSlot - cellHorizontalPaddingDp * 2).coerceAtLeast(24)
+    }
+
     /** Pin to dock: no-op if present; when full, the oldest entry falls off. */
     fun pinToDock(dock: List<String>, pkg: String): List<String> {
         if (pkg in dock) return dock
@@ -105,7 +144,7 @@ data class HomeLayoutConfig(
 
     fun encode(): String =
         listOf(
-            "dockIcons=$dockIcons", "dockRows=$dockRows", "dockSwipeUp=$dockSwipeUp",
+            "dockIcons=$dockIcons", "dockRows=$dockRows", "dockPages=$dockPages", "dockSwipeUp=$dockSwipeUp",
             "iconScalePct=$iconScalePct", "showLabels=$showLabels", "labelSizeSp=$labelSizeSp",
             "homeRows=$homeRows", "drawerColumns=$drawerColumns", "drawerRows=$drawerRows",
             "dockBackground=$dockBackground", "dockRadiusDp=$dockRadiusDp", "dockOpacityPct=$dockOpacityPct",
@@ -121,6 +160,7 @@ data class HomeLayoutConfig(
     companion object {
         val DOCK_ICONS = 3..7
         val DOCK_ROWS = 1..2
+        val DOCK_PAGES = 1..5
         val ICON_SCALE = 70..140
         val LABEL_SP = 8..16
         val HOME_ROWS = 3..8
@@ -143,6 +183,7 @@ data class HomeLayoutConfig(
             return HomeLayoutConfig(
                 dockIcons = i("dockIcons", d.dockIcons),
                 dockRows = i("dockRows", d.dockRows),
+                dockPages = i("dockPages", d.dockPages),
                 dockSwipeUp = b("dockSwipeUp", d.dockSwipeUp),
                 iconScalePct = i("iconScalePct", d.iconScalePct),
                 showLabels = b("showLabels", d.showLabels),

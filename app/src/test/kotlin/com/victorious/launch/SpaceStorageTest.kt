@@ -127,4 +127,48 @@ class SpaceStorageTest {
         assertEquals(listOf(listOf("clock")), pages[1])
         assertEquals(emptyList<List<String>>(), pages[2])
     }
+
+    @Test fun restoreSwapsOnlyTheChosenSpaceAndCanBeUndone() {
+        settings.setDock(listOf("phone"))
+        val developer = settings.forHome(DEVELOPER)
+        developer.setDock(dev.dock)
+        developer.setWorkspace(dev.items)
+        developer.setHomeLayout(developer.homeLayout().copy(extraPages = 2))
+        assertTrue(developer.saveRestorePoint())
+        assertNull(settings.restorePoint())
+        developer.setDock(emptyList())
+        developer.setWorkspace(emptyList())
+        developer.setHomeLayout(developer.homeLayout().copy(extraPages = 1))
+        val fresh = AppSettings(context).forHome(DEVELOPER)
+        assertTrue(fresh.restoreLayout(requireNotNull(fresh.restorePoint())))
+        assertEquals(dev, fresh.spaceLayout(DEVELOPER))
+        assertEquals(2, fresh.homeLayout().extraPages)
+        assertEquals(listOf("phone"), settings.launcherPreferences().dock)
+        assertTrue(fresh.restoreLayout(requireNotNull(fresh.restorePoint())))
+        assertEquals(SpaceLayout(emptyList(), emptyList()), fresh.spaceLayout(DEVELOPER))
+        assertEquals(1, fresh.homeLayout().extraPages)
+    }
+
+    @Test fun stalePreviewLockAndMalformedSnapshotCannotReplaceLiveData() {
+        settings.saveRestorePoint()
+        val stale = requireNotNull(settings.restorePoint())
+        settings.setDock(listOf("mail"))
+        settings.saveRestorePoint()
+        val latest = requireNotNull(settings.restorePoint())
+        assertFalse(settings.restoreLayout(stale))
+        settings.setHomeLayout(settings.homeLayout().copy(layoutLocked = true))
+        assertFalse(settings.restoreLayout(latest))
+        prefs.edit().putString("spaces.personal.restore.v1.workspace", "[").apply()
+        assertNull(settings.restorePoint())
+        assertEquals(listOf("mail"), settings.launcherPreferences().dock)
+    }
+
+    @Test fun removedStackChildCannotBeRestored() {
+        val widget = WorkspaceItem("", 0, 0, kind = WorkspaceItem.KIND_WIDGET, widgetId = 3, children = listOf("7"))
+        settings.setWorkspace(listOf(widget))
+        settings.saveRestorePoint()
+        settings.setWorkspace(listOf(widget.copy(children = emptyList())))
+        assertFalse(settings.restoreLayout(requireNotNull(settings.restorePoint())))
+        assertTrue(settings.launcherPreferences().workspace.single().children.isEmpty())
+    }
 }

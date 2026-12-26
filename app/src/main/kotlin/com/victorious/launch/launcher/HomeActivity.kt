@@ -28,6 +28,11 @@ class HomeActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val settings = VictorLaunchApp.instance.settings
+        // Count a previous start that never drew Home; repeated failures turn Safe Mode on.
+        if (!VictorLaunchApp.homeDrawn) {
+            val core = com.victorious.launch.core.launcher.SafeStartup
+            settings.setSafeStartupState(core.onHomeStart(settings.safeStartupState(), System.currentTimeMillis()))
+        }
         val catalog = AppCatalog(this)
         val island = IslandManager(this)
         val client = ControllerClient(this, settings)
@@ -70,6 +75,16 @@ class HomeActivity : FragmentActivity() {
             }
             val snapshot = remember(themeTick) { FleetThemeResolver.current(this, settings) }
             VictorLaunchTheme(snapshot) {
+                // Home drew: this start worked. Reset the failure count and keep the layouts as known-good.
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    if (!VictorLaunchApp.homeDrawn) {
+                        VictorLaunchApp.homeDrawn = true
+                        val core = com.victorious.launch.core.launcher.SafeStartup
+                        settings.setSafeStartupState(core.onHomeDrawn(settings.safeStartupState()))
+                        settings.commitKnownGoodLayout()
+                    }
+                }
                 HomeScreen(
                     settings = settings,
                     catalog = catalog,
@@ -86,16 +101,22 @@ class HomeActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         // Read before super: once the new intent is handled, focus no longer tells the two cases apart.
-        val showing =
-            com.victorious.launch.core.launcher.HomeButton.isPressWhileShowing(
+        val arrival =
+            com.victorious.launch.core.launcher.HomeButton.arrival(
                 hadWindowFocus = hasWindowFocus(),
                 broughtToFront = intent.flags and Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT != 0,
             )
         super.onNewIntent(intent)
         setIntent(intent)
         LauncherIntents.consume(intent)
-        if (showing && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
-            LauncherIntents.homePresses.tryEmit(Unit)
+        val isHome = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
+        if (isHome) {
+            when (arrival) {
+                com.victorious.launch.core.launcher.HomeButton.Arrival.PRESS_WHILE_SHOWING -> LauncherIntents.homePresses.tryEmit(Unit)
+                com.victorious.launch.core.launcher.HomeButton.Arrival.RETURN_FROM_APP ->
+                    // A widget or shortcut that opens a screen (the "open" extra) decides what shows instead.
+                    if (LauncherIntents.open.value.isNullOrBlank()) LauncherIntents.homeReturns.tryEmit(Unit)
+            }
         }
     }
 

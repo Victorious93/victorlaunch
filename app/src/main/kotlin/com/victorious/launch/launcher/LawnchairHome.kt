@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -88,6 +89,8 @@ import com.victorious.launch.ui.FitDropdownMenu
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LawnchairWorkspace(
+    onSpace: (AppSettings.HomeSpace) -> Unit,
+    onRestored: () -> Unit,
     settings: AppSettings,
     apps: List<LaunchableApp>,
     catalog: AppCatalog,
@@ -127,6 +130,7 @@ fun LawnchairWorkspace(
     // on screen until something else redrew home.
     var editRev by remember { mutableIntStateOf(0) }
     // The item just removed from home, offered back for a few seconds (Undo).
+    var showSpaces by remember { mutableStateOf(false) }
     var lastRemoved by remember { mutableStateOf<WorkspaceItem?>(null) }
     // Where it sat in the workspace list; home pages lay items out in list order.
     var lastRemovedIndex by remember { mutableIntStateOf(-1) }
@@ -268,6 +272,80 @@ fun LawnchairWorkspace(
             pendingDockTarget = false
             pendingStackTarget = null
         }
+
+    val currentSpace = if (settings.homeSpace == AppSettings.HomeSpace.PERSONAL) "Personal" else "Developer"
+    if (showSpaces) {
+        val busy = lastRemoved != null || lastDockRemoved != null || picker ||
+            pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID
+        val point = remember(settings) { settings.restorePoint() }
+        var saving by remember { mutableStateOf(false) }
+        var preview by remember { mutableStateOf(false) }
+        if (saving || (preview && point != null)) {
+            val problem = if (!saving && point != null) settings.restoreProblem(point) else null
+            AlertDialog(
+                onDismissRequest = { showSpaces = false },
+                title = { Text(if (saving) "Save $currentSpace layout?" else "Restore $currentSpace layout?") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        if (saving) {
+                            Text("Save this Space’s pages, folders and dock on this device. This replaces its previous restore point.")
+                        } else if (point != null) {
+                            Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(point.savedAt)))
+                            Text("Home items: ${items.size} → ${point.layout.items.size}")
+                            Text("Dock pins: ${settings.launcherPreferences().dock.size} → ${point.layout.dock.size}")
+                            Text(problem ?: "Your current layout becomes the next restore point. The dock widget and privacy settings stay as they are.")
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !busy && problem == null,
+                        onClick = {
+                            val ok = if (saving) settings.saveRestorePoint() else point != null && settings.restoreLayout(point)
+                            val message = when {
+                                !ok -> "Layout unchanged. Check the Space and try again."
+                                saving -> "Layout saved"
+                                else -> "Layout restored"
+                            }
+                            showSpaces = false
+                            android.widget.Toast.makeText(activity, message, android.widget.Toast.LENGTH_SHORT).show()
+                            if (ok && !saving) onRestored()
+                        },
+                    ) { Text(if (saving) "Save" else "Restore") }
+                },
+                dismissButton = { TextButton(onClick = { showSpaces = false }) { Text("Cancel") } },
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = { showSpaces = false },
+                title = { Text("VictorSpaces") },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Text(if (busy) "Finish adding the widget or wait for Undo to close." else
+                            "Switch home pages and dock. Both Spaces share apps and privacy settings.")
+                        AppSettings.HomeSpace.entries.forEach { target ->
+                            val name = if (target == AppSettings.HomeSpace.PERSONAL) "Personal" else "Developer"
+                            TextButton(
+                                enabled = !busy && target != settings.homeSpace,
+                                onClick = { showSpaces = false; onSpace(target) },
+                            ) {
+                                Text(if (target == settings.homeSpace) "$name (current)" else "Switch to $name")
+                            }
+                        }
+                        TextButton(enabled = !busy, onClick = { saving = true }) {
+                            Text("Save layout")
+                        }
+                        if (point != null) {
+                            TextButton(enabled = !busy, onClick = { preview = true }) {
+                                Text("Review saved layout")
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showSpaces = false }) { Text("Close") } },
+            )
+        }
+    }
 
     Box(
         Modifier
@@ -601,8 +679,16 @@ fun LawnchairWorkspace(
                     label,
                     color = colors.muted,
                     fontSize = 11.sp,
-                    modifier = Modifier.weight(1f).clickable(onClickLabel = "Open page overview") { overviewOpen = true },
+                    modifier = Modifier.weight(1f).combinedClickable(
+                        onClickLabel = "Open page overview",
+                        onClick = { overviewOpen = true },
+                        onLongClickLabel = "Switch Space",
+                        onLongClick = { showSpaces = true },
+                    ),
                 )
+                TextButton(onClick = { showSpaces = true }) {
+                    Text(currentSpace, fontSize = 12.sp)
+                }
                 if (pagerState.currentPage == 0) {
                     TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(mainPagerPage) } }) {
                         Text("Back to home", color = colors.primary, fontSize = 12.sp)
@@ -1134,9 +1220,17 @@ private fun DockRow(
         stored.dock.mapNotNull { pkg ->
             apps.firstOrNull { it.pinId == pkg && pkg !in hidden }
         }
+    val clampedLook = look.clamped()
     val shownPkgs = dock.map { it.pinId }.toSet()
-    val rows = look.dockRowsOf(dock.map { it.pinId })
-    var revealed by remember(look.dockSwipeUp) { mutableStateOf(!look.dockSwipeUp) }
+    val dockPages = clampedLook.dockPagesOf(dock.map { it.pinId })
+    val dockPagerState = rememberPagerState(pageCount = { clampedLook.dockPages })
+    val dockScope = rememberCoroutineScope()
+    LaunchedEffect(clampedLook.dockPages) {
+        if (dockPagerState.currentPage >= clampedLook.dockPages) {
+            dockPagerState.scrollToPage((clampedLook.dockPages - 1).coerceAtLeast(0))
+        }
+    }
+    var revealed by remember(clampedLook.dockSwipeUp) { mutableStateOf(!clampedLook.dockSwipeUp) }
     LaunchedEffect(dockToggles) { dockToggles.collect { revealed = !revealed } }
     Column(Modifier.fillMaxWidth()) {
         // The handle also shows while a gesture has hidden an always-shown dock, so it can come back.
@@ -1174,7 +1268,7 @@ private fun DockRow(
                 Column(
                     Modifier
                         .combinedClickable(onClick = {}, onLongClick = { dockMenu = true })
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
                 ) {
                     FitDropdownMenu(expanded = dockMenu, onDismissRequest = { dockMenu = false }) {
                         DropdownMenuItem(
@@ -1198,52 +1292,114 @@ private fun DockRow(
                     if (widgets != null && dockWidgetId != null && info != null) {
                         AndroidView(
                             factory = { ctx -> widgets.host.createView(ctx, dockWidgetId, info) },
-                            modifier = Modifier.fillMaxWidth().height(look.dockWidgetDp.dp).padding(bottom = 6.dp),
+                            modifier = Modifier.fillMaxWidth().height(clampedLook.dockWidgetDp.dp).padding(bottom = 6.dp),
                         )
                     }
-                    val shown = if (rows.isEmpty()) listOf(emptyList()) else rows
-                    shown.forEachIndexed { index, rowPkgs ->
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceEvenly,
-                        ) {
-                            rowPkgs.forEach { pkg ->
-                                val app = dock.first { it.pinId == pkg }
-                                AppCell(
-                                    app = app,
-                                    catalog = catalog,
-                                    iconPack = iconPack,
-                                    iconPackPackage = settings.iconPackPackage(),
-                                    iconStyle = settings.iconStyle(),
-                                    compact = true,
-                                    onClick = { onLaunch(app) },
-                                    onLong = { },
-                                    onRemove = { onEditDock(DockEdit.remove(stored.dock, pkg)) },
-                                    onSwipeUp = iconSwipes[pkg]?.let { b -> { onIconSwipe(b) } },
-                                    extraMenu =
-                                        buildList {
-                                            add(
-                                                (if (iconSwipes[pkg] != null) "Swipe-up action: change…" else "Swipe-up action…") to {
-                                                    onEditIconSwipe(app)
-                                                },
-                                            )
-                                            if (DockEdit.canMove(stored.dock, pkg, -1, shownPkgs)) {
-                                                add("Move left" to { onEditDock(DockEdit.move(stored.dock, pkg, -1, shownPkgs)) })
-                                            }
-                                            if (DockEdit.canMove(stored.dock, pkg, 1, shownPkgs)) {
-                                                add("Move right" to { onEditDock(DockEdit.move(stored.dock, pkg, 1, shownPkgs)) })
-                                            }
-                                        },
-                                    iconScalePct = look.iconScalePct,
-                                    showLabel = look.dockLabelsShown,
-                                    labelSp = look.labelSizeSp,
-                                )
-                            }
-                            if (index == shown.lastIndex && GestureMap.showDockDrawerButton(dock.size, settings.gestureBindings())) {
-                                IconButton(onClick = onOpenDrawer) {
-                                    Icon(Icons.Outlined.Apps, contentDescription = "App drawer", tint = colors.primary)
+                    val showDrawerBtn = GestureMap.showDockDrawerButton(dock.size, settings.gestureBindings())
+                    val minRowHeightDp = (clampedLook.iconDp(44) + if (clampedLook.dockLabelsShown) 28 else 14).coerceAtLeast(56)
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val availWidthDp = maxWidth.value.toInt().coerceAtLeast(1)
+                        HorizontalPager(
+                            state = dockPagerState,
+                            userScrollEnabled = clampedLook.dockPages > 1,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { pageIdx ->
+                            val pageRows = dockPages.getOrElse(pageIdx) { emptyList() }
+                            val showDrawerOnPage = pageIdx == 0 && showDrawerBtn
+                            if (pageRows.isEmpty() && !showDrawerOnPage) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = (minRowHeightDp * clampedLook.dockRows).dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        "Dock page ${pageIdx + 1} · Pin apps from drawer",
+                                        color = colors.muted,
+                                        fontSize = 12.sp,
+                                    )
                                 }
+                            } else {
+                                Column(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = (minRowHeightDp * clampedLook.dockRows).dp),
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    val shown = if (pageRows.isEmpty()) listOf(emptyList()) else pageRows
+                                    shown.forEachIndexed { index, rowPkgs ->
+                                        val includeDrawer = showDrawerOnPage && index == shown.lastIndex
+                                        val slotCount = maxOf(clampedLook.dockIcons, rowPkgs.size + if (includeDrawer) 1 else 0)
+                                        val maxIconDp = clampedLook.dockIconMaxDp(availWidthDp, slotCount, cellHorizontalPaddingDp = 2)
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            rowPkgs.forEach { pkg ->
+                                                val app = dock.first { it.pinId == pkg }
+                                                AppCell(
+                                                    app = app,
+                                                    catalog = catalog,
+                                                    iconPack = iconPack,
+                                                    iconPackPackage = settings.iconPackPackage(),
+                                                    iconStyle = settings.iconStyle(),
+                                                    compact = true,
+                                                    onClick = { onLaunch(app) },
+                                                    onLong = { },
+                                                    onRemove = { onEditDock(DockEdit.remove(stored.dock, pkg)) },
+                                                    onSwipeUp = iconSwipes[pkg]?.let { b -> { onIconSwipe(b) } },
+                                                    extraMenu =
+                                                        buildList {
+                                                            add(
+                                                                (if (iconSwipes[pkg] != null) "Swipe-up action: change…" else "Swipe-up action…") to {
+                                                                    onEditIconSwipe(app)
+                                                                },
+                                                            )
+                                                            if (DockEdit.canMove(stored.dock, pkg, -1, shownPkgs)) {
+                                                                add("Move left" to { onEditDock(DockEdit.move(stored.dock, pkg, -1, shownPkgs)) })
+                                                            }
+                                                            if (DockEdit.canMove(stored.dock, pkg, 1, shownPkgs)) {
+                                                                add("Move right" to { onEditDock(DockEdit.move(stored.dock, pkg, 1, shownPkgs)) })
+                                                            }
+                                                        },
+                                                    iconScalePct = clampedLook.iconScalePct,
+                                                    showLabel = clampedLook.dockLabelsShown,
+                                                    labelSp = clampedLook.labelSizeSp,
+                                                    modifier = Modifier.weight(1f),
+                                                    maxIconDp = maxIconDp,
+                                                )
+                                            }
+                                            if (includeDrawer) {
+                                                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                                    IconButton(onClick = onOpenDrawer) {
+                                                        Icon(Icons.Outlined.Apps, contentDescription = "App drawer", tint = colors.primary)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (clampedLook.dockPages > 1) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            repeat(clampedLook.dockPages) { idx ->
+                                val active = dockPagerState.currentPage == idx
+                                Box(
+                                    Modifier
+                                        .width(if (active) 14.dp else 6.dp)
+                                        .height(5.dp)
+                                        .clip(RoundedCornerShape(3.dp))
+                                        .background(if (active) colors.primary else colors.muted.copy(alpha = 0.45f))
+                                        .clickable(onClickLabel = "Dock page ${idx + 1}") {
+                                            dockScope.launch { dockPagerState.animateScrollToPage(idx) }
+                                        },
+                                )
                             }
                         }
                     }

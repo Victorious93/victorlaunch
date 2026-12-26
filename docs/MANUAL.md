@@ -329,6 +329,31 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 
 - Swipe **up** to open the app drawer. Swipe **down** to focus search.
 - Swipe **left / right** (or the pager) for extra pages.
+- **VictorSpaces.** Tap **Personal** (or **Developer**) beside the page label, or long-press the
+  page label, to switch between two independent home layouts (pages, dock, folders and dock
+  widget). Apps, privacy controls and global settings stay shared; backup, controller bridge
+  changes and auto-placement continue to target Personal. Switching waits for Undo or pending
+  widget setup. [Certain] unit-, Robolectric- and emulator-tested. [Guessing] Not tested on a
+  phone yet.
+- **VictorSpaces recovery.** Settings → **Setup & backup** → **VictorSpaces recovery**:
+  **Export Space layouts…** (or **Share Space layouts…**) saves the Personal and Developer docks,
+  pages and folders as a versioned file (schema version 1). The file holds layouts only: no
+  widgets or widget ids, hidden or locked apps, PINs, controller pairing or keys.
+  **Import Space layouts (preview first)…** checks the file and shows which Spaces it holds, with
+  page, dock and home-item counts and anything skipped (damaged or off-grid items, widgets).
+  Nothing changes until you tap **Import**. Corrupt files, other schema versions, launcher backups
+  and files carrying secrets or grants are refused and your layouts stay as they are. Spaces not in
+  the file stay as they are, and widgets already on a Space stay.
+  Before an import, the layouts on the phone are kept as the **last working layout**.
+  **Restore last working layout** puts them back in one tap; the layouts showing now are kept
+  instead, so the roll back can be undone. **Keep current layouts as last working** accepts the
+  layouts showing now. After a clean Home start, the current layouts are kept as known-good unless
+  an import or roll back is still waiting for that choice.
+  **Safe Mode.** If Home starts and never draws 3 times in a row, each within 10 minutes of the
+  one before, VictorLaunch opens in Safe Mode: Personal Space, and the Developer, Network Monitor
+  and Mods buttons hidden. A banner on Home offers **Restore last working layout** and **Exit Safe
+  Mode**; **Leave Safe Mode** is also in the same Settings section. A clean start resets the count.
+  [Certain] unit- and Robolectric-tested. [Guessing] Not tested on a phone yet.
 - **Page scroll effect.** Settings → **Dock & icons** → **Page scroll effect** picks Slide (the
   default), Cube, Fade or Zoom for swipes between home pages and the Fleet dashboard. Borrowed from
   Nova. [Certain] the page math is unit-tested. [Guessing] Not tested on a phone; the cube's turn
@@ -545,7 +570,7 @@ Pressing **Home** while VictorLaunch is already in front first closes an open pa
 Settings and the rest), then goes back to the main home page. Pressing it again on the main page
 runs the action set in Settings → **Home gestures** → **Home button, again on home**: open the app
 drawer, open search, open the fleet tray, expand notifications, launch an app, lock the screen or open Recent apps.
-It does nothing until you pick one. A Home press from another app just brings you home as before.
+It does nothing until you pick one. A Home press from another app just brings you home as before, with the app drawer closed if you opened the app from it.
 Borrowed from Nova. [Certain] the decision (panel, then main page, then action) is unit-tested.
 [Guessing] Not tested on a phone yet; some phones' gesture navigation may not deliver a second Home
 press to the launcher.

@@ -185,6 +185,37 @@ All done 2026-12-24 and merged on green CI; none phone-tested.
 
 Still open: the swipe back from the Fleet page (no cause found in code, needs a phone), and feed entries for VictorBots, ShizukuV and Victorious Browser plus PNG icons in seven repos, which belong to other repos.
 
+## VictorSpaces and launcher modules
+
+Start with Personal and Developer. Keep Home usable offline and without fleet apps.
+A Space changes presentation only. Guest restrictions, app locks, profile boundaries
+and global permissions must still apply. Keep root and Xposed management in My modules.
+
+1. (Done 2026-12-25, unit-tested, not phone-tested.) Core policy. Resolve an active Space and visible panels from
+   trusted availability and user choices. Safe mode suppresses all optional panels.
+2. (Done 2026-12-25, Robolectric-tested, not phone-tested.) Storage. Treat the current layout as Personal without rewriting it. Store each
+   new layout under a stable ID (`spaces.developer.*`). Commit the active ID only after loading succeeds, refusing corrupt JSON.
+3. (Done 2026-12-25, emulator-tested, not phone-tested.) Home. Space picker on Home (tap the current Space beside the page label, or long-press the label) with independent docks, dock widgets, folders and pages.
+   Respects layout lock and waits for Undo and pending widget setup while keeping horizontal paging intact.
+4. (Done 2026-12-25, unit- and Robolectric-tested, not phone-tested.) Recovery. Local restore points are available from each Space picker. Review the
+   saved item counts before swapping layouts. The previous layout becomes the next
+   restore point. Changed home widget IDs or layout lock block the swap. The dock
+   widget, permissions, privacy settings and other Space are untouched.
+   Export versioned layouts without secrets or grants. Preview imports,
+   retain the last working layout and offer safe startup after repeated failures.
+   Settings → Setup & backup → VictorSpaces recovery exports Personal and Developer layouts (schema version 1, no widgets,
+   privacy, pairing or keys), previews an import before applying it and refuses corrupt or unsupported files unchanged.
+   The layouts from before an import are kept as the last working layout for a one-tap roll back. Three Home starts in a row
+   that never draw, within 10 minutes of each other, open Safe Mode (Personal, optional panels hidden) with a banner to
+   restore the last working layout or exit Safe Mode.
+5. Optional panels. Start with search, shelf and developer shortcuts. Validate
+   companion package and certificate before marking Fleet or AI available.
+   Recheck access on every action. Never execute a command on Space selection.
+6. Expand after phone checks. Add Gaming, Fleet, AI, Vehicle, Private and Islamic
+   templates, then themes, gestures, routines and widget stacks. Private requires
+   real profile isolation for protected content. Keep AI execution in DroidCommand
+   and privileged management in VictorRoot with explicit user actions.
+
 ## App names in Pilot requests (2026-12-24, planned)
 
 - [ ] P1. Resolve a spoken app name or owner alias locally against launchable entries visible in the selected profile. Reuse drawer search and Island profile handling. Show a chooser for duplicate labels and unclear matches. Keep hidden apps out of suggestions.
@@ -194,4 +225,4 @@ Test two apps named Notes, personal and work copies, a locked profile, a removed
 
 Reference — [OpenUltron review](https://github.com/codeWithNitish01/OpenUltron/tree/81de965a08a1bfbfb7838745d6d1d7ab04ad233a).
 
-Regression to check before Pilot handoff — [the emulator run on #225](https://github.com/Victorious93/victorlaunch/actions/runs/51692396878/job/159794845149) reported Home still in focus after tapping Contacts in Island. Repeat `WorkProfileLaunchTest` on a fresh profile and a warm profile. Require Contacts in the selected work user. If Home retains focus, report an unverified launch and stop without retrying in Personal.
+Regression to check before Pilot handoff — [the emulator run on #225](https://github.com/Victorious93/victorlaunch/actions/runs/51692396878/job/159794845149) reported Home still in focus after tapping Contacts in Island. The [refreshed #225 run](https://github.com/Victorious93/victorlaunch/actions/runs/51889346415/job/160427225276) and [CI548](https://github.com/Victorious93/victorlaunch/actions/runs/51899271251/job/160459502850) passed `WorkProfileLaunchTest` with Contacts in work user 10. Warm-profile repetition and physical-device verification remain outstanding. Require Contacts in the selected work user. If Home retains focus, report an unverified launch and stop without retrying in Personal.

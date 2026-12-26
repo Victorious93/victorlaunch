@@ -215,3 +215,14 @@ and global permissions must still apply. Keep root and Xposed management in My m
    templates, then themes, gestures, routines and widget stacks. Private requires
    real profile isolation for protected content. Keep AI execution in DroidCommand
    and privileged management in VictorRoot with explicit user actions.
+
+## App names in Pilot requests (2026-12-24, planned)
+
+- [ ] P1. Resolve a spoken app name or owner alias locally against launchable entries visible in the selected profile. Reuse drawer search and Island profile handling. Show a chooser for duplicate labels and unclear matches. Keep hidden apps out of suggestions.
+- [ ] Give DroidCommand only the selected component and profile through an approved handoff. Recheck installation and profile availability at launch. Choosing an app grants no permission to act inside it.
+
+Test two apps named Notes, personal and work copies, a locked profile, a removed app and an offline alias. Expect no silent profile switch, inventory upload or substitute launch. Confirm the foreground target before Pilot continues.
+
+Reference — [OpenUltron review](https://github.com/codeWithNitish01/OpenUltron/tree/81de965a08a1bfbfb7838745d6d1d7ab04ad233a).
+
+Regression to check before Pilot handoff — [the emulator run on #225](https://github.com/Victorious93/victorlaunch/actions/runs/51692396878/job/159794845149) reported Home still in focus after tapping Contacts in Island. The [refreshed #225 run](https://github.com/Victorious93/victorlaunch/actions/runs/51889346415/job/160427225276) and [CI548](https://github.com/Victorious93/victorlaunch/actions/runs/51899271251/job/160459502850) passed `WorkProfileLaunchTest` with Contacts in work user 10. Warm-profile repetition and physical-device verification remain outstanding. Require Contacts in the selected work user. If Home retains focus, report an unverified launch and stop without retrying in Personal.

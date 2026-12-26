@@ -78,8 +78,23 @@ for l in com.google.android.apps.nexuslauncher com.android.launcher3; do
   adb shell pm disable-user --user 0 "$l" >/dev/null 2>&1
 done
 adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1
-adb shell input keyevent KEYCODE_HOME
-sleep 3
+# On a freshly booted image the Home choice sometimes doesn't take on the first try and Pixel
+# Launcher keeps focus, which fails every test. Set Home through the role too, and try again
+# until VictorLaunch's Home screen has focus (about 30 s at most).
+focused_app() { adb shell dumpsys window | tr -d '\r' | grep -m1 -E 'mFocusedApp' ; }
+for try in 1 2 3 4 5 6; do
+  adb shell input keyevent KEYCODE_HOME
+  sleep 3
+  if focused_app | grep -q "$PKG/.launcher.HomeActivity"; then break; fi
+  log "Home is not VictorLaunch yet (try $try): $(focused_app | tr -s ' ')"
+  adb shell cmd role add-role-holder android.app.role.HOME "$PKG" 0 >/dev/null 2>&1
+  adb shell cmd package set-home-activity "$PKG/.launcher.HomeActivity" >/dev/null 2>&1
+  for l in com.google.android.apps.nexuslauncher com.android.launcher3; do
+    adb shell am force-stop "$l" >/dev/null 2>&1
+    adb shell pm disable-user --user 0 "$l" >/dev/null 2>&1
+  done
+  sleep 2
+done
 echo "Focus after: $(adb shell dumpsys window | tr -d '\r' | grep -m2 -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | tr '\n' ' ')" | tee -a "$OUT/device.txt"
 
 # A work profile VictorLaunch did not make, like one made by the Island app.

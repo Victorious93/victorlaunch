@@ -120,7 +120,7 @@ class LauncherSmokeTest {
     fun settings_everyHubPageOpensAndScrollsToTheEnd() {
         val pages =
             listOf(
-                "Look & feel", "Home screen", "Search", "Fleet", "Accounts & widgets",
+                "Look & feel", "Home screen", "Search", "Fleet", "Accounts & widgets", "Add-ons",
                 "Privacy & security", "Power tools", "Setup & backup", "Help",
             )
         val pid = Device.pid()

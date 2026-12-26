@@ -335,6 +335,25 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   changes and auto-placement continue to target Personal. Switching waits for Undo or pending
   widget setup. [Certain] unit-, Robolectric- and emulator-tested. [Guessing] Not tested on a
   phone yet.
+- **VictorSpaces recovery.** Settings → **Setup & backup** → **VictorSpaces recovery**:
+  **Export Space layouts…** (or **Share Space layouts…**) saves the Personal and Developer docks,
+  pages and folders as a versioned file (schema version 1). The file holds layouts only: no
+  widgets or widget ids, hidden or locked apps, PINs, controller pairing or keys.
+  **Import Space layouts (preview first)…** checks the file and shows which Spaces it holds, with
+  page, dock and home-item counts and anything skipped (damaged or off-grid items, widgets).
+  Nothing changes until you tap **Import**. Corrupt files, other schema versions, launcher backups
+  and files carrying secrets or grants are refused and your layouts stay as they are. Spaces not in
+  the file stay as they are, and widgets already on a Space stay.
+  Before an import, the layouts on the phone are kept as the **last working layout**.
+  **Restore last working layout** puts them back in one tap; the layouts showing now are kept
+  instead, so the roll back can be undone. **Keep current layouts as last working** accepts the
+  layouts showing now. After a clean Home start, the current layouts are kept as known-good unless
+  an import or roll back is still waiting for that choice.
+  **Safe Mode.** If Home starts and never draws 3 times in a row, each within 10 minutes of the
+  one before, VictorLaunch opens in Safe Mode: Personal Space, and the Developer, Network Monitor
+  and Mods buttons hidden. A banner on Home offers **Restore last working layout** and **Exit Safe
+  Mode**; **Leave Safe Mode** is also in the same Settings section. A clean start resets the count.
+  [Certain] unit- and Robolectric-tested. [Guessing] Not tested on a phone yet.
 - **Page scroll effect.** Settings → **Dock & icons** → **Page scroll effect** picks Slide (the
   default), Cube, Fade or Zoom for swipes between home pages and the Fleet dashboard. Borrowed from
   Nova. [Certain] the page math is unit-tested. [Guessing] Not tested on a phone; the cube's turn

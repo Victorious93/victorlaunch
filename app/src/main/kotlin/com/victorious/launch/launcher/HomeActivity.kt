@@ -28,6 +28,11 @@ class HomeActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val settings = VictorLaunchApp.instance.settings
+        // Count a previous start that never drew Home; repeated failures turn Safe Mode on.
+        if (!VictorLaunchApp.homeDrawn) {
+            val core = com.victorious.launch.core.launcher.SafeStartup
+            settings.setSafeStartupState(core.onHomeStart(settings.safeStartupState(), System.currentTimeMillis()))
+        }
         val catalog = AppCatalog(this)
         val island = IslandManager(this)
         val client = ControllerClient(this, settings)
@@ -70,6 +75,16 @@ class HomeActivity : FragmentActivity() {
             }
             val snapshot = remember(themeTick) { FleetThemeResolver.current(this, settings) }
             VictorLaunchTheme(snapshot) {
+                // Home drew: this start worked. Reset the failure count and keep the layouts as known-good.
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    if (!VictorLaunchApp.homeDrawn) {
+                        VictorLaunchApp.homeDrawn = true
+                        val core = com.victorious.launch.core.launcher.SafeStartup
+                        settings.setSafeStartupState(core.onHomeDrawn(settings.safeStartupState()))
+                        settings.commitKnownGoodLayout()
+                    }
+                }
                 HomeScreen(
                     settings = settings,
                     catalog = catalog,

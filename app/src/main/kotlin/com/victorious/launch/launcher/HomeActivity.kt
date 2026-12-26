@@ -86,16 +86,22 @@ class HomeActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         // Read before super: once the new intent is handled, focus no longer tells the two cases apart.
-        val showing =
-            com.victorious.launch.core.launcher.HomeButton.isPressWhileShowing(
+        val arrival =
+            com.victorious.launch.core.launcher.HomeButton.arrival(
                 hadWindowFocus = hasWindowFocus(),
                 broughtToFront = intent.flags and Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT != 0,
             )
         super.onNewIntent(intent)
         setIntent(intent)
         LauncherIntents.consume(intent)
-        if (showing && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
-            LauncherIntents.homePresses.tryEmit(Unit)
+        val isHome = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)
+        if (isHome) {
+            when (arrival) {
+                com.victorious.launch.core.launcher.HomeButton.Arrival.PRESS_WHILE_SHOWING -> LauncherIntents.homePresses.tryEmit(Unit)
+                com.victorious.launch.core.launcher.HomeButton.Arrival.RETURN_FROM_APP ->
+                    // A widget or shortcut that opens a screen (the "open" extra) decides what shows instead.
+                    if (LauncherIntents.open.value.isNullOrBlank()) LauncherIntents.homeReturns.tryEmit(Unit)
+            }
         }
     }
 

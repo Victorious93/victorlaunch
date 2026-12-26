@@ -120,4 +120,23 @@ class BackupGesturesLookTest {
         assertTrue(lines.single { it.field == "Your search shortcuts" }.summary.contains("added wiki"))
         assertTrue(lines.single { it.field == "Home look" }.summary.contains("dockIcons 5 → 6"))
     }
+
+    @Test
+    fun dockPagesRoundTripsThroughBackupAndDefaultsToOneForOlderBackups() {
+        val multiPage = HomeLayoutConfig(dockIcons = 6, dockPages = 3)
+        val json = ConfigBackupCodec.exportJson(LauncherPreferences(homeLook = multiPage))
+        val back = ConfigBackupCodec.decode(json)
+        assertEquals(6, back.homeLook!!.dockIcons)
+        assertEquals(3, back.homeLook!!.dockPages)
+
+        val oldJson = """{"schemaVersion":1,"homeLook":{"dockIcons":"5","dockRows":"1"}}"""
+        val old = ConfigBackupCodec.decode(oldJson)
+        assertEquals(1, old.homeLook!!.dockPages)
+
+        val diff = ConfigBackupDiff.of(
+            LauncherPreferences(homeLook = HomeLayoutConfig()),
+            LauncherPreferences(homeLook = multiPage),
+        )
+        assertTrue(diff.single { it.field == "Home look" }.summary.contains("dockPages 1 → 3"))
+    }
 }

@@ -89,8 +89,9 @@ fun DockIconSettingsScreen(
         }
         Header("Dock")
         Toggle("Search bar above the dock (search, voice, assistant, app store, date)", cfg.homeSearchBar) { save(cfg.copy(homeSearchBar = it)) }
-        Stepper("Icons per row", cfg.dockIcons, HomeLayoutConfig.DOCK_ICONS) { save(cfg.copy(dockIcons = it)) }
-        Stepper("Rows", cfg.dockRows, HomeLayoutConfig.DOCK_ROWS) { save(cfg.copy(dockRows = it)) }
+        Stepper("Apps per dock screen", cfg.dockIcons, HomeLayoutConfig.DOCK_ICONS) { save(cfg.copy(dockIcons = it)) }
+        Stepper("Dock pages (swipes)", cfg.dockPages, HomeLayoutConfig.DOCK_PAGES) { save(cfg.copy(dockPages = it)) }
+        Stepper("Rows per dock page", cfg.dockRows, HomeLayoutConfig.DOCK_ROWS) { save(cfg.copy(dockRows = it)) }
         Toggle("Swipe-up dock (hidden behind a handle)", cfg.dockSwipeUp) { save(cfg.copy(dockSwipeUp = it)) }
         Toggle("Dock background", cfg.dockBackground) { save(cfg.copy(dockBackground = it)) }
         if (cfg.dockBackground) {
@@ -104,8 +105,13 @@ fun DockIconSettingsScreen(
             color = colors.muted,
             fontSize = 12.sp,
         )
+        val swipeLabel = when (cfg.dockPages) {
+            1 -> "1 page (no swipe)"
+            2 -> "2 pages (1 swipe)"
+            else -> "${cfg.dockPages} pages (${cfg.dockPages - 1} swipes)"
+        }
         Text(
-            "Dock holds ${cfg.dockCapacity} apps. Pinning past that drops the oldest.",
+            "Dock holds ${cfg.dockCapacity} apps (${cfg.dockPageCapacity} per screen × $swipeLabel). Pinning past that drops the oldest.",
             color = colors.muted,
             fontSize = 12.sp,
         )

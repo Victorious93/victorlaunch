@@ -329,6 +329,12 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 
 - Swipe **up** to open the app drawer. Swipe **down** to focus search.
 - Swipe **left / right** (or the pager) for extra pages.
+- **VictorSpaces.** Tap **Personal** (or **Developer**) beside the page label, or long-press the
+  page label, to switch between two independent home layouts (pages, dock, folders and dock
+  widget). Apps, privacy controls and global settings stay shared; backup, controller bridge
+  changes and auto-placement continue to target Personal. Switching waits for Undo or pending
+  widget setup. [Certain] unit-, Robolectric- and emulator-tested. [Guessing] Not tested on a
+  phone yet.
 - **Page scroll effect.** Settings → **Dock & icons** → **Page scroll effect** picks Slide (the
   default), Cube, Fade or Zoom for swipes between home pages and the Fleet dashboard. Borrowed from
   Nova. [Certain] the page math is unit-tested. [Guessing] Not tested on a phone; the cube's turn

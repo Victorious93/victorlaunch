@@ -82,4 +82,28 @@ class SpaceStorageTest {
         assertFalse(settings.saveDeveloperLayout(dev.copy(dock = emptyList())))
         assertEquals(dev, settings.spaceLayout(DEVELOPER))
     }
+
+    @Test fun corruptDockIsRefused() {
+        prefs.edit().putString("spaces.developer.dock", "{").apply()
+        assertNull(settings.spaceLayout(DEVELOPER))
+        assertFalse(settings.selectSpace(DEVELOPER))
+        prefs.edit().putString("spaces.selected", "developer").apply()
+        assertEquals(PERSONAL, settings.selectedSpace())
+    }
+
+    @Test fun globalAndPrivacySettingsStaySharedAcrossSpaces() {
+        val developer = settings.forHome(DEVELOPER)
+        settings.setHidden(setOf("com.example.secret"))
+        settings.setLocked(setOf("com.example.bank"))
+        settings.setHomeLayout(settings.homeLayout().copy(layoutLocked = true, mainPage = 1, extraPages = 2))
+        developer.setHomeLayout(developer.homeLayout().copy(mainPage = 0, extraPages = 3))
+
+        assertEquals(listOf("com.example.secret"), developer.launcherPreferences().hiddenPackages)
+        assertEquals(listOf("com.example.bank"), developer.launcherPreferences().lockedPackages)
+        assertTrue(developer.homeLayout().layoutLocked)
+        assertEquals(1, settings.homeLayout().mainPage)
+        assertEquals(2, settings.homeLayout().extraPages)
+        assertEquals(0, developer.homeLayout().mainPage)
+        assertEquals(3, developer.homeLayout().extraPages)
+    }
 }

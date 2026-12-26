@@ -30,6 +30,21 @@ class WorkProfileLaunchTest {
 
     @Test
     fun drawerIslandTab_tapOpensTheAppInTheWorkProfile() {
+        openWorkAppFromIslandTab()
+        Device.goHome()
+    }
+
+    @Test
+    fun drawerIslandTab_homeAfterTheWorkAppGoesHomeInOnePress() {
+        val name = openWorkAppFromIslandTab()
+        SystemClock.sleep(1_000)
+        // Before 2026-12-24 this press brought back the open drawer and a second press was needed.
+        Device.pressHomeOnceExpectHome("Home after opening work app $name from the Island tab")
+        Device.assertHomeFocused("after one Home press from work app $name")
+    }
+
+    /** Opens a stock app from the drawer's Island tab, checks it runs in the work profile, returns its name. */
+    private fun openWorkAppFromIslandTab(): String {
         Device.clickDesc("App drawer")
         Device.waitFor(By.text("Apps"), "the app drawer")
         val tab = Device.ui.findObject(By.text("Island"))
@@ -45,15 +60,32 @@ class WorkProfileLaunchTest {
         val name = app!!.text
         app.click()
         val deadline = SystemClock.uptimeMillis() + 8_000
+        var confirmedResume = false
         var focus = Device.focusedWindow()
         while (!focus.contains(" u$workUser ") && SystemClock.uptimeMillis() < deadline) {
+            // Earlier smoke tests can leave the emulator's work profile paused.
+            // Only answer our own prompt for the selected app, never a system PIN screen.
+            if (!confirmedResume && Device.ui.hasObject(
+                    By.pkg("com.victorious.launch").text("Turn on work apps to open $name."),
+                )
+            ) {
+                val resume = Device.ui.findObject(By.pkg("com.victorious.launch").res("android:id/button1"))
+                if (resume != null && resume.text.equals("Turn on", ignoreCase = true)) {
+                    confirmedResume = true
+                    TestArtifacts.note("Confirmed work profile resume for $name")
+                    resume.click()
+                }
+            }
             SystemClock.sleep(300)
             focus = Device.focusedWindow()
         }
         Device.screenshot("island-app-opened")
         TestArtifacts.note("Island launch of $name: $focus")
-        assertTrue("Tapping $name in the Island tab did not open it in work profile user $workUser; focus: $focus", focus.contains(" u$workUser "))
-        Device.goHome()
+        assertTrue(
+            "Tapping $name in the Island tab did not open it in work profile user $workUser; focus: $focus. Log: ${Device.launchLog()}",
+            focus.contains(" u$workUser "),
+        )
+        return name
     }
 
     private fun parseWorkUser(listing: String): Int =

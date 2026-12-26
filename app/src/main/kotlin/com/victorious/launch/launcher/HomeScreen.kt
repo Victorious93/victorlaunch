@@ -133,13 +133,16 @@ fun HomeScreen(
     // Guest mode: only the allowed apps, nothing else, until you leave with fingerprint or PIN.
     val guest by GuestModeStore.state(settings).collectAsState()
     guest?.takeIf { it.enabled }?.let { g ->
-        var guestApps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
+        var guestApps by remember { mutableStateOf(InstalledAppsCache.load(activity).filterNot { it.isWorkProfile }) }
         val guestOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
         LaunchedEffect(guestOwner) {
             // Only while guest home is on screen, and off the main thread.
             guestOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                var firstPass = true
                 while (true) {
-                    kotlinx.coroutines.delay(5_000)
+                    // Load straight away when nothing was cached; otherwise refresh every 5 seconds.
+                    if (!firstPass || guestApps.isNotEmpty()) kotlinx.coroutines.delay(5_000)
+                    firstPass = false
                     val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { catalog.personal() }
                     if (fresh != guestApps) guestApps = fresh
                 }
@@ -158,9 +161,15 @@ fun HomeScreen(
     var searchFocused by remember { mutableStateOf(false) }
     var drawerVoice by remember { mutableStateOf(false) }
     var layoutRev by remember { mutableStateOf(0) }
-    // The STARTED refresh below loads both profiles in one background scan.
-    var apps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
-    var islandApps by remember { mutableStateOf(emptyList<LaunchableApp>()) }
+    // The STARTED refresh below loads both profiles in one background scan. Start from the last
+    // list Home showed, so dock and workspace pins are on the first frame when Home is created
+    // again (activity recreated, or the launcher restarted after another app was in front)
+    // instead of staying empty until that scan finishes.
+    val cachedApps = remember { InstalledAppsCache.load(activity) }
+    var apps by remember { mutableStateOf(cachedApps.filterNot { it.isWorkProfile }) }
+    var islandApps by remember {
+        mutableStateOf(if (settings.isIslandHidden()) emptyList() else cachedApps.filter { it.isWorkProfile })
+    }
     var tray by remember { mutableStateOf<PublishedTray?>(null) }
     var trayNote by remember { mutableStateOf("Waiting for the controller") }
     // A short, friendly controller state for the home header; null shows nothing.
@@ -322,6 +331,12 @@ fun HomeScreen(
                     val all = catalog.allLaunchable()
                     all.filterNot { it.isWorkProfile } to (if (hideIsland) emptyList() else all.filter { it.isWorkProfile })
                 }
+            // Keep the last shown list for the next time Home is created. A hidden Island is left
+            // out of the scan, so keep whatever Island apps were cached before.
+            InstalledAppsCache.save(
+                activity,
+                loaded.first + (if (hideIsland) InstalledAppsCache.load(activity).filter { it.isWorkProfile } else loaded.second),
+            )
             if (loaded.first != apps) apps = loaded.first
             if (loaded.second != islandApps) islandApps = loaded.second
             if (autoPlaceNewApps(settings, apps)) layoutRev++

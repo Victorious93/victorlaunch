@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Palette
@@ -66,6 +68,7 @@ private fun SettingsPage.icon(): ImageVector =
         SettingsPage.SEARCH -> Icons.Outlined.Search
         SettingsPage.FLEET -> Icons.Outlined.Hub
         SettingsPage.ACCOUNTS -> Icons.Outlined.AccountCircle
+        SettingsPage.ADDONS -> Icons.Outlined.Extension
         SettingsPage.PRIVACY -> Icons.Outlined.Shield
         SettingsPage.POWER -> Icons.Outlined.Bolt
         SettingsPage.SYSTEM -> Icons.Outlined.SettingsBackupRestore
@@ -154,6 +157,30 @@ fun SettingsHub(
                     onClick = { onOpen(page) },
                 )
             }
+        }
+    }
+}
+
+/**
+ * Header for a page opened from Settings, in the main list's style: back, the page's icon tile in
+ * its group colour, a large title and the page's one-line summary.
+ */
+@Composable
+fun SettingsPageHeader(page: SettingsPage, onBack: () -> Unit) =
+    SettingsPageHeader(page.title, page.summary, page.icon(), page.tint(), onBack)
+
+/** The same header for screens opened from a Settings page, such as Home gestures or Dock & icons. */
+@Composable
+fun SettingsPageHeader(title: String, summary: String?, icon: ImageVector, tint: Color, onBack: () -> Unit) {
+    val colors = LocalFleetColors.current
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back", tint = colors.onBackground)
+        }
+        com.victorious.launch.ui.IconBadge(icon, tint, size = 44.dp)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(title, color = colors.onBackground, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            if (!summary.isNullOrBlank()) Text(summary, color = colors.muted, fontSize = 13.sp, maxLines = 2)
         }
     }
 }

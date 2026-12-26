@@ -33,6 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.content.Intent
+import android.os.Build
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -225,6 +226,12 @@ fun ModsScreen(
                 }
             }
         }
+        ModificationCenterCard(
+            settings = settings,
+            activity = activity,
+            installedToolPackages = installed,
+            onNote = { note = it },
+        )
         ModsCatalog.ALL.forEach { spec ->
             ToolCard(
                 spec = spec,
@@ -734,7 +741,116 @@ private fun openUrl(activity: Activity, url: String) {
 }
 
 /** Root managers that can install a module zip from storage. */
-private object RootManagers {
+@Composable
+private fun ModificationCenterCard(
+    settings: AppSettings,
+    activity: Activity,
+    installedToolPackages: Set<String>,
+    onNote: (String) -> Unit,
+) {
+    val colors = LocalFleetColors.current
+    val extraPins = remember { settings.themeExtraPins() }
+    // Read-only PackageManager + signing-cert check. Never requests root.
+    val victorRoot = remember(extraPins) { VictorRootInspector.inspect(activity.packageManager, extraPins) }
+    val store = remember { ModificationCenterStore(activity) }
+    val bootCount = remember { ModificationCenterStore.currentBootCount(activity) }
+    var statusView by remember {
+        mutableStateOf(
+            ModificationCenter.evaluateFrameworkStatus(
+                snapshot = store.readSnapshot(),
+                nowMs = System.currentTimeMillis(),
+                currentBootCount = bootCount,
+            ),
+        )
+    }
+    var showRoutes by remember { mutableStateOf(false) }
+    val allInstalled = remember(installedToolPackages, victorRoot) {
+        if (victorRoot.state != VictorRootInstallState.ABSENT) installedToolPackages + ModificationCenter.VICTORROOT_PACKAGE
+        else installedToolPackages
+    }
+    val systemPlan = remember(allInstalled, victorRoot) {
+        ModificationCenter.planRoute(ModificationRoute.SYSTEM_VECTOR_V, Build.VERSION.SDK_INT, allInstalled, victorRoot)
+    }
+    val rootlessPlan = remember(allInstalled, victorRoot) {
+        ModificationCenter.planRoute(ModificationRoute.ROOTLESS_LSPATCH_V, Build.VERSION.SDK_INT, allInstalled, victorRoot)
+    }
+    val vrTone =
+        when (victorRoot.state) {
+            VictorRootInstallState.VERIFIED -> PillTone.GOOD
+            VictorRootInstallState.ABSENT -> PillTone.NEUTRAL
+            VictorRootInstallState.OUTDATED, VictorRootInstallState.MISMATCHED -> PillTone.WARN
+        }
+    val statusLine =
+        if (statusView.isUnknown) {
+            "Framework status: ${statusView.displayStatus} (${statusView.reason})"
+        } else {
+            val whenText = statusView.verifiedAtMs?.let { ModificationCenterStore.formatTimestamp(it) } ?: ""
+            "Framework status: ${statusView.displayStatus} · verified $whenText"
+        }
+
+    GlassCard {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text("Modification Center", color = colors.onBackground, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Optional VictorRoot handoff & route guide", color = colors.muted, fontSize = 12.sp)
+            }
+            StatusPill(victorRoot.statusLabel(), vrTone)
+        }
+        Text(victorRoot.detailLine(), color = colors.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Text(statusLine, color = colors.onBackground, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Row(
+            Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedButton(onClick = {
+                statusView =
+                    VictorRootInspector.refreshInstalledEvidence(
+                        pm = activity.packageManager,
+                        store = store,
+                        nowMs = System.currentTimeMillis(),
+                        bootCount = bootCount,
+                    )
+                onNote("Framework status checked without requesting root.")
+            }) { Text("Refresh status") }
+            if (victorRoot.canHandOff) {
+                Button(onClick = {
+                    val launch = ModsIntents.launch(activity, ModificationCenter.VICTORROOT_PACKAGE)
+                    if (launch != null) activity.startActivity(launch)
+                    else onNote("VictorRoot has no launchable activity.")
+                }) { Text("Open VictorRoot") }
+            }
+        }
+        Expander("Route guidance (Vector-V vs LSPatch-V)", showRoutes) { showRoutes = !showRoutes }
+        if (showRoutes) {
+            listOf(systemPlan, rootlessPlan).forEach { plan ->
+                Column(Modifier.padding(top = 6.dp)) {
+                    Text(plan.route.title, color = colors.onBackground, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(plan.guidance, color = colors.muted, fontSize = 12.sp)
+                    OutlinedButton(
+                        enabled = plan.supportedByApi,
+                        onClick = {
+                            val target = plan.targetPackage
+                            val intent = target?.let { ModsIntents.launch(activity, it) }
+                            if (intent != null) {
+                                activity.startActivity(intent)
+                            } else {
+                                onNote(plan.targetLabel + ": " + plan.guidance)
+                            }
+                        },
+                        modifier = Modifier.padding(top = 4.dp),
+                    ) { Text(plan.targetLabel) }
+                }
+            }
+            Text(
+                "Approval, APK signing and recovery stay in the manager. Geto and MMRL controls stay independent below.",
+                color = colors.muted,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+    }
+}
+internal object RootManagers {
     val PACKAGES: Map<String, RootModuleKind> =
         linkedMapOf(
             "com.topjohnwu.magisk" to RootModuleKind.MAGISK,

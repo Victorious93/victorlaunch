@@ -1,0 +1,349 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-27T19:08:45Z",
+  "source": "https://victorious93.github.io/fleet-manifest/fleet-manifest.json",
+  "apps": [
+    {
+      "id": "droidcommand-ai",
+      "name": "DroidCommand AI",
+      "repo": "Victorious93/droidcommand-AI",
+      "applicationId": "ai.droidcommand.app",
+      "versionName": "0.1.11",
+      "versionCode": 111,
+      "debugBuild": true,
+      "releaseTag": "v0.1.11",
+      "publishedAt": "2026-11-21T00:31:41Z",
+      "certSha256": "88:00:51:A6:D9:5D:38:DD:8D:81:E1:93:1E:17:05:48:03:87:D5:93:C3:09:43:53:99:68:E6:EF:11:A0:C8:4D",
+      "assets": [
+        {
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Victorious93/droidcommand-AI/releases/download/v0.1.11/app-arm64-debug.apk",
+          "sizeBytes": 218171959,
+          "sha256": "a42eca2db9b5d31d6545c99873c945368df75d97f5da67c254464ca8b07544f9"
+        },
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/droidcommand-AI/releases/download/v0.1.11/app-debug.apk",
+          "sizeBytes": 404247134,
+          "sha256": "d2a58f7c0b9fac1d7db8e9c2e7b935070092c377bd37fae8669536b159226816"
+        }
+      ]
+    },
+    {
+      "id": "edl-commander",
+      "name": "EDL Commander",
+      "repo": "Victorious93/EDL-Commander",
+      "applicationId": "ai.edlcommander.companion",
+      "versionName": "0.2.0-phase3",
+      "versionCode": 1,
+      "debugBuild": true,
+      "releaseTag": "v0.1.0-debug",
+      "publishedAt": "2026-10-31T03:06:42Z",
+      "certSha256": "E5:60:B6:92:BD:E6:51:9E:B7:CB:B5:2C:E4:DC:91:5A:19:E4:41:A0:1A:5D:03:68:82:71:AC:99:78:8A:58:C8",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/EDL-Commander/releases/download/v0.1.0-debug/app-debug.apk",
+          "sizeBytes": 10862403,
+          "sha256": "00872116ea5bca3257c99c0e973874e86486fdb370a9a6328dc01075b4e5c2b3"
+        }
+      ]
+    },
+    {
+      "id": "hackerai-commander",
+      "name": "HackerAI Commander",
+      "repo": "Victorious93/HackerAI-Commander",
+      "applicationId": "ai.hackerai.companion",
+      "versionName": "0.2.0",
+      "versionCode": 200,
+      "debugBuild": false,
+      "releaseTag": "v0.2.0",
+      "publishedAt": "2026-11-10T04:25:26Z",
+      "certSha256": "9E:A7:B3:14:94:5B:0A:62:97:15:6F:F7:06:E7:0C:0A:B1:B7:24:DE:06:D5:09:9C:A5:12:8A:B4:43:F7:2D:8D",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/HackerAI-Commander/releases/download/v0.2.0/hackerai-companion-v0.2.0.apk",
+          "sizeBytes": 1857660,
+          "sha256": "a28e6d724a3ebc127f87b34eca2e3bd8ea1fc99f18cdd39c74519d0f1d36659c"
+        }
+      ]
+    },
+    {
+      "id": "pyra-claw",
+      "name": "Pyra Claw",
+      "repo": "Victorious93/pyra-claw",
+      "applicationId": "com.victorious.pyraclaw",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "debugBuild": true,
+      "releaseTag": "v0.1.0-debug",
+      "publishedAt": "2026-10-31T03:06:25Z",
+      "certSha256": "63:3A:96:07:E2:C6:5E:C7:58:DE:34:CC:B3:81:E4:21:C4:23:A5:18:65:07:F5:B8:8A:DD:97:61:50:15:9A:8C",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/pyra-claw/releases/download/v0.1.0-debug/app-debug.apk",
+          "sizeBytes": 17460418,
+          "sha256": "0bf31266412000c1c65e082c2a6555d2a570180c86a983a18887f2e876aae694"
+        }
+      ]
+    },
+    {
+      "id": "rootforge-os",
+      "name": "RootForge OS (Android host)",
+      "repo": "Victorious93/rootforge-os",
+      "applicationId": "ai.rootforge.os.debug",
+      "versionName": "0.3.2-debug",
+      "versionCode": 3,
+      "debugBuild": true,
+      "releaseTag": "v0.3.2",
+      "publishedAt": "2026-12-14T06:02:47Z",
+      "certSha256": "77:7A:C7:00:87:05:A8:B4:B8:93:AC:EF:0E:03:E9:1C:7F:49:52:C9:52:FE:B2:6E:06:D7:90:B9:14:86:64:6F",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/rootforge-os/releases/download/v0.3.2/rootforge-os-android-debug.apk",
+          "sizeBytes": 18962461,
+          "sha256": "cb2346c8cc2480b5569817f53e91c1e1e03df9cfb61644085843aaa8be8bd991"
+        }
+      ]
+    },
+    {
+      "id": "file-manager",
+      "name": "VictorFiles / File-Manager",
+      "repo": "Victorious93/VictorFiles",
+      "applicationId": "ai.victorious.filemanager.debug",
+      "versionName": "0.1.1-debug",
+      "versionCode": 2,
+      "debugBuild": true,
+      "releaseTag": "v0.1.2",
+      "publishedAt": "2026-10-31T03:07:12Z",
+      "certSha256": "8C:1F:E3:C9:E5:34:F2:71:05:C0:68:8F:45:28:D7:7E:47:11:AE:0A:79:DD:08:D1:E8:59:30:B9:E9:48:85:F2",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/VictorFiles/releases/download/v0.1.2/app-debug.apk",
+          "sizeBytes": 53863740,
+          "sha256": "11f002482269eb32f7ef44fe54ce7498f1dcb800ec4c8544836d1f315e364c75"
+        }
+      ]
+    },
+    {
+      "id": "victorgps",
+      "name": "VictorGPS",
+      "repo": "Victorious93/victorgps",
+      "applicationId": "com.victorious.gps",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "debugBuild": true,
+      "releaseTag": "v0.1.0-debug",
+      "publishedAt": "2026-10-31T03:06:28Z",
+      "certSha256": "38:AE:B4:F2:B9:A6:40:C5:46:FB:5D:DC:45:EA:79:BE:8E:89:BC:2C:76:9D:3C:87:B6:4B:F9:7A:27:B0:38:49",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/victorgps/releases/download/v0.1.0-debug/app-debug.apk",
+          "sizeBytes": 10410957,
+          "sha256": "adc0d1e29689eef458e13efeed658bbb2f48f408c8484ea24f040182b876592e"
+        }
+      ]
+    },
+    {
+      "id": "victorious-keyboard",
+      "name": "Victorious Keyboard",
+      "repo": "Victorious93/Victorious-Keyboard",
+      "applicationId": "com.victorious.keyboard.debug",
+      "versionName": "0.1.0-debug+40ff976",
+      "versionCode": 151,
+      "debugBuild": true,
+      "releaseTag": "v0.1.0-debug-40ff9765",
+      "publishedAt": "2026-10-31T03:07:43Z",
+      "certSha256": "47:1E:AD:6B:3F:96:7E:F3:C8:63:EF:49:08:74:8B:3B:E3:63:F9:1D:75:0B:FD:B1:E9:28:05:BC:F1:6B:AF:4F",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/Victorious-Keyboard/releases/download/v0.1.0-debug-40ff9765/app-debug.apk",
+          "sizeBytes": 46391287,
+          "sha256": "796b764af7e94c82213b1bbef10a4d7634c65fcf54148be16488369000a1363e"
+        }
+      ]
+    },
+    {
+      "id": "victorious-mesh",
+      "name": "Victorious Mesh",
+      "repo": "Victorious93/victorious-mesh",
+      "applicationId": "com.victorious.mesh",
+      "versionName": "1.105.4-t689a0c155-g7e85ccd0d",
+      "versionCode": 298856610,
+      "debugBuild": true,
+      "releaseTag": "v0.1.0-debug",
+      "publishedAt": "2026-10-31T03:06:53Z",
+      "certSha256": "F4:C9:25:B8:E8:0B:55:AB:83:E6:04:13:EE:49:86:57:DF:85:03:BB:30:D8:1F:9F:17:43:F2:2B:F5:36:B9:F4",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/victorious-mesh/releases/download/v0.1.0-debug/victorious-mesh-debug.apk",
+          "sizeBytes": 68705716,
+          "sha256": "c80a37cfc91d1316d70bd2c423cc6add35a23c1cdde8b861464f8e0224013b01"
+        }
+      ]
+    },
+    {
+      "id": "victorlaunch",
+      "name": "VictorLaunch",
+      "repo": "Victorious93/victorlaunch",
+      "applicationId": "com.victorious.launch",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "debugBuild": true,
+      "releaseTag": "debug-latest",
+      "publishedAt": "2026-12-27T14:49:27Z",
+      "certSha256": "B9:9A:AF:E2:C1:41:8B:5D:64:AA:0D:4B:AC:61:FC:F7:A7:BA:81:44:35:E0:EF:89:E8:AA:55:BE:56:4E:4A:69",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/victorlaunch/releases/download/debug-latest/app-debug.apk",
+          "sizeBytes": 22266362,
+          "sha256": "6e9696e99f159e7dea62aa667715299a75a5a5961759400896d4be36fc4166ef"
+        }
+      ]
+    },
+    {
+      "id": "victormango",
+      "name": "VictorMango",
+      "repo": "Victorious93/victormango",
+      "applicationId": "com.victorious.mango",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "debugBuild": true,
+      "releaseTag": "v0.1.0-debug",
+      "publishedAt": "2026-10-31T03:07:01Z",
+      "certSha256": "08:02:D9:4C:BB:CB:C3:F8:0C:9D:2F:C5:30:57:9E:5B:BD:E2:26:AC:7C:40:F4:52:31:0C:A1:0A:DA:EC:FE:55",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/victormango/releases/download/v0.1.0-debug/app-debug.apk",
+          "sizeBytes": 17456221,
+          "sha256": "9f5e918c6e38ba114c9df0391cd80dc438b95314a597f23d4324d17118ffaa05"
+        }
+      ]
+    },
+    {
+      "id": "victorsms",
+      "name": "VictorSMS",
+      "repo": "Victorious93/victorsms",
+      "applicationId": "com.victorious.sms",
+      "versionName": "0.4.0",
+      "versionCode": 400,
+      "debugBuild": true,
+      "releaseTag": "v0.4.0",
+      "publishedAt": "2026-12-03T21:05:30Z",
+      "certSha256": "BA:81:F5:C7:6E:2C:59:04:E8:A0:E5:0C:80:67:A2:A1:6C:23:14:86:2F:13:DA:7F:49:67:94:8A:53:E7:D1:7A",
+      "assets": [
+        {
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Victorious93/victorsms/releases/download/v0.4.0/app-standard-arm64-v8a-debug.apk",
+          "sizeBytes": 95366869,
+          "sha256": "05fd90f2b43450027bf966d682779c56e355abebcfcd09a794c3dc9a67ffb1b2"
+        },
+        {
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Victorious93/victorsms/releases/download/v0.4.0/app-standard-armeabi-v7a-debug.apk",
+          "sizeBytes": 68410107,
+          "sha256": "e03b96932c6892427d4c51ca35924788b3442477b323a09ee92a68970e9d1f97"
+        },
+        {
+          "abi": "x86_64",
+          "url": "https://github.com/Victorious93/victorsms/releases/download/v0.4.0/app-standard-x86_64-debug.apk",
+          "sizeBytes": 101283366,
+          "sha256": "3893c8fed66367ab602742b3100bc99c1e3f4a812961de760b45291222503525"
+        }
+      ]
+    },
+    {
+      "id": "victorspoof",
+      "name": "VictorSpoof",
+      "repo": "Victorious93/victorspoof",
+      "applicationId": "com.victorious.spoof",
+      "versionName": "0.2.0",
+      "versionCode": 2,
+      "debugBuild": true,
+      "releaseTag": "v0.1.1-debug",
+      "publishedAt": "2026-10-31T03:07:07Z",
+      "certSha256": "A4:84:62:2B:7E:86:E1:D9:F8:04:56:6E:B7:89:2D:EE:3C:64:EB:8E:B9:13:9E:04:25:BC:65:F3:EF:D0:FF:EE",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/victorspoof/releases/download/v0.1.1-debug/app-debug.apk",
+          "sizeBytes": 53003548,
+          "sha256": "e6234f5661cd07bd34f685245d894855b2f58c4bf170519b76fd9e0e21cf9125"
+        }
+      ]
+    },
+    {
+      "id": "victorsuite",
+      "name": "VictorSuite",
+      "repo": "Victorious93/VictorSuite",
+      "applicationId": "com.termux",
+      "versionName": "0.118.3.65",
+      "versionCode": 127,
+      "debugBuild": false,
+      "releaseTag": "v0.118.3.65",
+      "publishedAt": "2026-11-19T18:34:24Z",
+      "certSha256": "8C:BF:09:AA:5D:0D:24:6B:5A:97:C9:5D:2E:70:DC:0C:5F:5B:D3:33:8C:39:9A:97:88:91:09:A1:0D:CE:19:80",
+      "assets": [
+        {
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Victorious93/VictorSuite/releases/download/v0.118.3.65/termux-app_apt-android-7-release_arm64-v8a.apk",
+          "sizeBytes": 83352806,
+          "sha256": "fae66f16ad27c916735fef80661f48d8c291e0024c2ec971fa38b860a515ea35"
+        },
+        {
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Victorious93/VictorSuite/releases/download/v0.118.3.65/termux-app_apt-android-7-release_armeabi-v7a.apk",
+          "sizeBytes": 77886050,
+          "sha256": "dbfa45d78d515cc02931e454bcdf031a99090efe4a18e26ba71ff92597d91b8a"
+        },
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/VictorSuite/releases/download/v0.118.3.65/termux-app_apt-android-7-release_universal.apk",
+          "sizeBytes": 177228005,
+          "sha256": "ff23470f1d6ba0aec69667e142650db5e8313bdb5b52bf01a2234360455f6143"
+        },
+        {
+          "abi": "x86",
+          "url": "https://github.com/Victorious93/VictorSuite/releases/download/v0.118.3.65/termux-app_apt-android-7-release_x86.apk",
+          "sizeBytes": 80637696,
+          "sha256": "900f8d68b9fe79e2bd8b5da79edfb52a785552cd1b301c8bf9dc3c60519085a2"
+        },
+        {
+          "abi": "x86_64",
+          "url": "https://github.com/Victorious93/VictorSuite/releases/download/v0.118.3.65/termux-app_apt-android-7-release_x86_64.apk",
+          "sizeBytes": 81187794,
+          "sha256": "45c060957004a50157a052a3cc24af6424d2fa4c52bd2e671c806ebde505b95f"
+        }
+      ]
+    },
+    {
+      "id": "victortaskbar",
+      "name": "VictorTaskbar",
+      "repo": "Victorious93/victortaskbar",
+      "applicationId": "com.victorious.taskbar",
+      "versionName": "0.1.0",
+      "versionCode": 1,
+      "debugBuild": true,
+      "releaseTag": "v0.1.0-debug",
+      "publishedAt": "2026-10-31T03:07:04Z",
+      "certSha256": "4F:58:A5:C5:75:93:5E:10:3B:1F:73:C0:7A:D2:E0:0A:FF:64:57:76:27:71:1B:77:96:79:37:D5:FC:3B:C2:92",
+      "assets": [
+        {
+          "abi": "universal",
+          "url": "https://github.com/Victorious93/victortaskbar/releases/download/v0.1.0-debug/app-debug.apk",
+          "sizeBytes": 12387803,
+          "sha256": "4d6578898023fab7718c95b737303cf261c81ae7530428419cc49da5ac61b2ab"
+        }
+      ]
+    }
+  ]
+}

@@ -44,13 +44,23 @@ object FleetApps {
         return out
     }
 
+    /**
+     * The saved fleet feed (private apps left out), or, while no feed has been saved yet, the
+     * bundled public catalog snapshot from fleet-manifest. See [com.victorious.launch.core.fleet.FleetCatalog].
+     */
     fun loadManifest(settings: AppSettings): FleetManifest? {
-        val raw = settings.lastFleetManifestJson() ?: return null
-        return try {
-            FleetManifestCodec.parse(raw)
-        } catch (_: Exception) {
-            null
-        }
+        val raw = settings.lastFleetManifestJson()
+        val saved =
+            if (raw == null) {
+                null
+            } else {
+                try {
+                    FleetManifestCodec.parse(raw)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        return com.victorious.launch.core.fleet.FleetCatalog.effective(saved)
     }
 
     fun hasUsageAccess(context: Context): Boolean {

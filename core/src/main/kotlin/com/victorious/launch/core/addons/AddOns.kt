@@ -3,9 +3,10 @@ package com.victorious.launch.core.addons
 /**
  * Add-ons: small parts of VictorLaunch you switch on or off, each with its own widget, settings or
  * both. This is the list and the rules; the app draws the Add-ons page from it and asks [isOn]
- * before it shows an add-on's button, tile or widget. Every add-on here works without root.
+ * before it shows an add-on's button, tile or widget. Only Root modules lists anything that needs
+ * root, and it says so on its own screen when root isn't there.
  */
-enum class AddOnId { NETWORK_MONITOR, ROUTER_VPN, PYRA_CLAW, ASSISTANT, SEARCH_EXTRAS, FLEET_STATUS, PC_INPUT, DEVICE_STATS }
+enum class AddOnId { NETWORK_MONITOR, ROUTER_VPN, PYRA_CLAW, ASSISTANT, SEARCH_EXTRAS, FLEET_STATUS, PC_INPUT, DEVICE_STATS, RECENTS, ROOT_MODULES }
 
 /** Where an add-on's widget comes from, when it has one. */
 sealed interface AddOnWidget {
@@ -63,10 +64,12 @@ object AddOnCatalog {
             AddOn(
                 AddOnId.ASSISTANT,
                 "DroidCommand assistant",
-                "Ask DroidCommand AI from the search bar, the drawer and an app's long-press menu",
+                "Ask DroidCommand AI from the search bar, an app's long-press menu and a widget with Chat, Toolbox, Notes and Automation",
                 defaultOn = true,
                 needsAnyOf = listOf(DROIDCOMMAND),
                 appName = "DroidCommand AI",
+                widget = AddOnWidget.Own(".widgets.DroidCommandWidget"),
+                providers = listOf(".widgets.DroidCommandWidget"),
             ),
             AddOn(
                 AddOnId.ROUTER_VPN,
@@ -116,6 +119,20 @@ object AddOnCatalog {
                 defaultOn = true,
                 widget = AddOnWidget.Own(".widgets.DeviceInfoWidget"),
                 providers = listOf(".widgets.DeviceInfoWidget", ".widgets.DeviceRootWidget", ".widgets.DeviceResourcesWidget"),
+            ),
+            AddOn(
+                AddOnId.RECENTS,
+                "Recent apps",
+                "Open Recents from a Home gesture, through VictorLaunch's gesture service. No root and no Usage Access",
+                defaultOn = true,
+                switchHere = false,
+            ),
+            AddOn(
+                AddOnId.ROOT_MODULES,
+                "Root modules",
+                "Magisk, KernelSU and APatch modules, managed in VictorRoot. Says so when root isn't available",
+                defaultOn = true,
+                switchHere = false,
             ),
         )
 

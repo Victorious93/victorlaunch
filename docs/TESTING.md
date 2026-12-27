@@ -217,11 +217,18 @@ One pass through Settings → **Home screen** (dock, icons and gestures); note a
    radio buttons for choices and setting names in the main text colour. The
    last card clears the navigation bar. **Home gestures**, **Dock & icons**
    and **Theme gallery** open with the same header.
-   Open **Add-ons**. **Pass:** eight add-ons, each with an icon, a summary and a
-   switch (Network Monitor has **Open** instead). Switch **Router VPN** off:
+   Open **Add-ons**. **Pass:** ten add-ons, each with an icon, a summary and a
+   switch (Network Monitor, Recent apps and Root modules have **Open** instead;
+   Recent apps opens Home gestures and Root modules opens Mods). Switch **Router VPN** off:
    the VPN tile leaves the Fleet page and its widget leaves the widget list;
    switch it back on and both return. With Pyra Claw installed, **Pyra Claw
    dashboard** → **Add widget** places Pyra Claw's widget on home.
+   With DroidCommand AI installed, **DroidCommand assistant** → **Add widget**.
+   **Pass:** Chat, Toolbox, Notes and Auto each open that DroidCommand screen;
+   **Ask** shows the Ask box over home, and DroidCommand asks you to allow the
+   question before it answers. Uninstall DroidCommand (or switch the add-on
+   off) and tap a button. **Pass:** nothing opens in DroidCommand; a note says
+   why and fleet Install / Update opens.
 3. **Drawer categories (#137).** **Pass:** the Fleet chip holds only fleet
    apps, and chips such as AI, Dev & Security and Shopping hold the apps you'd
    expect. Long-press an app → **Categories…** → pick one under **Sorted into**. **Pass:** it

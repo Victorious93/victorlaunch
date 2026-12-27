@@ -30,9 +30,10 @@ class DrawerModelTest {
 
     @Test
     fun categorizeUsesFleetThenAndroidCategoryThenKeywords() {
-        assertEquals(AppCategory.FLEET, DrawerModel.categorize("com.victorious.sms", 0))
+        // Fleet apps are sorted by what they do; Fleet membership is separate.
+        assertEquals(AppCategory.MESSAGING, DrawerModel.categorize("com.victorious.sms", 0))
         assertEquals(AppCategory.GAMES, DrawerModel.categorize("com.foo.bar", 0))
-        assertEquals(AppCategory.SOCIAL, DrawerModel.categorize("org.telegram.messenger", null))
+        assertEquals(AppCategory.MESSAGING, DrawerModel.categorize("org.telegram.messenger", null))
         assertEquals(AppCategory.SYSTEM, DrawerModel.categorize("com.vendor.thing", null, isSystem = true))
         assertEquals(AppCategory.OTHER, DrawerModel.categorize("com.vendor.thing", -1))
         assertEquals(

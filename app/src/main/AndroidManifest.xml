@@ -428,6 +428,24 @@
             </intent-filter>
         </service>
         <receiver
+            android:name=".widgets.DroidCommandWidget"
+            android:exported="true"
+            android:label="@string/widget_droidcommand">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_droidcommand" />
+        </receiver>
+        <!-- Opens a DroidCommand screen or the Ask box from the widget. Only VictorLaunch starts it. -->
+        <activity
+            android:name=".widgets.DroidCommandWidgetActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <receiver
             android:name=".widgets.PcInputWidget"
             android:exported="true"
             android:label="@string/widget_pc_input">

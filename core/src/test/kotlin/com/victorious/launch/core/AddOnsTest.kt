@@ -67,4 +67,21 @@ class AddOnsTest {
         }
         assertFalse(AddOnCatalog.get(AddOnId.NETWORK_MONITOR).switchHere)
     }
+
+    @Test
+    fun recentsAndRootModulesOpenTheirOwnScreens() {
+        listOf(AddOnId.RECENTS, AddOnId.ROOT_MODULES).forEach { id ->
+            val a = AddOnCatalog.get(id)
+            assertFalse(a.switchHere)
+            assertTrue(a.needsAnyOf.isEmpty())
+            assertTrue(a.providers.isEmpty())
+        }
+    }
+
+    @Test
+    fun assistantOwnsTheDroidCommandWidget() {
+        val a = AddOnCatalog.get(AddOnId.ASSISTANT)
+        assertEquals(AddOnWidget.Own(".widgets.DroidCommandWidget"), a.widget)
+        assertTrue(".widgets.DroidCommandWidget" in a.providers)
+    }
 }

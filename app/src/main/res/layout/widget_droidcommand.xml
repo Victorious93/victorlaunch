@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Rounded card, tinted with the fleet theme's tile colour at runtime. -->
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_droidcommand"
+            android:textColor="#E840FF"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_line1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="2"
+            android:paddingTop="2dp"
+            android:textColor="#9AA3B5"
+            android:textSize="11sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="6dp">
+
+            <TextView
+                android:id="@+id/dc_chat"
+                style="@style/DroidCommandWidgetButton"
+                android:text="Chat" />
+
+            <TextView
+                android:id="@+id/dc_toolbox"
+                style="@style/DroidCommandWidgetButton"
+                android:text="Toolbox" />
+
+            <TextView
+                android:id="@+id/dc_notes"
+                style="@style/DroidCommandWidgetButton"
+                android:text="Notes" />
+
+            <TextView
+                android:id="@+id/dc_automation"
+                style="@style/DroidCommandWidgetButton"
+                android:text="Auto" />
+
+            <TextView
+                android:id="@+id/dc_ask"
+                style="@style/DroidCommandWidgetButton"
+                android:text="Ask" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

@@ -54,7 +54,7 @@ object AddOnRuntime {
     fun set(context: Context, id: AddOnId, on: Boolean) {
         val settings = AppSettings(context)
         when (id) {
-            AddOnId.NETWORK_MONITOR -> return
+            AddOnId.NETWORK_MONITOR, AddOnId.RECENTS, AddOnId.ROOT_MODULES -> return
             AddOnId.SEARCH_EXTRAS -> {
                 settings.setSearchCalculatorEnabled(on)
                 settings.setSearchWebFallbackEnabled(on)
@@ -71,6 +71,7 @@ object AddOnRuntime {
                 )
             }
         }
+        if (id == AddOnId.ASSISTANT) runCatching { com.victorious.launch.widgets.DroidCommandWidgets.updateAll(context) }
     }
 
     /** The widget the add-on's Add widget button places, or null when it has none. */

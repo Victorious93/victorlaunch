@@ -690,7 +690,8 @@ content, but Android's consent screen still lists key filtering.
 ### Add-ons
 Settings → **Add-ons** lists the extras you can switch on or off, each with its widget and settings:
 Fleet status, DroidCommand assistant, Router VPN, Pyra Claw dashboard, Network Monitor, extra search
-results, PC keyboard and mouse, and device widgets. None needs root or a new permission.
+results, PC keyboard and mouse, device widgets, Recent apps and Root modules. None asks for a new
+permission, and only Root modules lists anything that needs root.
 - **Off** hides the add-on's buttons and tiles (for example the Ask DroidCommand buttons, or the VPN
   tile on the Fleet page) and takes its own widgets out of the widget list. Nothing is uninstalled
   and its settings stay; switching it back on brings everything back.
@@ -699,6 +700,16 @@ results, PC keyboard and mouse, and device widgets. None needs root or a new per
 - An add-on that needs a fleet app (DroidCommand AI, Victorious Mesh or VictorMango, Pyra Claw) says
   so and offers **Get it** until that app is installed and signed with a pinned key.
 - Network Monitor keeps its switch and permissions on its own screen (**Open**).
+- **Recent apps** opens Home gestures, where you set a gesture or the Home button to Recent apps.
+  It uses VictorLaunch's gesture accessibility service, not Usage Access, and needs no root.
+- **Root modules** opens Mods: VictorRoot manages Magisk, KernelSU and APatch modules, and My
+  modules lists them when root can read them. Without root it says root isn't available.
+- **DroidCommand AI widget** (from the DroidCommand assistant add-on): **Chat**, **Toolbox**,
+  **Notes** and **Auto** open those DroidCommand screens; **Ask** opens the Ask box over home, and
+  DroidCommand asks you to allow each question. Every tap checks DroidCommand's signature again;
+  without a pinned DroidCommand it opens fleet Install / Update instead. Nothing runs a command.
+- **QuickSwitch** (the Magisk module that makes a launcher the Recents screen) only works with
+  launchers that include Quickstep recents. VictorLaunch doesn't, so it isn't offered here.
 [Guessing] Not tested on a phone yet.
 
 ### Search bar

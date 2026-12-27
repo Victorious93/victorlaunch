@@ -495,7 +495,11 @@ private fun FleetRow(
 }
 
 private fun planFrom(activity: Activity, manifest: FleetManifest, settings: com.victorious.launch.prefs.AppSettings) =
-    FleetPlanner.plan(manifest, FleetApps.installedMap(activity.packageManager), FleetApps.extraPins(settings))
+    FleetPlanner.plan(
+        com.victorious.launch.core.fleet.FleetCatalog.publicOnly(manifest),
+        FleetApps.installedMap(activity.packageManager),
+        FleetApps.extraPins(settings),
+    )
 
 private fun canRequestInstalls(activity: Activity): Boolean =
     Build.VERSION.SDK_INT < 26 || activity.packageManager.canRequestPackageInstalls()

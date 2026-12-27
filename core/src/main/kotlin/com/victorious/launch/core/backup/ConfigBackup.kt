@@ -80,6 +80,11 @@ data class WorkspaceItem(
     val widgetId: Int? = null,
     val spanX: Int = 1,
     val spanY: Int = 1,
+    /**
+     * True when [x] and [y] are the cell this item is drawn in (a page whose widget was moved or
+     * resized by cells). False: the page lays items out in list order and x/y are only a hint.
+     */
+    val placed: Boolean = false,
 ) {
     companion object {
         const val KIND_APP = "app"
@@ -191,6 +196,7 @@ object ConfigBackupCodec {
                             if (it.widgetId != null) put("widgetId", it.widgetId)
                             put("spanX", it.spanX)
                             put("spanY", it.spanY)
+                            if (it.placed) put("placed", true)
                         }
                     },
                 ),
@@ -727,6 +733,7 @@ object ConfigBackupCodec {
                     widgetId = primitive(obj["widgetId"])?.toIntOrNull(),
                     spanX = spanX,
                     spanY = spanY,
+                    placed = primitive(obj["placed"]) == "true",
                 )
             }
         if (malformed > 0) notes.add("workspace: skipped $malformed damaged or unknown items")

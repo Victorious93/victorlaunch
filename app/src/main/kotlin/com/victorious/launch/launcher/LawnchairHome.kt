@@ -38,7 +38,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -132,6 +134,7 @@ fun LawnchairWorkspace(
     // The item just removed from home, offered back for a few seconds (Undo).
     var showSpaces by remember { mutableStateOf(false) }
     var lastRemoved by remember { mutableStateOf<WorkspaceItem?>(null) }
+    var editingWidget by remember { mutableStateOf<String?>(null) }
     // Where it sat in the workspace list; home pages lay items out in list order.
     var lastRemovedIndex by remember { mutableIntStateOf(-1) }
     // A removed widget keeps its widget id until Undo runs out, so it can come back as it was.
@@ -487,6 +490,35 @@ fun LawnchairWorkspace(
                     columns = columns,
                     look = look,
                     items = WorkspacePages.itemsOnPage(items, workspacePage),
+                    allItems = items,
+                    editingWidget = editingWidget,
+                    onEditingWidget = { editingWidget = it },
+                    onMoveWidgetCell = { item, x, y ->
+                        if (!refuseIfLayoutLocked(settings, activity)) {
+                            val now = settings.launcherPreferences().workspace
+                            val next =
+                                com.victorious.launch.core.launcher.WidgetGrid.moveTo(
+                                    now, item.itemId(), x, y, columns, look.homeRows,
+                                )
+                            if (next != now) {
+                                settings.setWorkspace(next)
+                                editRev++
+                            }
+                        }
+                    },
+                    onResizeWidgetRect = { item, rect ->
+                        if (!refuseIfLayoutLocked(settings, activity)) {
+                            val now = settings.launcherPreferences().workspace
+                            val next =
+                                com.victorious.launch.core.launcher.WidgetGrid.setRect(
+                                    now, item.itemId(), rect.x, rect.y, rect.spanX, rect.spanY, columns, look.homeRows,
+                                )
+                            if (next != now) {
+                                settings.setWorkspace(next)
+                                editRev++
+                            }
+                        }
+                    },
                     apps = apps,
                     hidden = hidden,
                     catalog = catalog,
@@ -577,7 +609,14 @@ fun LawnchairWorkspace(
                         HomeMoves.available(items, item.itemId(), columns, look.homeRows).map { m ->
                             moveLabel(m) to {
                                 if (!refuseIfLayoutLocked(settings, activity)) {
-                                    settings.setWorkspace(HomeMoves.move(items, item.itemId(), m, columns, look.homeRows))
+                                    settings.setWorkspace(
+                                        com.victorious.launch.core.launcher.WidgetGrid.afterReorder(
+                                            items,
+                                            HomeMoves.move(items, item.itemId(), m, columns, look.homeRows),
+                                            item.itemId(),
+                                            columns,
+                                        ),
+                                    )
                                     editRev++
                                 }
                             }
@@ -587,7 +626,18 @@ fun LawnchairWorkspace(
                         if (!refuseIfLayoutLocked(settings, activity)) {
                             // Re-read: the dialog can resize twice before home redraws.
                             val now = settings.launcherPreferences().workspace
-                            settings.setWorkspace(com.victorious.launch.core.launcher.WidgetEdit.resize(now, item.itemId(), w, h, columns, look.homeRows))
+                            val grid = com.victorious.launch.core.launcher.WidgetGrid
+                            if (grid.isPositioned(now, item.page)) {
+                                // On a page placed by cells, a bigger widget must not cover a neighbour.
+                                val cell = grid.layout(now, item.page, columns).firstOrNull { it.itemId() == item.itemId() }
+                                if (cell != null) {
+                                    settings.setWorkspace(
+                                        grid.setRect(now, item.itemId(), cell.x, cell.y, w.coerceIn(1, columns), h.coerceAtLeast(1), columns, look.homeRows),
+                                    )
+                                }
+                            } else {
+                                settings.setWorkspace(com.victorious.launch.core.launcher.WidgetEdit.resize(now, item.itemId(), w, h, columns, look.homeRows))
+                            }
                             editRev++
                         }
                     },
@@ -854,6 +904,12 @@ private fun WorkspacePage(
     columns: Int,
     look: HomeLayoutConfig,
     items: List<WorkspaceItem>,
+    /** The whole workspace, for cell positions across a page. */
+    allItems: List<WorkspaceItem> = items,
+    editingWidget: String? = null,
+    onEditingWidget: (String?) -> Unit = {},
+    onMoveWidgetCell: (WorkspaceItem, Int, Int) -> Unit = { _, _, _ -> },
+    onResizeWidgetRect: (WorkspaceItem, com.victorious.launch.core.launcher.WidgetGrid.Rect) -> Unit = { _, _ -> },
     apps: List<LaunchableApp>,
     hidden: Set<String>,
     catalog: AppCatalog,
@@ -920,25 +976,13 @@ private fun WorkspacePage(
             (target?.key as? String)?.let { onMoveWidget(item, it) }
         }
     }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(columns),
-        state = gridState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(
-            items,
-            key = { it.itemId() },
-            span = { item ->
-                if (item.kind == WorkspaceItem.KIND_WIDGET) {
-                    GridItemSpan(item.spanX.coerceIn(1, columns))
-                } else {
-                    GridItemSpan(1)
-                }
-            },
-        ) { item ->
+    var editBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var pageCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+    val positioned = com.victorious.launch.core.launcher.WidgetGrid.isPositioned(allItems, page)
+    val laid = com.victorious.launch.core.launcher.WidgetGrid.layout(allItems, page, columns)
+    val laidById = laid.associateBy { it.itemId() }
+    val gridRows = com.victorious.launch.core.launcher.WidgetGrid.rowsUsed(laid, rows).coerceAtLeast(rows)
+    val cellContent: @Composable (WorkspaceItem) -> Unit = { item ->
             when (item.kind) {
                 WorkspaceItem.KIND_WIDGET -> {
                     WidgetSlot(
@@ -954,6 +998,23 @@ private fun WorkspacePage(
                         moves = movesFor(item),
                         onResize = onResizeWidget,
                         onDrop = dropWidget,
+                        editing = if (editingWidget == null) false else editingWidget == item.itemId(),
+                        onEditingChange = { on ->
+                            if (on) onEditingWidget(item.itemId())
+                            else if (editingWidget == item.itemId()) onEditingWidget(null)
+                        },
+                        pageLayout = laid,
+                        gridRows = gridRows,
+                        cellX = laidById[item.itemId()]?.x ?: item.x,
+                        cellY = laidById[item.itemId()]?.y ?: item.y,
+                        onMoveCell = onMoveWidgetCell,
+                        onResizeRect = onResizeWidgetRect,
+                        onBounds = { coords ->
+                            val parent = pageCoords
+                            if (parent != null && parent.isAttached && coords.isAttached) {
+                                editBounds = parent.localBoundingBoxOf(coords, clipBounds = false)
+                            }
+                        },
                     )
                 }
                 WorkspaceItem.KIND_FOLDER -> {
@@ -1038,6 +1099,81 @@ private fun WorkspacePage(
                         }
                     }
                 }
+            }
+    }
+    if (!positioned) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            state = gridState,
+            modifier =
+                Modifier.fillMaxSize().onGloballyPositioned { pageCoords = it }.pointerInput(editingWidget) {
+                    if (editingWidget == null) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val start = down.position
+                        var moved = false
+                        while (true) {
+                            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            if (event.changes.any { (it.position - start).getDistance() > viewConfiguration.touchSlop }) moved = true
+                            if (event.changes.all { !it.pressed }) break
+                        }
+                        val bounds = editBounds
+                        if (!moved && (bounds == null || !bounds.contains(start))) onEditingWidget(null)
+                    }
+                },
+            contentPadding = PaddingValues(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(
+                items,
+                key = { it.itemId() },
+                span = { item ->
+                    if (item.kind == WorkspaceItem.KIND_WIDGET) {
+                        GridItemSpan(item.spanX.coerceIn(1, columns))
+                    } else {
+                        GridItemSpan(1)
+                    }
+                },
+            ) { item -> cellContent(item) }
+        }
+    } else {
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val stepX = cellW + HOME_CELL_GAP
+        val stepY = rowH + HOME_CELL_GAP
+        Box(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .onGloballyPositioned { pageCoords = it }
+                .pointerInput(editingWidget) {
+                    if (editingWidget == null) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        val start = down.position
+                        var moved = false
+                        while (true) {
+                            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            if (event.changes.any { (it.position - start).getDistance() > viewConfiguration.touchSlop }) moved = true
+                            if (event.changes.all { !it.pressed }) break
+                        }
+                        val bounds = editBounds
+                        if (!moved && (bounds == null || !bounds.contains(start))) onEditingWidget(null)
+                    }
+                },
+        ) {
+            Box(Modifier.fillMaxWidth().height(8.dp + (rowH * gridRows + HOME_CELL_GAP * (gridRows - 1)) + 8.dp))
+            laid.forEach { cell ->
+                val item = items.firstOrNull { it.itemId() == cell.itemId() } ?: cell
+                val sx = com.victorious.launch.core.launcher.WidgetGrid.spanXOf(cell, columns)
+                val sy = com.victorious.launch.core.launcher.WidgetGrid.spanYOf(cell)
+                val w = cellW * sx + HOME_CELL_GAP * (sx - 1)
+                val h = if (item.kind == WorkspaceItem.KIND_WIDGET) widgetHeight(sy, rowH, rows) else rowH
+                Box(
+                    Modifier
+                        .offset(x = 8.dp + stepX * cell.x, y = 8.dp + stepY * cell.y)
+                        .size(w, h),
+                ) { cellContent(item) }
             }
         }
     }

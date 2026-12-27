@@ -106,3 +106,5 @@ opens the app's own screen or shortcut needs the package to be installed. The Fl
 No new permission. `com.victorious.victorroot` was added to `<queries>`.
 
 Router control is a contract, not one app: any pinned fleet app with an exported activity for `com.victorious.fleet.action.ROUTER_CONTROL` can own it, Victorious Mesh first. That is the hook for Mesh's planned OpenWrt router dashboard.
+
+[Certain] Add-ons: `core/addons/AddOns.kt` (`AddOnCatalog`) lists each add-on, its widget providers and the fleet app it needs; `addons/AddOnRuntime.kt` saves the switch and enables or disables the add-on's providers with `setComponentEnabledSetting`. Recent apps and Root modules have no switch here and open Home gestures and Mods. The DroidCommand AI widget (`widgets/DroidCommandWidget.kt`) sends every tap to the non-exported `DroidCommandWidgetActivity`, which re-checks the ASSISTANT add-on and DroidCommand's pinned signature, then opens DroidCommand's `OPEN_CHAT` / `OPEN_TOOLBOX` / `OPEN_NOTES` / `OPEN_AUTOMATION` actions (the ones its own launcher shortcuts use) or shows `AskDroidCommandDialog`. No new permission.

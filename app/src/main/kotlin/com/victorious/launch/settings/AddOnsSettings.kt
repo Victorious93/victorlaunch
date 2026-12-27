@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.Memory
@@ -50,6 +52,8 @@ private fun AddOnId.icon(): ImageVector =
         AddOnId.SEARCH_EXTRAS -> Icons.Outlined.Search
         AddOnId.PC_INPUT -> Icons.Outlined.Keyboard
         AddOnId.DEVICE_STATS -> Icons.Outlined.Memory
+        AddOnId.RECENTS -> Icons.Outlined.History
+        AddOnId.ROOT_MODULES -> Icons.Outlined.Extension
     }
 
 /**
@@ -68,7 +72,7 @@ fun AddOnsList(
     var rev by remember { mutableIntStateOf(0) }
     val trusted = remember(rev) { AddOnRuntime.trusted(activity, settings) }
     Text(
-        "Switch off what you don't use. Switching one off hides its buttons and tiles and takes its widgets out of the widget list; nothing is uninstalled and its settings stay. None of these needs root.",
+        "Switch off what you don't use. Switching one off hides its buttons and tiles and takes its widgets out of the widget list; nothing is uninstalled and its settings stay. Only Root modules lists anything that needs root.",
         color = colors.muted,
         fontSize = 13.sp,
     )

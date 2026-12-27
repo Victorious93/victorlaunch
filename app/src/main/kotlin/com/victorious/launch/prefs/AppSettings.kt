@@ -560,7 +560,14 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
     }
 
     fun setWorkspace(items: List<WorkspaceItem>) {
-        prefs.edit().putString(homeSpace.key(KEY_WORKSPACE), encodeWorkspace(items)).apply()
+        // A newly pinned or restored item on a page whose widgets were placed by cells gets a free cell.
+        val settled =
+            com.victorious.launch.core.launcher.WidgetGrid.settle(
+                items,
+                launcherPreferences().gridColumns,
+                homeLayout().homeRows,
+            )
+        prefs.edit().putString(homeSpace.key(KEY_WORKSPACE), encodeWorkspace(settled)).apply()
     }
 
     fun setHidden(packages: Set<String>) {
@@ -681,6 +688,7 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
                         widgetId = if (o.has("widgetId")) o.optInt("widgetId") else null,
                         spanX = o.optInt("spanX", 1),
                         spanY = o.optInt("spanY", 1),
+                        placed = o.optBoolean("placed", false),
                     ),
                 )
             }
@@ -703,6 +711,7 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
             if (item.title != null) obj.put("title", item.title)
             if (item.children.isNotEmpty()) obj.put("children", JSONArray(item.children))
             if (item.widgetId != null) obj.put("widgetId", item.widgetId)
+            if (item.placed) obj.put("placed", true)
             arr.put(obj)
         }
         return arr.toString()

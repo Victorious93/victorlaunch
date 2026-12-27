@@ -97,7 +97,7 @@ class LauncherSmokeTest {
                 TestArtifacts.note("Settings hub page not found: $page")
                 continue
             }
-            row.click()
+            Device.clickOrRefind(row, By.text(page))
             Device.ui.waitForIdle()
             Device.screenshot("settings-opens-at-top-" + page.filter { it.isLetterOrDigit() })
             val back = Device.waitFor(By.desc("Back"), "the Back button at the top of Settings → $page", 3_000)
@@ -108,7 +108,7 @@ class LauncherSmokeTest {
                 b.height() > 0 && b.top <= pageTop + (96 * density).toInt(),
             )
             // Back to the hub (so Settings reopens there), then home for the next page.
-            back.click()
+            Device.clickOrRefind(back, By.desc("Back"))
             Device.ui.waitForIdle()
             Device.goHome()
         }
@@ -185,7 +185,10 @@ class LauncherSmokeTest {
         Device.scrollTo("Open setup guide").click()
         Device.waitFor(By.text("Set up VictorLaunch"), "the setup guide")
         Device.assertNotBlank("setup-guide")
-        Device.waitFor(By.text("Later"), "the guide's Later button").click()
+        Device.waitFor(By.text("Later"), "the guide's Later button")
+        Device.clickAgain(By.text("Later"))
+        // The guide closes with an animation; let Home settle before pressing Home.
+        Device.ui.waitForIdle()
         Device.goHome()
         Device.assertHomeFocused("after closing the setup guide")
     }

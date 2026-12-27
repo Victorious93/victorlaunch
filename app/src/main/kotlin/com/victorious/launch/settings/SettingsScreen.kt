@@ -1129,6 +1129,8 @@ fun SettingsScreen(
                         com.victorious.launch.core.addons.AddOnId.NETWORK_MONITOR -> onNetwork()
                         com.victorious.launch.core.addons.AddOnId.DEVICE_STATS -> onDevice()
                         com.victorious.launch.core.addons.AddOnId.SEARCH_EXTRAS -> openPage(SettingsPage.SEARCH)
+                        com.victorious.launch.core.addons.AddOnId.RECENTS -> onGestures()
+                        com.victorious.launch.core.addons.AddOnId.ROOT_MODULES -> onMods()
                         else -> {}
                     }
                 },

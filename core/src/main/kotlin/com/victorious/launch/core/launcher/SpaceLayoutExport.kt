@@ -120,6 +120,7 @@ object SpaceLayoutExport {
             if (it.children.isNotEmpty()) put("children", JsonArray(it.children.map { c -> JsonPrimitive(c) }))
             put("spanX", it.spanX)
             put("spanY", it.spanY)
+            if (it.placed) put("placed", true)
         }
 
     private fun primitive(el: JsonElement?): String? = (el as? JsonPrimitive)?.contentOrNull
@@ -248,6 +249,7 @@ object SpaceLayoutExport {
                         children = (o["children"] as? JsonArray)?.mapNotNull { primitive(it)?.takeIf { c -> c.isNotBlank() } } ?: emptyList(),
                         spanX = spanX,
                         spanY = spanY,
+                        placed = primitive(o["placed"]) == "true",
                     ),
                 )
             }
@@ -343,6 +345,7 @@ object SpaceLayoutExport {
                             widgetId = primitive(o["widgetId"])?.toIntOrNull(),
                             spanX = intOr(o["spanX"], 1),
                             spanY = intOr(o["spanY"], 1),
+                            placed = primitive(o["placed"]) == "true",
                         )
                     } ?: emptyList()
                 spaces[id] =

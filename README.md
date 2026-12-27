@@ -90,6 +90,32 @@ your fleet feed, a gated Network Monitor, and gated Shizuku and Mods integration
 
 VictorLaunch is part of the [Victorious Framework](https://victorious-framework.pages.dev), a family of Android and PC tools by Victorious. **It works standalone; fleet integrations are optional.** Related: [droidcommand-AI](https://github.com/Victorious93/droidcommand-AI) (fleet controller), [fleet-manifest](https://github.com/Victorious93/fleet-manifest). The roster is in [victorious-fleet](https://github.com/Victorious93/victorious-fleet) and live status is in [fleet-manifest](https://github.com/Victorious93/fleet-manifest).
 
+### Fleet apps available for download
+
+The download list follows the live fleet feed from [fleet-manifest](https://victorious93.github.io/fleet-manifest/fleet-manifest.json). VictorLaunch ships a bundled copy of that feed, `core/src/main/resources/com/victorious/launch/core/fleet/fleet-catalog.json`, and uses it on the Fleet page and on Settings → Install / Update until the phone has saved the live feed. After that, the saved live feed is used, as before. Refresh the bundled copy with `python3 scripts/refresh-fleet-catalog.py` (`--check` fails when it is out of date). The script reads only public data and keeps an app only when GitHub confirms, without signing in, that its repo is public.
+
+Private repos are never listed. Team Victorious (`com.victorious.teamvictorious`) is private and is always left out, and a feed entry whose repo is private is dropped.
+
+Bundled copy from the feed generated 2026-12-27T19:08:45Z (15 apps):
+
+| App | Package | Repo | Release |
+|:--|:--|:--|:--|
+| DroidCommand AI | ai.droidcommand.app | [Victorious93/droidcommand-AI](https://github.com/Victorious93/droidcommand-AI) | v0.1.11 |
+| EDL Commander | ai.edlcommander.companion | [Victorious93/EDL-Commander](https://github.com/Victorious93/EDL-Commander) | v0.1.0-debug |
+| HackerAI Commander | ai.hackerai.companion | [Victorious93/HackerAI-Commander](https://github.com/Victorious93/HackerAI-Commander) | v0.2.0 |
+| Pyra Claw | com.victorious.pyraclaw | [Victorious93/pyra-claw](https://github.com/Victorious93/pyra-claw) | v0.1.0-debug |
+| RootForge OS (Android host) | ai.rootforge.os.debug | [Victorious93/rootforge-os](https://github.com/Victorious93/rootforge-os) | v0.3.2 |
+| VictorFiles / File-Manager | ai.victorious.filemanager.debug | [Victorious93/VictorFiles](https://github.com/Victorious93/VictorFiles) | v0.1.2 |
+| VictorGPS | com.victorious.gps | [Victorious93/victorgps](https://github.com/Victorious93/victorgps) | v0.1.0-debug |
+| Victorious Keyboard | com.victorious.keyboard.debug | [Victorious93/Victorious-Keyboard](https://github.com/Victorious93/Victorious-Keyboard) | v0.1.0-debug-40ff9765 |
+| Victorious Mesh | com.victorious.mesh | [Victorious93/victorious-mesh](https://github.com/Victorious93/victorious-mesh) | v0.1.0-debug |
+| VictorLaunch | com.victorious.launch | [Victorious93/victorlaunch](https://github.com/Victorious93/victorlaunch) | debug-latest |
+| VictorMango | com.victorious.mango | [Victorious93/victormango](https://github.com/Victorious93/victormango) | v0.1.0-debug |
+| VictorSMS | com.victorious.sms | [Victorious93/victorsms](https://github.com/Victorious93/victorsms) | v0.4.0 |
+| VictorSpoof | com.victorious.spoof | [Victorious93/victorspoof](https://github.com/Victorious93/victorspoof) | v0.1.1-debug |
+| VictorSuite | com.termux | [Victorious93/VictorSuite](https://github.com/Victorious93/VictorSuite) | v0.118.3.65 |
+| VictorTaskbar | com.victorious.taskbar | [Victorious93/victortaskbar](https://github.com/Victorious93/victortaskbar) | v0.1.0-debug |
+
 ## Contributing
 
 Issues and pull requests are welcome. Keep changes focused, match the existing code style, never commit secrets or release keys, and keep fleet integrations optional. Open a PR against the default branch and wait for CI to pass.

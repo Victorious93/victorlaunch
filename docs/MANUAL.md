@@ -511,14 +511,27 @@ the jump.
 
 ### Drawer categories
 
-The chips under the search box sort your apps: **Fleet, Arcade, AI, Social, Media, Games, Work,
-Dev & Security, Tools, App stores, Travel, Learn & Read, News, Shopping, Money, Health, Smart Home,
-System, Other**.
-Only chips with apps show. **Fleet** holds fleet apps only, matched by exact package from the fleet
-feed and the built-in fleet list; your standalone apps (MatchVictorious, VictoryPed, Akbar Academy)
-and Termux are sorted like any other app. Other apps are sorted by a table of well-known apps, then
-by words in their name and package, and only then by the category the app declares about itself
-(many AI chat apps, clocks and e-books declare the wrong one).
+The chips under the search box sort your apps: **Fleet, Arcade, AI, Browsers, Messaging, Social,
+Media, Photos & Camera, Games, Work, Dev & Security, Tools, Files, App stores, Travel, Learn & Read,
+News, Shopping, Money, Health, Smart Home, System, Other**.
+Only chips with apps show. **Fleet** holds fleet apps, matched by exact package from the fleet feed
+and the built-in fleet list, and each fleet app also shows in its normal category: Victorious
+Browser is in Fleet and Browsers, VictorSMS in Fleet and Messaging, VictorFiles in Fleet and Files.
+Your standalone apps (MatchVictorious, VictoryPed, Akbar Academy) and Termux are sorted like any
+other app.
+
+**Browsers** holds Chrome, Firefox, Brave, Edge, DuckDuckGo, Opera, Samsung Internet and other
+browsers. **Messaging** holds SMS and chat apps (Messages, WhatsApp, Telegram, Signal, Messenger)
+together with Phone, Dialer and Contacts. **Photos & Camera** holds gallery, photo and camera apps,
+apart from music and video in **Media**. **Files** holds file managers such as Files by Google,
+Solid Explorer, MiXplorer, Samsung My Files and VictorFiles. Email stays in **Work**, and Google
+Wallet is in **Money**.
+
+Apps are sorted in this order: a category you picked for the app; your Arcade games; what Android
+says the app opens (browsers, messaging, phone, contacts, gallery, camera, maps, email); a table of
+well-known apps; the category the app declares about itself; whole words in its name and package
+(so "Codec" is not taken for a code tool and "Driver" is not taken for Drive); then System for
+system apps, else Other.
 
 **Arcade** holds your Victorious Arcade games by exact package: Dolphin-V
 (`org.dolphinemu.dolphinemu`), Vita3K (`org.vita3k.emulator`), Ship of Harkinian from

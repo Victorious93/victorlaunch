@@ -1161,6 +1161,9 @@ fun SettingsScreen(
             )
             Button(onClick = onFleet, modifier = Modifier.padding(top = 8.dp)) { Text("Install / Update fleet apps") }
         }
+        Section("Update VictorLaunch") {
+            com.victorious.launch.update.SelfUpdateSection(activity)
+        }
         Section("Help") {
             Button(onClick = onHelp) { Text("Open the manual") }
         }

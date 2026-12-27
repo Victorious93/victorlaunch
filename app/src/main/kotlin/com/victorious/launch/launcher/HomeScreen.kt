@@ -425,6 +425,13 @@ fun HomeScreen(
                 onHelp = { overlay = Overlay.HELP },
                 onSettings = { overlay = Overlay.SETTINGS },
             )
+            if (!safeStartup && overlay == Overlay.NONE) {
+                com.victorious.launch.update.SelfUpdateBanner(activity) {
+                    com.victorious.launch.settings.SettingsNav.lastPage =
+                        com.victorious.launch.core.settings.SettingsPage.SYSTEM
+                    overlay = Overlay.SETTINGS
+                }
+            }
             if (safeStartup) {
                 SafeStartupBanner(
                     canRestore = settings.hasLastWorkingLayout(),

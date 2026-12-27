@@ -82,6 +82,11 @@
           https://victorious93.github.io when you open that screen and
           downloads an APK from github.com/Victorious93 release pages only
           when you tap Install or Update.
+        - Update VictorLaunch, which reads the public fleet feed from
+          https://victorious93.github.io (at most once a day for the quiet
+          check, or when you tap Check for updates) and downloads the
+          VictorLaunch APK from github.com/Victorious93 release pages only
+          when you tap Download and install.
         - Mods, which reads https://api.github.com for the latest LSPosed,
           LSPatch, Geto or MMRL release and downloads that release file from
           github.com only when you tap Download.
@@ -314,6 +319,20 @@
         <receiver
             android:name=".fleet.FleetInstallResultReceiver"
             android:exported="false" />
+
+        <!-- PackageInstaller's answer for the in-app VictorLaunch update. -->
+        <receiver
+            android:name=".update.SelfUpdateInstallReceiver"
+            android:exported="false" />
+
+        <!-- After VictorLaunch updates itself, return to Home. Sent only to this app. -->
+        <receiver
+            android:name=".update.SelfUpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

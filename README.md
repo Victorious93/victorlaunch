@@ -47,6 +47,7 @@ step-by-step version.
 | **GitHub widgets** | Pull requests, Actions, and releases home-screen widgets backed by `api.github.com`. The token is kept in encrypted preferences and never exported. |
 | **Device widgets** | Device info, root status, and CPU / RAM / battery widgets. |
 | **Fleet dashboard** | A home page you swipe to: install state, version, update-available (from the fleet feed), optional running state (needs usage access), and Mesh / VPN / Browser / Messaging tiles from the controller's tray. |
+| **Update VictorLaunch from inside VictorLaunch** | Settings → Setup & backup → Update VictorLaunch → **Check for updates** reads the public fleet feed (`fleet-manifest` on GitHub Pages, no sign-in or token) and compares the published build with the installed one: version code and name, then the APK SHA-256 and publish time, because every debug build so far is version 1 / 0.1.0. **Download and install** saves the APK to the cache with a progress bar, checks the SHA-256 and that it is signed by the same key as the installed app, then Android asks you to confirm. If "Install unknown apps" is off, a button opens that setting. A quiet check runs at most once a day (switchable) and shows a neon banner on Home with Update and Later. The feed URL can be changed to another https link on `victorious93.github.io` or `raw.githubusercontent.com`. After the update, Home comes back. |
 | **Install your apps** | Settings → Install / Update lists every app in your fleet feed with an Install or Update button. Each download comes only from that app's own GitHub release, is checked against its checksum and pinned signer, and Android asks you to confirm. |
 | **Fleet long-press actions** | Extra actions for known fleet apps using only public intents and shortcuts the target app publishes. |
 | **Layout backup / restore** | Export launcher preferences through the system file picker; import runs a dry-run with a preview diff and needs confirmation. Secrets and risky switches are never written or enabled by an import. |
@@ -214,7 +215,8 @@ the APK.
 
 ## Privacy
 
-`INTERNET` is declared for GitHub home-screen widgets (`https://api.github.com`)
+`INTERNET` is declared for GitHub home-screen widgets (`https://api.github.com`),
+for Update VictorLaunch (the public fleet feed on `https://victorious93.github.io`, and the VictorLaunch APK from `github.com` release pages only when you tap Download and install)
 and for URL Tools (`https://www.virustotal.com` / `https://is.gd` on an explicit
 tap, plus the user-supplied URL's hosts when you tap Expand). There is no
 telemetry. Status and backup refuse secret-like fields. The GitHub token and

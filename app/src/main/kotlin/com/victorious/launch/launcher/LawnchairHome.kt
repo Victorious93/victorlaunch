@@ -162,7 +162,12 @@ fun LawnchairWorkspace(
     val lockedFolders = settings.launcherPreferences().lockedFolders.also { layoutRev; editRev }
     val pageState = com.victorious.launch.core.launcher.PageOverview.state(items, look)
     val workspacePages = pageState.pageCount
-    val pages = workspacePages + 1 // page 0 is the Fleet dashboard; home starts at page 1
+    // The trackpad page, when switched on, comes after the last home page.
+    val trackpadOn = settings.isTrackpadPageEnabled().also { layoutRev }
+    val trackpadPage = if (trackpadOn) workspacePages + 1 else -1
+    val pages = workspacePages + 1 + (if (trackpadOn) 1 else 0) // page 0 is the Fleet dashboard; home starts at page 1
+    // True while a finger is on the trackpad, so Home gestures and infinite scroll leave it alone.
+    var padTouched by remember { mutableStateOf(false) }
     // The home page you picked as main in Page overview (pager index; the first home page by default).
     val mainPagerPage = com.victorious.launch.core.launcher.PageOverview.pagerIndex(pageState.mainPage)
     val pagerState = rememberPagerState(initialPage = mainPagerPage, pageCount = { pages })
@@ -353,6 +358,15 @@ fun LawnchairWorkspace(
     Box(
         Modifier
             .fillMaxSize()
+            // Sees each new touch before anything else (Initial pass) and consumes nothing. A touch
+            // that starts on the trackpad is marked by the pad afterwards, so Home gestures and
+            // infinite scroll can leave it alone.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    padTouched = false
+                }
+            }
             .pointerInput(pages, layoutRev) {
                 val threshold = 48.dp.toPx()
                 var lastTapUpMs = 0L
@@ -393,8 +407,8 @@ fun LawnchairWorkspace(
                     }
                     val gesture =
                         if (maxPointers >= 2) {
-                            GestureMap.classifyMultiTouch(startSpan, endSpan, endCy - startCy, threshold)
-                        } else if (!childConsumed) {
+                            if (padTouched) null else GestureMap.classifyMultiTouch(startSpan, endSpan, endCy - startCy, threshold)
+                        } else if (!childConsumed && !padTouched) {
                             GestureMap.classifyDrag(drag.x, drag.y, threshold)
                                 ?: run {
                                     if (upConsumed) return@run null
@@ -436,7 +450,7 @@ fun LawnchairWorkspace(
                                 pointers = maxOf(pointers, pressed.size)
                                 if (pressed.size == 1) dx += pressed[0].positionChange().x
                             }
-                            if (pointers > 1) return@awaitEachGesture
+                            if (pointers > 1 || padTouched) return@awaitEachGesture
                             val target =
                                 com.victorious.launch.core.launcher.InfiniteScroll.wrapTarget(
                                     enabled = true,
@@ -464,6 +478,14 @@ fun LawnchairWorkspace(
                         cameraDistance = 12f * density
                     },
                 ) {
+                if (trackpadOn && page == trackpadPage) {
+                    com.victorious.launch.trackpad.TrackpadPage(
+                        sensitivityPct = settings.trackpadSensitivityPct().also { layoutRev },
+                        accelerationPct = settings.trackpadAccelerationPct().also { layoutRev },
+                        onPadTouch = { if (it) padTouched = true },
+                    )
+                    return@HorizontalPager
+                }
                 if (page == 0) {
                     com.victorious.launch.fleet.FleetDashboardPage(
                         settings = settings,
@@ -724,7 +746,9 @@ fun LawnchairWorkspace(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val label = com.victorious.launch.core.launcher.PageOverview.pagerLabel(pagerState.currentPage, workspacePages)
+                val label =
+                    if (trackpadOn && pagerState.currentPage == trackpadPage) "Trackpad · swipe back for home"
+                    else com.victorious.launch.core.launcher.PageOverview.pagerLabel(pagerState.currentPage, workspacePages)
                 Text(
                     label,
                     color = colors.muted,
@@ -739,7 +763,7 @@ fun LawnchairWorkspace(
                 TextButton(onClick = { showSpaces = true }) {
                     Text(currentSpace, fontSize = 12.sp)
                 }
-                if (pagerState.currentPage == 0) {
+                if (pagerState.currentPage == 0 || (trackpadOn && pagerState.currentPage == trackpadPage)) {
                     TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(mainPagerPage) } }) {
                         Text("Back to home", color = colors.primary, fontSize = 12.sp)
                     }

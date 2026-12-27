@@ -110,6 +110,10 @@
         <package android:name="com.termux" />
         <package android:name="com.victorious.keyboard" />
         <package android:name="com.victorious.keyboard.debug" />
+        <!-- Trackpad page: bind to Victorious Keyboard's HID input service. -->
+        <intent>
+            <action android:name="com.victorious.keyboard.action.HID_INPUT" />
+        </intent>
         <package android:name="ai.droidcommand.app" />
         <package android:name="com.victorious.sms" />
         <package android:name="com.victorious.browser" />

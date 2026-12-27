@@ -48,4 +48,37 @@ class BackupCategoryPicksTest {
         val line = ConfigBackupDiff.of(live, over).first { it.field == "Drawer category picks" }
         assertTrue(line.changed)
     }
+
+    @Test
+    fun newCategoriesRoundTripAndOlderPicksStillImport() {
+        val newPicks =
+            mapOf(
+                "com.example.browser" to AppCategory.BROWSERS,
+                "com.example.sms" to AppCategory.MESSAGING,
+                "com.example.camera" to AppCategory.PHOTOS,
+                "com.example.files" to AppCategory.FILES,
+            )
+        val back = ConfigBackupCodec.decode(ConfigBackupCodec.exportJson(LauncherPreferences(categoryOverrides = newPicks)))
+        assertEquals(newPicks, back.categoryOverrides)
+        // A backup made before the redesign: every old name still imports.
+        val old =
+            """{"schemaVersion":1,"dock":[],"workspace":[],"categoryOverrides":[
+              {"package":"com.example.a","category":"TOOLS"},
+              {"package":"com.example.b","category":"SOCIAL"},
+              {"package":"com.example.c","category":"MEDIA"},
+              {"package":"com.example.d","category":"FLEET"},
+              {"package":"com.example.e","category":"FINANCE"}]}"""
+        val (prefs, notes) = ConfigBackupCodec.decodeWithNotes(old)
+        assertEquals(
+            mapOf(
+                "com.example.a" to AppCategory.TOOLS,
+                "com.example.b" to AppCategory.SOCIAL,
+                "com.example.c" to AppCategory.MEDIA,
+                "com.example.d" to AppCategory.FLEET,
+                "com.example.e" to AppCategory.FINANCE,
+            ),
+            prefs.categoryOverrides,
+        )
+        assertFalse(notes.any { it.startsWith("categoryOverrides: skipped") })
+    }
 }

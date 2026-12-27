@@ -46,6 +46,7 @@ object InstalledAppsCache {
                         .put("s", app.userSerial)
                         .put("w", app.isWorkProfile)
                         .put("k", app.category.name)
+                        .put("m", app.fleetMember)
                         .put("f", app.firstInstallMs),
                 )
             }
@@ -70,6 +71,8 @@ object InstalledAppsCache {
                     userSerial = serial,
                     isWorkProfile = o.getBoolean("w"),
                     category = runCatching { AppCategory.valueOf(o.getString("k")) }.getOrDefault(AppCategory.OTHER),
+                    // Saved before the fleet flag existed: a cached Fleet category meant a fleet app.
+                    fleetMember = o.optBoolean("m", false) || o.optString("k") == AppCategory.FLEET.name,
                     firstInstallMs = o.optLong("f", 0L),
                 )
             }

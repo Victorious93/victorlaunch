@@ -108,7 +108,7 @@ fun CategoryPickerDialog(app: LaunchableApp, onDismiss: () -> Unit) {
                     modifier = Modifier.padding(top = 12.dp),
                 )
                 Option(if (current == null) "Automatic (${app.category.title})" else "Automatic", current == null) { pick(null) }
-                AppCategory.entries.filter { it != AppCategory.FLEET }.forEach { cat ->
+                DrawerModel.CHIP_ORDER.filter { it != AppCategory.FLEET }.forEach { cat ->
                     Option(cat.title, current == cat) { pick(cat) }
                 }
             }

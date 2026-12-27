@@ -16,6 +16,8 @@ data class LaunchableApp(
     val userSerial: Long,
     val isWorkProfile: Boolean,
     val category: com.victorious.launch.core.launcher.AppCategory = com.victorious.launch.core.launcher.AppCategory.OTHER,
+    /** A fleet app: shown under the Fleet chip as well as under [category]. */
+    val fleetMember: Boolean = false,
     /** When the package was first installed on this phone, from LauncherActivityInfo; 0 if unknown. */
     val firstInstallMs: Long = 0L,
 ) {
@@ -99,8 +101,12 @@ class AppCatalog(private val context: Context) {
             userSerial = serial,
             isWorkProfile = work,
             firstInstallMs = info.firstInstallTime,
+            fleetMember =
+                com.victorious.launch.core.launcher.AppClassifier.isFleetApp(info.componentName.packageName, sorting.fleet) ||
+                    sorting.overrides[info.componentName.packageName] == com.victorious.launch.core.launcher.AppCategory.FLEET,
             category =
                 sorting.overrides[info.componentName.packageName]
+                    ?.takeIf { it != com.victorious.launch.core.launcher.AppCategory.FLEET }
                     ?: com.victorious.launch.core.launcher.DrawerModel.categorize(
                         packageName = info.componentName.packageName,
                         androidCategory = info.applicationInfo.category,
@@ -108,6 +114,7 @@ class AppCatalog(private val context: Context) {
                         label = info.label.toString(),
                         fleetPackages = sorting.fleet,
                         marketPackages = sorting.markets,
+                        roles = sorting.roles,
                     ),
         )
 }
@@ -117,17 +124,19 @@ internal class CategorySorting(
     val overrides: Map<String, com.victorious.launch.core.launcher.AppCategory>,
     val fleet: Set<String>,
     val markets: Set<String> = emptySet(),
+    val roles: com.victorious.launch.core.launcher.RoleHints = com.victorious.launch.core.launcher.RoleHints.NONE,
 ) {
     companion object {
         fun read(pm: android.content.pm.PackageManager? = null): CategorySorting {
             val markets = pm?.let { marketPackages(it) }.orEmpty()
+            val roles = pm?.let { roleHints(it) } ?: com.victorious.launch.core.launcher.RoleHints.NONE
             return try {
                 val settings = com.victorious.launch.VictorLaunchApp.instance.settings
                 val feed = com.victorious.launch.fleet.FleetApps.loadManifest(settings)?.apps.orEmpty().map { it.applicationId }
-                CategorySorting(settings.categoryOverrides(), com.victorious.launch.core.launcher.AppClassifier.fleetPackages(feed), markets)
+                CategorySorting(settings.categoryOverrides(), com.victorious.launch.core.launcher.AppClassifier.fleetPackages(feed), markets, roles)
             } catch (_: Exception) {
                 // Settings not ready (tests, early start): automatic sorting with the built-in fleet list.
-                CategorySorting(emptyMap(), com.victorious.launch.core.launcher.AppClassifier.FLEET_PACKAGES, markets)
+                CategorySorting(emptyMap(), com.victorious.launch.core.launcher.AppClassifier.FLEET_PACKAGES, markets, roles)
             }
         }
 
@@ -138,5 +147,46 @@ internal class CategorySorting(
                 @Suppress("DEPRECATION")
                 pm.queryIntentActivities(market, 0).map { it.activityInfo.packageName }.toSet()
             }.getOrDefault(emptySet())
+
+        /**
+         * Asks Android which apps handle browsers, messaging, phone, contacts, gallery, camera, maps
+         * and email, once per scan. Reads the package list only; nothing is started.
+         */
+        private fun roleHints(pm: android.content.pm.PackageManager): com.victorious.launch.core.launcher.RoleHints {
+            fun main(category: String) = android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(category)
+            fun handlers(intent: android.content.Intent, flags: Int = 0): Set<String> =
+                runCatching {
+                    @Suppress("DEPRECATION")
+                    pm.queryIntentActivities(intent, flags).mapNotNull { it.activityInfo?.packageName }.toSet()
+                }.getOrDefault(emptySet())
+            // Only apps that open any web address count as browsers; apps that claim a few hosts
+            // (a shop's app links, say) do not answer for this made-up generic address.
+            val genericWeb =
+                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://example.com"))
+                    .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+            val browsers =
+                handlers(main(android.content.Intent.CATEGORY_APP_BROWSER)) +
+                    handlers(genericWeb, android.content.pm.PackageManager.MATCH_ALL)
+            val sms =
+                runCatching {
+                    android.provider.Telephony.Sms.getDefaultSmsPackage(com.victorious.launch.VictorLaunchApp.instance)
+                }.getOrNull()
+            val messaging =
+                handlers(main(android.content.Intent.CATEGORY_APP_MESSAGING)) +
+                    handlers(main(android.content.Intent.CATEGORY_APP_CONTACTS)) +
+                    handlers(android.content.Intent(android.content.Intent.ACTION_DIAL)) +
+                    listOfNotNull(sms)
+            val photos =
+                handlers(main(android.content.Intent.CATEGORY_APP_GALLERY)) +
+                    handlers(android.content.Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)) +
+                    handlers(android.content.Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))
+            return com.victorious.launch.core.launcher.RoleHints(
+                browsers = browsers,
+                messaging = messaging,
+                photos = photos,
+                maps = handlers(main(android.content.Intent.CATEGORY_APP_MAPS)),
+                email = handlers(main(android.content.Intent.CATEGORY_APP_EMAIL)),
+            )
+        }
     }
 }

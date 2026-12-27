@@ -199,7 +199,7 @@ fun AllAppsDrawer(
     // Editing the selected user tab: its new name while renaming, or a pending delete.
     var renameTabText by remember(section) { mutableStateOf<String?>(null) }
     var confirmDeleteTab by remember(section) { mutableStateOf(false) }
-    val categories = remember(apps) { DrawerModel.presentCategories(apps.map { it.category }) }
+    val categories = remember(apps) { DrawerModel.presentChips(apps.map { it.category to it.fleetMember }) }
     // Apps installed in the last week, newest first (the New chip). Read once per app list.
     val newApps = remember(apps) { DrawerModel.recentlyInstalled(apps.map { it.component to it.firstInstallMs }, System.currentTimeMillis()) }
     val source0 = if (tab == 0) apps else islandApps
@@ -226,7 +226,9 @@ fun AllAppsDrawer(
                 val pk = userTabs.firstOrNull { "user:" + it.id == section }?.packages.orEmpty().toSet()
                 source.filter { it.packageName in pk }
             } else {
-                source.filter { "cat:" + it.category.name == section }
+                source.filter { app ->
+                    DrawerModel.chipsFor(app.category, app.fleetMember).any { "cat:" + it.name == section }
+                }
             }
         }
     LaunchedEffect(openTopMatch, filtered) {

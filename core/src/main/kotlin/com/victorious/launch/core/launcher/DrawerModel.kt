@@ -6,7 +6,11 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
-/** Auto categories for drawer tabs, in chip order. [AppClassifier] picks one for each app. */
+/**
+ * Auto categories for drawer tabs. [AppClassifier] picks one for each app. Chip order is
+ * [DrawerModel.CHIP_ORDER], not declaration order: new categories are only ever added at the end,
+ * and saved names (per-app picks, backups, the app cache) are never renamed or removed.
+ */
 enum class AppCategory(val title: String) {
     FLEET("Fleet"),
     ARCADE("Arcade"),
@@ -27,6 +31,11 @@ enum class AppCategory(val title: String) {
     SMART_HOME("Smart Home"),
     SYSTEM("System"),
     OTHER("Other"),
+    // Added Dec 2026 (drawer category redesign).
+    BROWSERS("Browsers"),
+    MESSAGING("Messaging"),
+    PHOTOS("Photos & Camera"),
+    FILES("Files"),
 }
 
 /** A user-created drawer tab (acts as a drawer folder). */
@@ -41,7 +50,8 @@ object DrawerModel {
         label: String = "",
         fleetPackages: Set<String> = AppClassifier.FLEET_PACKAGES,
         marketPackages: Set<String> = emptySet(),
-    ): AppCategory = AppClassifier.categorize(packageName, label, androidCategory, isSystem, fleetPackages, marketPackages)
+        roles: RoleHints = RoleHints.NONE,
+    ): AppCategory = AppClassifier.categorize(packageName, label, androidCategory, isSystem, fleetPackages, marketPackages, roles)
 
     /** Categories the user picked for apps, keyed by package. Unknown names are dropped. */
     fun decodeOverrides(raw: String?): Map<String, AppCategory> {
@@ -62,11 +72,35 @@ object DrawerModel {
     fun withOverride(overrides: Map<String, AppCategory>, pkg: String, category: AppCategory?): Map<String, AppCategory> =
         if (category == null) overrides - pkg else overrides + (pkg to category)
 
-    /** Categories that have at least one app, in enum order. */
+    /** Built-in chips, left to right. */
+    val CHIP_ORDER: List<AppCategory> =
+        listOf(
+            AppCategory.FLEET, AppCategory.ARCADE, AppCategory.AI, AppCategory.BROWSERS, AppCategory.MESSAGING,
+            AppCategory.SOCIAL, AppCategory.MEDIA, AppCategory.PHOTOS, AppCategory.GAMES, AppCategory.PRODUCTIVITY,
+            AppCategory.DEV, AppCategory.TOOLS, AppCategory.FILES, AppCategory.APP_STORES, AppCategory.MAPS,
+            AppCategory.READING, AppCategory.NEWS, AppCategory.SHOPPING, AppCategory.FINANCE, AppCategory.HEALTH,
+            AppCategory.SMART_HOME, AppCategory.SYSTEM, AppCategory.OTHER,
+        )
+
+    /** Categories that have at least one app, in [CHIP_ORDER]. */
     fun presentCategories(categories: Collection<AppCategory>): List<AppCategory> {
         val set = categories.toSet()
-        return AppCategory.entries.filter { it in set }
+        return CHIP_ORDER.filter { it in set }
     }
+
+    /**
+     * Chips an app shows under: its own category, plus Fleet when it is a fleet app. A saved pick of
+     * Fleet (from before Fleet became a separate membership) counts as Fleet membership.
+     */
+    fun chipsFor(category: AppCategory, fleetMember: Boolean): Set<AppCategory> =
+        buildSet {
+            add(category)
+            if (fleetMember) add(AppCategory.FLEET)
+        }
+
+    /** Built-in chips with at least one app, in [CHIP_ORDER]; [apps] pairs each app's category with fleet membership. */
+    fun presentChips(apps: Collection<Pair<AppCategory, Boolean>>): List<AppCategory> =
+        presentCategories(apps.flatMap { (cat, fleet) -> chipsFor(cat, fleet) })
 
     const val NEW_APP_WINDOW_DAYS = 7
     private const val DAY_MS = 24L * 60 * 60 * 1000

@@ -335,6 +335,35 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         prefs.edit().putString(KEY_ADD_ONS, com.victorious.launch.core.addons.AddOnCatalog.encode(next)).apply()
     }
 
+    /** Trackpad page on Home (after the last home page). On by default. */
+    fun isTrackpadPageEnabled(): Boolean = prefs.getBoolean(KEY_TRACKPAD_PAGE, true)
+
+    fun setTrackpadPageEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_TRACKPAD_PAGE, enabled).apply()
+    }
+
+    /** Trackpad pointer speed, percent of finger movement (25 to 300). */
+    fun trackpadSensitivityPct(): Int =
+        prefs.getInt(KEY_TRACKPAD_SENSITIVITY, 100)
+            .coerceIn(com.victorious.launch.core.trackpad.MoveBatcher.SENSITIVITY)
+
+    fun setTrackpadSensitivityPct(pct: Int) {
+        prefs.edit()
+            .putInt(KEY_TRACKPAD_SENSITIVITY, pct.coerceIn(com.victorious.launch.core.trackpad.MoveBatcher.SENSITIVITY))
+            .apply()
+    }
+
+    /** Trackpad acceleration, 0 (off) to 100. */
+    fun trackpadAccelerationPct(): Int =
+        prefs.getInt(KEY_TRACKPAD_ACCEL, 0)
+            .coerceIn(com.victorious.launch.core.trackpad.MoveBatcher.ACCELERATION)
+
+    fun setTrackpadAccelerationPct(pct: Int) {
+        prefs.edit()
+            .putInt(KEY_TRACKPAD_ACCEL, pct.coerceIn(com.victorious.launch.core.trackpad.MoveBatcher.ACCELERATION))
+            .apply()
+    }
+
     fun isNetworkMonitorEnabled(): Boolean = prefs.getBoolean(KEY_NET_MONITOR, false)
 
     fun setNetworkMonitorEnabled(enabled: Boolean) {
@@ -977,6 +1006,9 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         private const val KEY_SHIZUKU = "shizuku_enabled"
         private const val KEY_MODS_MASTER = "mods_master_enabled"
         private const val KEY_NET_MONITOR = "network_monitor_enabled"
+        private const val KEY_TRACKPAD_PAGE = "trackpad_page_enabled"
+        private const val KEY_TRACKPAD_SENSITIVITY = "trackpad_sensitivity_pct"
+        private const val KEY_TRACKPAD_ACCEL = "trackpad_acceleration_pct"
         private const val KEY_ADD_ONS = "add_ons"
         private const val KEY_NET_BLOCK_2G = "network_block_2g"
         private const val KEY_NET_LOCK_LTE_NR = "network_lock_lte_nr"

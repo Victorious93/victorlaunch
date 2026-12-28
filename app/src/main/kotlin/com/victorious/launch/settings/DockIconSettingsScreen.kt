@@ -160,6 +160,30 @@ fun DockIconSettingsScreen(
         Toggle("Hide the status bar on home (swipe down from the top to see it)", cfg.hideStatusBar) { save(cfg.copy(hideStatusBar = it)) }
         Toggle("Dark status bar icons (for light wallpapers)", cfg.darkStatusIcons) { save(cfg.copy(darkStatusIcons = it)) }
         Toggle("Wallpaper moves with the pages", cfg.wallpaperScroll) { save(cfg.copy(wallpaperScroll = it)) }
+
+        Header("Trackpad page")
+        var trackpadOn by remember { mutableStateOf(settings.isTrackpadPageEnabled()) }
+        Toggle("Trackpad page after the last home page (mouse and keyboard for your PC)", trackpadOn) {
+            trackpadOn = it
+            settings.setTrackpadPageEnabled(it)
+        }
+        if (trackpadOn) {
+            var sens by remember { mutableIntStateOf(settings.trackpadSensitivityPct()) }
+            var accel by remember { mutableIntStateOf(settings.trackpadAccelerationPct()) }
+            Stepper("Pointer speed", sens, com.victorious.launch.core.trackpad.MoveBatcher.SENSITIVITY, step = 25, suffix = "%") {
+                sens = it
+                settings.setTrackpadSensitivityPct(it)
+            }
+            Stepper("Acceleration", accel, com.victorious.launch.core.trackpad.MoveBatcher.ACCELERATION, step = 10, suffix = "%") {
+                accel = it
+                settings.setTrackpadAccelerationPct(it)
+            }
+            Text(
+                "Swipe past the last home page to reach the trackpad. It moves the mouse on a PC through Victorious Keyboard.",
+                color = colors.muted,
+                fontSize = 12.sp,
+            )
+        }
         Text("Folder preview", color = colors.onBackground, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
             com.victorious.launch.core.launcher.FolderStyle.entries.forEach { st ->

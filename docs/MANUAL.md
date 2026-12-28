@@ -945,7 +945,7 @@ Long-press a fleet app (Mesh, Mango, Victorious Browser, VictorSMS, and the othe
 
 ### Fleet dashboard
 
-Swipe right from the first home page (the line above the dock says **Fleet · swipe left for home**). This is a home-screen page, not a settings overlay. To get back, swipe left, or tap **Back to home** on that line.
+Tap the **Fleet apps** button (the hub icon) on the row above the dock. It opens full screen over home; **Back to home** or the Back gesture closes it. It used to be the page left of home; swiping left from the first home page now does nothing. A **Jump to a page** gesture that pointed at the old Fleet page opens this screen instead.
 
 For each known fleet app it shows:
 

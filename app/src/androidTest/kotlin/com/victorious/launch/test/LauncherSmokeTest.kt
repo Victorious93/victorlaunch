@@ -194,11 +194,10 @@ class LauncherSmokeTest {
     }
 
     @Test
-    fun fleetPage_opensFromHomeSwipe() {
-        // The Fleet dashboard is the page left of the main page.
-        val ui = Device.ui
-        ui.swipe(ui.displayWidth / 6, ui.displayHeight / 2, ui.displayWidth * 5 / 6, ui.displayHeight / 2, 15)
-        ui.waitForIdle()
+    fun fleetPage_opensFromHomeButton() {
+        // The Fleet dashboard opens from the Fleet apps button above the dock, not from a swipe.
+        Device.waitFor(By.desc("Fleet apps"), "the Fleet apps button above the dock").click()
+        Device.ui.waitForIdle()
         Device.waitFor(By.text("Fleet"), "the Fleet page title")
         Device.assertNotBlank("fleet-page")
         Device.waitFor(By.text("Back to home"), "Back to home on the Fleet page").click()

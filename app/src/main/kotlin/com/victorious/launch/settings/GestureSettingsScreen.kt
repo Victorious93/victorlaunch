@@ -193,5 +193,5 @@ fun GestureSettingsScreen(
     }
 }
 
-/** Pager page 0 is the Fleet dashboard; home pages count from 1, as on the page dots. */
-private fun pageName(page: Int): String = if (page == 0) "Fleet dashboard" else "Home page $page"
+/** Saved targets count home pages from 1, as on the page dots; 0 opens Fleet apps. */
+private fun pageName(page: Int): String = if (page == 0) "Fleet apps" else "Home page $page"

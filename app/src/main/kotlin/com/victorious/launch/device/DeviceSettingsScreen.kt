@@ -91,6 +91,7 @@ fun DeviceSettingsScreen(
                 Text(copy.title, color = colors.secondary, fontSize = 16.sp, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                 Text(copy.line1, color = colors.onBackground, fontSize = 14.sp)
                 Text(copy.line2, color = colors.muted, fontSize = 13.sp)
+                if (copy.line3.isNotBlank()) Text(copy.line3, color = colors.muted, fontSize = 13.sp)
             }
         } else {
             Text("No reading yet.", color = colors.muted, modifier = Modifier.padding(top = 16.dp))

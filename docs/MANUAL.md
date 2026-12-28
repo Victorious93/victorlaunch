@@ -1359,6 +1359,8 @@ Allow unknown sources for VictorLaunch (Mods → Unknown-sources permission), th
 Enable Shizuku, grant its permission, and install `com.android.geto`. Root or ADB can `pm grant WRITE_SECURE_SETTINGS`; a normal app cannot.
 
 **Network tile says off / no data.**  
+The small **Network** chip at the top left of Home is separate: it follows this phone's connection and reads **Network Wi-Fi**, **Network Mobile**, **Network Ethernet**, **Network VPN** (or **Wi-Fi + VPN**), **Network offline**, or **· no internet** when the connection has no working internet. It updates as the connection changes and does not depend on Network Monitor, so Wi-Fi with airplane mode on reads **Network Wi-Fi**.
+  
 Enable Network Monitor and grant phone + location. Turn the system location toggle on. Wi-Fi-only devices have no serving cell.
 
 **Block 2G / LTE lock did nothing.**  

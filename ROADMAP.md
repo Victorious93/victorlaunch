@@ -228,3 +228,11 @@ Test two apps named Notes, personal and work copies, a locked profile, a removed
 Reference — [OpenUltron review](https://github.com/codeWithNitish01/OpenUltron/tree/81de965a08a1bfbfb7838745d6d1d7ab04ad233a).
 
 Regression to check before Pilot handoff — [the emulator run on #225](https://github.com/Victorious93/victorlaunch/actions/runs/51692396878/job/159794845149) reported Home still in focus after tapping Contacts in Island. The [refreshed #225 run](https://github.com/Victorious93/victorlaunch/actions/runs/51889346415/job/160427225276) and [CI548](https://github.com/Victorious93/victorlaunch/actions/runs/51899271251/job/160459502850) passed `WorkProfileLaunchTest` with Contacts in work user 10. Warm-profile repetition and physical-device verification remain outstanding. Require Contacts in the selected work user. If Home retains focus, report an unverified launch and stop without retrying in Personal.
+
+
+## Network Monitor and optional VictorSignal integration
+
+- [ ] Keep standalone signal, transport and downgrade indicators. Preserve existing settings and controls until replacement behavior is tested.
+- [ ] Add an optional shortcut to VictorSignal and an authenticated read-only summary with source and age. Show unavailable or stale data explicitly. Test missing, outdated, untrusted and uninstalled providers.
+- [ ] Display current band, rate, profile and advisory summary only when supplied and allowed. Keep sensitive details off the lock screen. Avoid duplicate alerts when users opt into a handoff.
+- [ ] Open VictorSignal for Shield details, profile confirmation, band selection and recovery. Keep modem changes and privileged diagnostics out of the widget. Never export subscriber identifiers, raw cell IDs or location.

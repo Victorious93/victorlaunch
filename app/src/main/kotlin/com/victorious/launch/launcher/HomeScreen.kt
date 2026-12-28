@@ -133,13 +133,16 @@ fun HomeScreen(
     // Guest mode: only the allowed apps, nothing else, until you leave with fingerprint or PIN.
     val guest by GuestModeStore.state(settings).collectAsState()
     guest?.takeIf { it.enabled }?.let { g ->
-        var guestApps by remember { mutableStateOf(catalog.personal()) }
+        var guestApps by remember { mutableStateOf(InstalledAppsCache.load(activity).filterNot { it.isWorkProfile }) }
         val guestOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
         LaunchedEffect(guestOwner) {
             // Only while guest home is on screen, and off the main thread.
             guestOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                var firstPass = true
                 while (true) {
-                    kotlinx.coroutines.delay(5_000)
+                    // Load straight away when nothing was cached; otherwise refresh every 5 seconds.
+                    if (!firstPass || guestApps.isNotEmpty()) kotlinx.coroutines.delay(5_000)
+                    firstPass = false
                     val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { catalog.personal() }
                     if (fresh != guestApps) guestApps = fresh
                 }
@@ -158,8 +161,15 @@ fun HomeScreen(
     var searchFocused by remember { mutableStateOf(false) }
     var drawerVoice by remember { mutableStateOf(false) }
     var layoutRev by remember { mutableStateOf(0) }
-    var apps by remember { mutableStateOf(catalog.personal()) }
-    var islandApps by remember { mutableStateOf(if (settings.isIslandHidden()) emptyList() else catalog.island()) }
+    // The STARTED refresh below loads both profiles in one background scan. Start from the last
+    // list Home showed, so dock and workspace pins are on the first frame when Home is created
+    // again (activity recreated, or the launcher restarted after another app was in front)
+    // instead of staying empty until that scan finishes.
+    val cachedApps = remember { InstalledAppsCache.load(activity) }
+    var apps by remember { mutableStateOf(cachedApps.filterNot { it.isWorkProfile }) }
+    var islandApps by remember {
+        mutableStateOf(if (settings.isIslandHidden()) emptyList() else cachedApps.filter { it.isWorkProfile })
+    }
     var tray by remember { mutableStateOf<PublishedTray?>(null) }
     var trayNote by remember { mutableStateOf("Waiting for the controller") }
     // A short, friendly controller state for the home header; null shows nothing.
@@ -185,6 +195,19 @@ fun HomeScreen(
                 overlay = Overlay.NONE
             } else {
                 workspaceHomePresses.tryEmit(Unit)
+            }
+        }
+    }
+    // Home pressed in another app: if that app was opened from the drawer, land on home, not back in
+    // the drawer. Screens that hold work in progress (Settings, the setup guide, GitHub sign-in) stay
+    // open, because people leave them for Android settings or a browser and come back; the next Home
+    // press closes them as before.
+    LaunchedEffect(Unit) {
+        LauncherIntents.homeReturns.collect {
+            if (overlay == Overlay.DRAWER) {
+                searchFocused = false
+                drawerVoice = false
+                overlay = Overlay.NONE
             }
         }
     }
@@ -291,7 +314,9 @@ fun HomeScreen(
 
     // A category picked in an app's menu re-sorts the drawer at once.
     LaunchedEffect(CategoryEdits.rev) {
-        if (CategoryEdits.rev > 0) apps = catalog.personal()
+        if (CategoryEdits.rev > 0) {
+            apps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { catalog.personal() }
+        }
     }
     // Refresh apps and the fleet tray only while home is on screen. Before 2026-12-24 this loop ran
     // every 15 seconds for as long as the launcher lived, screen off included, read every app's
@@ -306,6 +331,12 @@ fun HomeScreen(
                     val all = catalog.allLaunchable()
                     all.filterNot { it.isWorkProfile } to (if (hideIsland) emptyList() else all.filter { it.isWorkProfile })
                 }
+            // Keep the last shown list for the next time Home is created. A hidden Island is left
+            // out of the scan, so keep whatever Island apps were cached before.
+            InstalledAppsCache.save(
+                activity,
+                loaded.first + (if (hideIsland) InstalledAppsCache.load(activity).filter { it.isWorkProfile } else loaded.second),
+            )
             if (loaded.first != apps) apps = loaded.first
             if (loaded.second != islandApps) islandApps = loaded.second
             if (autoPlaceNewApps(settings, apps)) layoutRev++
@@ -354,6 +385,13 @@ fun HomeScreen(
         }
     }
 
+    // Safe Mode after repeated startup failures: Personal Space, optional panels hidden.
+    var safeStartup by remember(settings) { mutableStateOf(settings.isSafeStartup()) }
+    var activeSpace by remember(settings) {
+        mutableStateOf(if (safeStartup) AppSettings.HomeSpace.PERSONAL else settings.selectedSpace())
+    }
+    var restoreRevision by remember { mutableStateOf(0) }
+    val homeSettings = remember(settings, activeSpace) { settings.forHome(activeSpace) }
     val iconShape = remember(layoutRev) { settings.homeLayout().iconShape.toComposeShape() }
     CompositionLocalProvider(
         LocalNotificationBadges provides notificationBadges,
@@ -380,15 +418,55 @@ fun HomeScreen(
                 radio = radio,
                 controller = controllerPill,
                 onIsland = if (settings.isIslandHidden()) null else ({ overlay = Overlay.ISLAND }),
-                onDev = { overlay = Overlay.DEV },
-                onNetwork = { overlay = Overlay.NETWORK },
-                onMods = { overlay = Overlay.MODS },
+                onDev = if (safeStartup) null else ({ overlay = Overlay.DEV }),
+                onNetwork = if (safeStartup) null else ({ overlay = Overlay.NETWORK }),
+                onMods = if (safeStartup) null else ({ overlay = Overlay.MODS }),
                 onMyModules = { overlay = Overlay.MY_MODULES },
                 onHelp = { overlay = Overlay.HELP },
                 onSettings = { overlay = Overlay.SETTINGS },
             )
+            if (!safeStartup && overlay == Overlay.NONE) {
+                com.victorious.launch.update.SelfUpdateBanner(activity) {
+                    com.victorious.launch.settings.SettingsNav.lastPage =
+                        com.victorious.launch.core.settings.SettingsPage.SYSTEM
+                    overlay = Overlay.SETTINGS
+                }
+            }
+            if (safeStartup) {
+                SafeStartupBanner(
+                    canRestore = settings.hasLastWorkingLayout(),
+                    onRestore = {
+                        if (settings.restoreLastWorkingLayout()) {
+                            settings.setSafeStartupState(
+                                com.victorious.launch.core.launcher.SafeStartup.exitSafeMode(settings.safeStartupState()),
+                            )
+                            activity.recreate()
+                        } else {
+                            android.widget.Toast.makeText(activity, "The kept layout can't be read", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onExit = {
+                        settings.setSafeStartupState(
+                            com.victorious.launch.core.launcher.SafeStartup.exitSafeMode(settings.safeStartupState()),
+                        )
+                        safeStartup = false
+                        activeSpace = settings.selectedSpace()
+                    },
+                )
+            }
+            androidx.compose.runtime.key(activeSpace, restoreRevision) {
             LawnchairWorkspace(
-                settings = settings,
+                settings = homeSettings,
+                onRestored = { restoreRevision++ },
+                onSpace = { target ->
+                    if (safeStartup && target != AppSettings.HomeSpace.PERSONAL) {
+                        android.widget.Toast.makeText(activity, "Safe Mode stays on Personal", android.widget.Toast.LENGTH_SHORT).show()
+                    } else if (settings.selectSpace(target)) {
+                        activeSpace = target
+                    } else {
+                        android.widget.Toast.makeText(activity, "Could not load this Space", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
                 // Island apps too, so pins from the work profile resolve (by pin id, see PinIds).
                 apps = apps + islandApps,
                 catalog = catalog,
@@ -417,6 +495,7 @@ fun HomeScreen(
                 onGesture = runBinding,
                 homePresses = workspaceHomePresses,
             )
+            }
         }
         }
         when (overlay) {
@@ -426,18 +505,18 @@ fun HomeScreen(
                     AllAppsDrawer(
                         apps = apps,
                         islandApps = islandApps,
-                        islandHidden = settings.isIslandHidden(),
-                        tab = if (settings.isIslandHidden()) 0 else drawerTab,
-                        islandLocked = settings.launcherPreferences().islandTabLocked,
+                        islandHidden = homeSettings.isIslandHidden(),
+                        tab = if (homeSettings.isIslandHidden()) 0 else drawerTab,
+                        islandLocked = homeSettings.launcherPreferences().islandTabLocked,
                         searchFocused = searchFocused,
                         startWithVoice = drawerVoice,
                         onVoiceStarted = { drawerVoice = false },
                         catalog = catalog,
                         iconPack = iconPack,
-                        iconPackPackage = settings.iconPackPackage(),
-                        iconStyle = settings.iconStyle(),
+                        iconPackPackage = homeSettings.iconPackPackage(),
+                        iconStyle = homeSettings.iconStyle(),
                         onTab = { next ->
-                            if (next == 1 && settings.launcherPreferences().islandTabLocked) {
+                            if (next == 1 && homeSettings.launcherPreferences().islandTabLocked) {
                                 biometric.prompt(
                                     title = "Unlock Island",
                                     onOk = { drawerTab = 1 },
@@ -446,16 +525,16 @@ fun HomeScreen(
                                 drawerTab = next
                             }
                         },
-                        onLaunch = { app -> gatedLaunch(settings, biometric, app, catalog) },
+                        onLaunch = { app -> gatedLaunch(homeSettings, biometric, app, catalog) },
                         unlock = { title, onOk -> biometric.prompt(title = title, onOk = onOk) },
                         onPinWorkspace = { app ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            pinToWorkspace(settings, app)
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            pinToWorkspace(homeSettings, app)
                             layoutRev++
                         },
                         onPinDock = { app ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            val movedOut = pinToDock(settings, app, (apps + islandApps).map { it.pinId })
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            val movedOut = pinToDock(homeSettings, app, (apps + islandApps).map { it.pinId })
                             if (movedOut != null) {
                                 val name = (apps + islandApps).firstOrNull { it.pinId == movedOut }?.label ?: movedOut
                                 android.widget.Toast.makeText(activity, "Dock is full, so $name left the dock", android.widget.Toast.LENGTH_SHORT).show()
@@ -463,15 +542,15 @@ fun HomeScreen(
                             layoutRev++
                         },
                         onCreateFolder = { app ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            createFolderFromApp(settings, app)
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            createFolderFromApp(homeSettings, app)
                             layoutRev++
                         },
                         onAddToFolder = { app, folderId ->
-                            if (refuseIfLayoutLocked(settings, activity)) return@AllAppsDrawer
-                            settings.setWorkspace(
+                            if (refuseIfLayoutLocked(homeSettings, activity)) return@AllAppsDrawer
+                            homeSettings.setWorkspace(
                                 com.victorious.launch.core.launcher.WorkspacePages.addToFolder(
-                                    settings.launcherPreferences().workspace,
+                                    homeSettings.launcherPreferences().workspace,
                                     folderId,
                                     app.pinId,
                                 ),
@@ -483,7 +562,7 @@ fun HomeScreen(
                         activity = activity,
                         onOpenIsland = { overlay = Overlay.ISLAND },
                         onOpenUrlTools = { activity.startActivity(UrlToolsActivity.intent(activity)) },
-                        settings = settings,
+                        settings = homeSettings,
                     )
                 }
             Overlay.SETTINGS ->
@@ -680,9 +759,10 @@ private fun HomeHeader(
     controller: Pair<String, PillTone>?,
     /** Null while Island is hidden: no Island button. */
     onIsland: (() -> Unit)?,
-    onDev: () -> Unit,
-    onNetwork: () -> Unit,
-    onMods: () -> Unit,
+    /** Null in Safe Mode: the optional panel is hidden. */
+    onDev: (() -> Unit)?,
+    onNetwork: (() -> Unit)?,
+    onMods: (() -> Unit)?,
     onMyModules: () -> Unit = {},
     onHelp: () -> Unit,
     onSettings: () -> Unit,
@@ -713,9 +793,9 @@ private fun HomeHeader(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     onIsland?.let { ToolbarButton(Icons.Outlined.WorkOutline, "Island", it) }
-                    ToolbarButton(Icons.Outlined.DeveloperMode, "Developer panel", onDev)
-                    ToolbarButton(Icons.Outlined.CellTower, "Network Monitor", onNetwork)
-                    ToolbarButton(Icons.Outlined.Extension, "Mods", onMods)
+                    onDev?.let { ToolbarButton(Icons.Outlined.DeveloperMode, "Developer panel", it) }
+                    onNetwork?.let { ToolbarButton(Icons.Outlined.CellTower, "Network Monitor", it) }
+                    onMods?.let { ToolbarButton(Icons.Outlined.Extension, "Mods", it) }
                     ToolbarButton(Icons.Outlined.Inventory2, "My modules", onMyModules)
                     ToolbarButton(Icons.AutoMirrored.Outlined.HelpOutline, "Help", onHelp)
                     ToolbarButton(Icons.Outlined.Settings, "Settings", onSettings)
@@ -751,4 +831,26 @@ private fun tilePill(tile: TrayTile): Pair<String, PillTone> {
             StatusTrayState.OFF -> "off" to PillTone.NEUTRAL
         }
     return "$label $state" to tone
+}
+
+/** Safe Mode notice on Home, with a roll back to the last working layout and a way out. */
+@Composable
+private fun SafeStartupBanner(canRestore: Boolean, onRestore: () -> Unit, onExit: () -> Unit) {
+    val colors = com.victorious.launch.theme.LocalFleetColors.current
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface.copy(alpha = 0.85f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+    ) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Text("Safe Mode: Home had trouble starting, so Personal is shown and optional panels are hidden.", color = colors.onBackground, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                if (canRestore) {
+                    androidx.compose.material3.TextButton(onClick = onRestore) { Text("Restore last working layout", color = colors.primary) }
+                }
+                androidx.compose.material3.TextButton(onClick = onExit) { Text("Exit Safe Mode", color = colors.primary) }
+            }
+        }
+    }
 }

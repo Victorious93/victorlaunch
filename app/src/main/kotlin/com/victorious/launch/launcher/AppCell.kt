@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -89,9 +90,14 @@ fun AppCell(
     labelSp: Int = 11,
     /** Swipe-up action for this icon (home workspace). Null: the icon ignores swipes. */
     onSwipeUp: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    /** Optional upper bound on outer icon diameter in dp (used by the dock to fit 5–7 icons without clipping). */
+    maxIconDp: Int? = null,
 ) {
-    val outerDp = ((if (compact) 44 else 52) * iconScalePct + 50) / 100
-    val innerDp = ((if (compact) 40 else 48) * iconScalePct + 50) / 100
+    val scaledOuterDp = ((if (compact) 44 else 52) * iconScalePct + 50) / 100
+    val outerDp = maxIconDp?.let { minOf(scaledOuterDp, it) } ?: scaledOuterDp
+    val scaledInnerDp = ((if (compact) 40 else 48) * iconScalePct + 50) / 100
+    val innerDp = minOf(scaledInnerDp, (outerDp - 4).coerceAtLeast(16))
     val colors = LocalFleetColors.current
     val badge = LocalNotificationBadges.current[app.packageName]
     val override = LocalIconOverrides.current[app.packageName]
@@ -160,7 +166,7 @@ fun AppCell(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
-            Modifier
+            modifier
                 .clip(RoundedCornerShape(16.dp))
                 .then(if (onSwipeUp != null) Modifier.iconSwipeUp(onSwipeUp) else Modifier)
                 .combinedClickable(
@@ -172,10 +178,12 @@ fun AppCell(
                         menu = true
                     },
                 )
-                .padding(6.dp)
-                .then(if (compact) Modifier.width((outerDp + 20).dp) else Modifier),
+                .padding(horizontal = if (compact) 2.dp else 6.dp, vertical = 6.dp),
     ) {
-        Box(Modifier.size(outerDp.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(outerDp.dp).testTag("app-icon:" + app.component),
+            contentAlignment = Alignment.Center,
+        ) {
             Box(
                 Modifier
                     .size(outerDp.dp)
@@ -263,7 +271,7 @@ fun AppCell(
             extraMenu.forEach { (label, action) -> MenuItem(label, Icons.Filled.MoreHoriz, close) { action() } }
             HorizontalDivider()
             MenuItem("Edit icon and label", Icons.Filled.Edit, close) { editIcon = true }
-            MenuItem("Move to category", Icons.Filled.Category, close) { pickCategory = true }
+            MenuItem("Categories…", Icons.Filled.Category, close) { pickCategory = true }
             MenuItem("Settings while open", Icons.Filled.Tune, close) { perApp = true }
             MenuItem("App info", Icons.Filled.Info, close) { AppActions.appInfo(context, app) }
             MenuItem("Inspect / extract APK", Icons.Filled.Search, close) { inspect = true }

@@ -78,13 +78,44 @@ for l in com.google.android.apps.nexuslauncher com.android.launcher3; do
   adb shell pm disable-user --user 0 "$l" >/dev/null 2>&1
 done
 adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1
-adb shell input keyevent KEYCODE_HOME
-sleep 3
+# On a freshly booted image the Home choice sometimes doesn't take on the first try and Pixel
+# Launcher keeps focus, which fails every test. Set Home through the role too, and try again
+# until VictorLaunch's Home screen has focus (about 30 s at most).
+focused_app() { adb shell dumpsys window | tr -d '\r' | grep -m1 -E 'mFocusedApp' ; }
+# grep -c, not grep -q: with pipefail, grep -q exits at the first match and dumpsys can die of a
+# broken pipe, so the pipeline failed even when VictorLaunch was Home.
+home_is_victorlaunch() { focused_app | grep -c "$PKG/.launcher.HomeActivity" >/dev/null; }
+for try in 1 2 3 4 5 6 7 8; do
+  adb shell input keyevent KEYCODE_HOME
+  sleep 3
+  if home_is_victorlaunch; then break; fi
+  log "Home is not VictorLaunch yet (try $try): $(focused_app | tr -s ' ')"
+  adb shell cmd role add-role-holder android.app.role.HOME "$PKG" 0 >/dev/null 2>&1
+  adb shell cmd package set-home-activity "$PKG/.launcher.HomeActivity" >/dev/null 2>&1
+  for l in com.google.android.apps.nexuslauncher com.android.launcher3; do
+    adb shell am force-stop "$l" >/dev/null 2>&1
+    adb shell pm disable-user --user 0 "$l" >/dev/null 2>&1
+  done
+  sleep 2
+  # Still Pixel Launcher after a few tries: disable it outright (it may have been re-enabled or
+  # never disabled) and start VictorLaunch's Home screen directly.
+  if [ "$try" -ge 3 ]; then
+    for l in com.google.android.apps.nexuslauncher com.android.launcher3; do
+      adb shell pm disable-user --user 0 "$l" 2>&1 | tr -d '\r' | sed "s/^/  disable $l: /"
+    done
+    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1
+  fi
+done
+if ! home_is_victorlaunch; then
+  log "VictorLaunch is still not Home after setup: $(focused_app | tr -s ' ')"
+  adb shell cmd package resolve-activity -c android.intent.category.HOME -a android.intent.action.MAIN 2>&1 | tr -d '\r' | head -n 5
+fi
 echo "Focus after: $(adb shell dumpsys window | tr -d '\r' | grep -m2 -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | tr '\n' ' ')" | tee -a "$OUT/device.txt"
 
 # A work profile VictorLaunch did not make, like one made by the Island app.
 if [ "${WORK_PROFILE:-1}" = "1" ]; then
-  WORK=$(adb shell pm create-user --profileOf 0 --managed VLTestWork 2>&1 | tr -d '\r' | grep -oE 'id [0-9]+' | grep -oE '[0-9]+')
+  MADE=$(adb shell pm create-user --profileOf 0 --managed VLTestWork 2>&1 | tr -d '\r')
+  WORK=$(echo "$MADE" | grep -oE 'id [0-9]+' | grep -oE '[0-9]+')
   if [ -n "$WORK" ]; then
     adb shell am start-user -w "$WORK" >/dev/null 2>&1
     for p in com.android.settings com.android.contacts com.google.android.contacts com.android.deskclock com.google.android.deskclock com.android.chrome; do
@@ -93,7 +124,8 @@ if [ "${WORK_PROFILE:-1}" = "1" ]; then
     log "work profile user $WORK"
     echo "Work profile: user $WORK (made by the test, not by VictorLaunch)." >> "$SUMMARY"
   else
-    log "could not make a work profile; the Island launch test will skip"
+    log "could not make a work profile; the Island launch test will skip. pm said: $(echo "$MADE" | head -c 300)"
+    log "users now: $(adb shell pm list users 2>&1 | tr -d '\r' | tr '\n' ' ')"
     echo "Work profile: could not be made, the Island launch test skipped." >> "$SUMMARY"
   fi
   echo >> "$SUMMARY"

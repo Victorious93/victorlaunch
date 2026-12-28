@@ -93,6 +93,8 @@ No new permissions in any of these. One PR each.
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.
 
+Add-ons phases 2 to 4 (owner said "Build them", 2026-12-27): Recent apps and Root modules rows on the Add-ons page, and the DroidCommand AI widget (Chat, Toolbox, Notes, Automation, Ask). QuickSwitch for Recents is not buildable on this tree: QuickSwitch only hands Recents to launchers that ship Quickstep, which needs the Lawnchair tree above. Still open: a VictorLinux PC status widget, which belongs in Victorious Browser (it holds the PC pairing), and DroidCommand recent tasks and pending approvals, which DroidCommand doesn't share yet.
+
 ## Nova 8.1.1 review (2026-12-23)
 
 The owner sent the Nova Launcher 8.1.1 APK to see what VictorLaunch could use. Only the manifest and the settings text were read to list features; no code was decompiled, and no Nova code, layouts, strings, icons or other assets are copied. Each item is rebuilt from scratch in VictorLaunch's own code. Already done or queued from Nova: R5, R6, R12 to R14, N2, N4, N5, N7, N8, N10, N12, N13, N15. One PR each.
@@ -157,12 +159,12 @@ Plan: build it into VictorLaunch rather than forking Geto as a separate app. The
 
 ## Modification Center integration
 
-Coordinate with [VictorRoot’s implementation plan](https://github.com/Victorious93/VictorRoot/pull/23). These milestones describe planned work. Keep the existing standalone behavior available.
+Coordinated with [VictorRoot’s implementation plan](https://github.com/Victorious93/VictorRoot/pull/23). Done 2026-12-25 (`core/.../mods/ModificationCenter.kt`, `app/.../mods/VictorRootIntegration.kt`, `ModsScreen.kt`), unit- and Robolectric-tested, not phone-tested. Standalone Mods behavior remains available.
 
-1. Preserve the Mods screen and existing manager actions. Add an optional VictorRoot entry after a package and signing certificate check.
-2. Show last verified framework status with its timestamp. Missing, stale or denied evidence must display unknown. Do not request root during launcher startup.
-3. Route system changes to Vector-V management and single-app rootless work to LSPatch-V through explicit user actions. Leave approval, signing and recovery to the appropriate manager.
-4. Test absent, mismatched, outdated and verified VictorRoot installations. Verify Home, dock and app drawer remain usable in every case. Keep Geto and MMRL controls independent.
+1. (Done 2026-12-25, not phone-tested.) Preserve the Mods screen and existing manager actions. Add an optional VictorRoot entry after a package and signing certificate check.
+2. (Done 2026-12-25, not phone-tested.) Show last verified framework status with its timestamp. Missing, stale or denied evidence displays `Unknown`. Root is never requested during launcher startup.
+3. (Done 2026-12-25, not phone-tested.) Route system changes to Vector-V management and single-app rootless work to LSPatch-V through explicit user actions. Approval, signing and recovery stay in the appropriate manager.
+4. (Done 2026-12-25, not phone-tested.) Unit and Robolectric tests cover absent, mismatched, outdated and verified VictorRoot installations and verify Home, dock, app drawer, Geto and MMRL remain usable and independent in every case.
 
 ## Owner feedback (2026-12-24)
 
@@ -184,6 +186,48 @@ All done 2026-12-24 and merged on green CI; none phone-tested.
 | F12 | Island apps pinned to home or the dock show and open in the work profile | #176 |
 
 Still open: the swipe back from the Fleet page (no cause found in code, needs a phone), and feed entries for VictorBots, ShizukuV and Victorious Browser plus PNG icons in seven repos, which belong to other repos.
+
+## VictorSpaces and launcher modules
+
+Start with Personal and Developer. Keep Home usable offline and without fleet apps.
+A Space changes presentation only. Guest restrictions, app locks, profile boundaries
+and global permissions must still apply. Keep root and Xposed management in My modules.
+
+1. (Done 2026-12-25, unit-tested, not phone-tested.) Core policy. Resolve an active Space and visible panels from
+   trusted availability and user choices. Safe mode suppresses all optional panels.
+2. (Done 2026-12-25, Robolectric-tested, not phone-tested.) Storage. Treat the current layout as Personal without rewriting it. Store each
+   new layout under a stable ID (`spaces.developer.*`). Commit the active ID only after loading succeeds, refusing corrupt JSON.
+3. (Done 2026-12-25, emulator-tested, not phone-tested.) Home. Space picker on Home (tap the current Space beside the page label, or long-press the label) with independent docks, dock widgets, folders and pages.
+   Respects layout lock and waits for Undo and pending widget setup while keeping horizontal paging intact.
+4. (Done 2026-12-25, unit- and Robolectric-tested, not phone-tested.) Recovery. Local restore points are available from each Space picker. Review the
+   saved item counts before swapping layouts. The previous layout becomes the next
+   restore point. Changed home widget IDs or layout lock block the swap. The dock
+   widget, permissions, privacy settings and other Space are untouched.
+   Export versioned layouts without secrets or grants. Preview imports,
+   retain the last working layout and offer safe startup after repeated failures.
+   Settings → Setup & backup → VictorSpaces recovery exports Personal and Developer layouts (schema version 1, no widgets,
+   privacy, pairing or keys), previews an import before applying it and refuses corrupt or unsupported files unchanged.
+   The layouts from before an import are kept as the last working layout for a one-tap roll back. Three Home starts in a row
+   that never draw, within 10 minutes of each other, open Safe Mode (Personal, optional panels hidden) with a banner to
+   restore the last working layout or exit Safe Mode.
+5. Optional panels. Start with search, shelf and developer shortcuts. Validate
+   companion package and certificate before marking Fleet or AI available.
+   Recheck access on every action. Never execute a command on Space selection.
+6. Expand after phone checks. Add Gaming, Fleet, AI, Vehicle, Private and Islamic
+   templates, then themes, gestures, routines and widget stacks. Private requires
+   real profile isolation for protected content. Keep AI execution in DroidCommand
+   and privileged management in VictorRoot with explicit user actions.
+
+## App names in Pilot requests (2026-12-24, planned)
+
+- [ ] P1. Resolve a spoken app name or owner alias locally against launchable entries visible in the selected profile. Reuse drawer search and Island profile handling. Show a chooser for duplicate labels and unclear matches. Keep hidden apps out of suggestions.
+- [ ] Give DroidCommand only the selected component and profile through an approved handoff. Recheck installation and profile availability at launch. Choosing an app grants no permission to act inside it.
+
+Test two apps named Notes, personal and work copies, a locked profile, a removed app and an offline alias. Expect no silent profile switch, inventory upload or substitute launch. Confirm the foreground target before Pilot continues.
+
+Reference — [OpenUltron review](https://github.com/codeWithNitish01/OpenUltron/tree/81de965a08a1bfbfb7838745d6d1d7ab04ad233a).
+
+Regression to check before Pilot handoff — [the emulator run on #225](https://github.com/Victorious93/victorlaunch/actions/runs/51692396878/job/159794845149) reported Home still in focus after tapping Contacts in Island. The [refreshed #225 run](https://github.com/Victorious93/victorlaunch/actions/runs/51889346415/job/160427225276) and [CI548](https://github.com/Victorious93/victorlaunch/actions/runs/51899271251/job/160459502850) passed `WorkProfileLaunchTest` with Contacts in work user 10. Warm-profile repetition and physical-device verification remain outstanding. Require Contacts in the selected work user. If Home retains focus, report an unverified launch and stop without retrying in Personal.
 
 ## Victorious Continuity
 

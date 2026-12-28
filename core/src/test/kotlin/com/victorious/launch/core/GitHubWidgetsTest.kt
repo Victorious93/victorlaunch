@@ -96,7 +96,7 @@ class GitHubWidgetsTest {
             GitHubParse.pulls(
                 """
                 [
-                  {"number":42,"title":"Fix widgets","draft":true,"user":{"login":"don"},"updated_at":"2023-11-14T21:13:20Z"},
+                  {"number":42,"title":"Fix widgets","draft":true,"user":{"login":"alex"},"updated_at":"2023-11-14T21:13:20Z"},
                   {"number":7,"title":"Docs","draft":false,"user":{"login":"x"},"updated_at":"2023-11-14T20:13:20Z"}
                 ]
                 """.trimIndent(),
@@ -104,7 +104,7 @@ class GitHubWidgetsTest {
         assertEquals(2, pulls.size)
         assertEquals(42, pulls[0].number)
         assertTrue(pulls[0].draft)
-        assertEquals("don", pulls[0].user)
+        assertEquals("alex", pulls[0].user)
 
         val runs =
             GitHubParse.workflowRuns(
@@ -147,7 +147,7 @@ class GitHubWidgetsTest {
         assertTrue(noRepos.line1.contains("repositor", ignoreCase = true))
 
         val pull =
-            PullSummary(42, "Fix widgets", false, "don", "2023-11-14T21:13:20Z")
+            PullSummary(42, "Fix widgets", false, "alex", "2023-11-14T21:13:20Z")
         val runOk = WorkflowRunSummary("assemble", "completed", "success", "main", "Ship it", "2023-11-14T22:03:20Z")
         val runFail = WorkflowRunSummary("test", "completed", "failure", "main", "Oops", "2023-11-14T22:10:20Z")
         val rel = ReleaseSummary("v1.2.0", "1.2.0", false, false, "2023-11-12T22:13:20Z")

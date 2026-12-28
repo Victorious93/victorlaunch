@@ -35,8 +35,8 @@ They do not replace the phone checks below: an emulator is not your phone.
 
 ## 1. Fleet installer (PRs #67, #75, #77)
 
-1. Settings → **Fleet** → **Install / Update fleet apps** (or swipe to the
-   Fleet page → **Install / Update fleet apps**).
+1. Settings → **Fleet** → **Install / Update fleet apps** (or tap **Fleet apps**
+   on the row above the dock → **Install / Update fleet apps**).
 2. **Pass:** a summary card with pills (updates, installed, to get), then cards
    **Updates**, **Get**, **Installed** and **Can't install**. Each app is one
    row with its icon, a short version line and one **Install** or **Update**
@@ -207,7 +207,7 @@ One pass through Settings → **Home screen** (dock, icons and gestures); note a
    header is a row of short pills (tiles with no data are hidden), and the
    drawer, Settings and Install / Update are solid, with no home text showing
    through. The Fleet page shows cards, including **Get more fleet apps**.
-2. **Settings hub (#139).** Open Settings. **Pass:** a search box and nine
+2. **Settings hub (#139).** Open Settings. **Pass:** a search box and ten
    pages in four groups. Type `lock`: **Locked and hidden apps** shows. Back
    goes page → hub → closed. If VictorLaunch isn't your Home app, a card at the
    top offers to fix that.
@@ -217,10 +217,25 @@ One pass through Settings → **Home screen** (dock, icons and gestures); note a
    radio buttons for choices and setting names in the main text colour. The
    last card clears the navigation bar. **Home gestures**, **Dock & icons**
    and **Theme gallery** open with the same header.
+   Open **Add-ons**. **Pass:** ten add-ons, each with an icon, a summary and a
+   switch (Network Monitor, Recent apps and Root modules have **Open** instead;
+   Recent apps opens Home gestures and Root modules opens Mods). Switch **Router VPN** off:
+   the VPN tile leaves the Fleet page and its widget leaves the widget list;
+   switch it back on and both return. With Pyra Claw installed, **Pyra Claw
+   dashboard** → **Add widget** places Pyra Claw's widget on home.
+   With DroidCommand AI installed, **DroidCommand assistant** → **Add widget**.
+   **Pass:** Chat, Toolbox, Notes and Auto each open that DroidCommand screen;
+   **Ask** shows the Ask box over home, and DroidCommand asks you to allow the
+   question before it answers. Uninstall DroidCommand (or switch the add-on
+   off) and tap a button. **Pass:** nothing opens in DroidCommand; a note says
+   why and fleet Install / Update opens.
 3. **Drawer categories (#137).** **Pass:** the Fleet chip holds only fleet
    apps, and chips such as AI, Dev & Security and Shopping hold the apps you'd
-   expect. Long-press an app → **Move to category** → pick one. **Pass:** it
+   expect. Long-press an app → **Categories…** → pick one under **Sorted into**. **Pass:** it
    moves at once; **Automatic** puts it back.
+   Tap **+ Category**, name it *Important*, then long-press two apps →
+   **Categories…** and tick *Important*. **Pass:** the *Important* chip shows
+   both; unticking one takes it out, and **Delete category** keeps the apps.
 4. **Install / Update (#141).** Covered by section 1.
 5. **Mods (#140).** Settings → **Power tools** → **Mods**. **Pass:** each tool
    is a card with an Installed pill, **Download** and **Open**, and folding
@@ -279,8 +294,9 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
 5. **Network Monitor widget and tile.** Add the widget and the Quick Settings tile. **Pass:** the
    widget shows the network type and signal; the tile turns the monitor on and off.
 6. **Dock and pages.** Pin apps to the dock. **Pass:** the grid icon disappears; swipe up still opens
-   the drawer. Swipe to the Fleet page and back. **Pass, or note exactly where your finger starts if
-   it fails:** you get back to home; **Back to home** always works. Tap the page line: Page overview
+   the drawer. Swipe right from the first home page. **Pass:** nothing happens (no page left of home).
+   Tap **Fleet apps** above the dock. **Pass:** the Fleet dashboard opens full screen with its
+   Install buttons, icons and last-updated lines; **Back to home** and Back both close it. Tap the page line: Page overview
    opens and **Add page** adds one.
 7. **Search bar.** **Pass:** the bar above the dock opens search, the mic starts voice search, the
    assistant opens, and the store button asks which store when you have more than one (tick
@@ -326,7 +342,7 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
 Open the drawer. **Pass:** an **Arcade** chip
 holds the arcade games you have installed (Dolphin-V, Vita3K, Ship of Harkinian, VictorLink64,
 Victor Zombies) and BOZ is not in it. **Pass:** an **App stores** chip holds Play Store and F-Droid
-(or whichever stores you have). Long-press any app → **Move to category**. **Pass:** Arcade and App
+(or whichever stores you have). Long-press any app → **Categories…**. **Pass:** Arcade and App
 stores are both offered. On the Fleet page, **Get more fleet apps** → **Edit list** → **Remove**
 one app. **Pass:** it leaves the card and the Install / Update screen. On Install / Update, **⋮**
 on a row → **Remove from this list**, then tap **Refresh list**. **Pass:** both removed apps come

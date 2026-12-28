@@ -28,6 +28,30 @@ class LauncherSmokeTest {
     }
 
     @Test
+    fun switchSpacesAndReturn() {
+        Device.waitFor(By.text("Personal"), "Personal Space button").click()
+        Device.waitFor(By.text("Switch to Developer"), "Developer choice").click()
+        Device.waitFor(By.text("Developer"), "Developer Space button").click()
+        Device.waitFor(By.text("Switch to Personal"), "Personal choice").click()
+        Device.waitFor(By.text("Personal"), "restored Personal Space")
+        Device.assertHomeFocused("after Space round trip")
+    }
+
+    @Test
+    fun savedLayoutCanBeReviewedAndRestored() {
+        Device.waitFor(By.text("Personal"), "Space picker").click()
+        Device.waitFor(By.text("Save layout"), "save layout action").click()
+        Device.waitFor(By.text("Save"), "confirm save").click()
+        Device.ui.waitForIdle()
+        Device.waitFor(By.text("Personal"), "reopen Spaces").click()
+        Device.waitFor(By.text("Review saved layout"), "restore preview").click()
+        Device.waitFor(By.text("Restore"), "confirm restore").click()
+        Device.ui.waitForIdle()
+        Device.waitFor(By.text("Personal"), "restored Space")
+        Device.assertHomeFocused("after restoring Personal")
+    }
+
+    @Test
     fun home_showsAndIsNotBlank() {
         Device.assertHomeFocused("home")
         Device.assertNotBlank("home")
@@ -44,6 +68,51 @@ class LauncherSmokeTest {
         }
         Device.assertHomeFocused("after 5 Home presses")
         assertEquals("VictorLaunch restarted while Home was pressed", pid, Device.pid())
+    }
+
+    @Test
+    fun homeButton_afterOpeningAnAppFromTheDrawer_goesHomeInOnePress() {
+        openDrawer()
+        val app = firstSystemApp()
+        val name = app.text
+        app.click()
+        Device.waitForOtherAppInFront("$name, opened from the drawer")
+        SystemClock.sleep(1_000)
+        // Before 2026-12-24 this press brought back the open drawer and a second press was needed.
+        Device.pressHomeOnceExpectHome("Home after opening $name from the drawer")
+        Device.assertHomeFocused("after one Home press from $name")
+    }
+
+    @Test
+    fun settings_pageOpenedFromLowOnTheHubOpensAtItsTop() {
+        val density = Device.instrumentation.targetContext.resources.displayMetrics.density
+        for (page in listOf("Help", "Setup & backup", "Power tools")) {
+            openSettings()
+            // Scroll the hub to its end so the page is opened from low down, the case that showed
+            // pages part-way down before 2026-12-24.
+            repeat(6) { Device.ui.findObject(By.scrollable(true))?.scroll(androidx.test.uiautomator.Direction.DOWN, 1f) }
+            Device.ui.waitForIdle()
+            val row = Device.ui.findObject(By.text(page)) ?: runCatching { Device.scrollTo(page) }.getOrNull()
+            if (row == null) {
+                TestArtifacts.note("Settings hub page not found: $page")
+                continue
+            }
+            Device.clickOrRefind(row, By.text(page))
+            Device.ui.waitForIdle()
+            Device.screenshot("settings-opens-at-top-" + page.filter { it.isLetterOrDigit() })
+            val back = Device.waitFor(By.desc("Back"), "the Back button at the top of Settings → $page", 3_000)
+            val pageTop = Device.ui.findObject(By.scrollable(true))?.visibleBounds?.top ?: 0
+            val b = back.visibleBounds
+            assertTrue(
+                "Settings → $page opened part-way down: its header is at y=${b.top} (height ${b.height()}), the page starts at y=$pageTop",
+                b.height() > 0 && b.top <= pageTop + (96 * density).toInt(),
+            )
+            // Back to the hub (so Settings reopens there), then home for the next page.
+            Device.clickOrRefind(back, By.desc("Back"))
+            Device.ui.waitForIdle()
+            Device.goHome()
+        }
+        Device.assertHomeFocused("after the Settings pages")
     }
 
     @Test
@@ -75,18 +144,28 @@ class LauncherSmokeTest {
     fun settings_everyHubPageOpensAndScrollsToTheEnd() {
         val pages =
             listOf(
-                "Look & feel", "Home screen", "Search", "Fleet", "Accounts & widgets",
+                "Look & feel", "Home screen", "Search", "Fleet", "Accounts & widgets", "Add-ons",
                 "Privacy & security", "Power tools", "Setup & backup", "Help",
             )
         val pid = Device.pid()
         for (page in pages) {
             openSettings()
-            val row = Device.ui.findObject(By.text(page)) ?: runCatching { Device.scrollTo(page) }.getOrNull()
+            // The search field can be the first scrollable node. Swipe the list area
+            // directly if the accessibility scroll didn't expose the requested row.
+            val ui = Device.ui
+            var row = ui.findObject(By.text(page)) ?: runCatching { Device.scrollTo(page) }.getOrNull()
             if (row == null) {
-                TestArtifacts.note("Settings hub page not found: $page")
-                continue
+                val x = ui.displayWidth / 2
+                val low = ui.displayHeight * 4 / 5
+                val high = ui.displayHeight * 2 / 5
+                for (step in 0 until 9) {
+                    if (step < 3) ui.swipe(x, high, x, low, 30) else ui.swipe(x, low, x, high, 30)
+                    ui.waitForIdle()
+                    row = ui.findObject(By.text(page))
+                    if (row != null) break
+                }
             }
-            row.click()
+            (row ?: Device.waitFor(By.text(page), "Settings hub page $page")).click()
             Device.ui.waitForIdle()
             // Every section on the page composes as it scrolls into view; a crash in any fails here.
             repeat(15) {
@@ -106,17 +185,19 @@ class LauncherSmokeTest {
         Device.scrollTo("Open setup guide").click()
         Device.waitFor(By.text("Set up VictorLaunch"), "the setup guide")
         Device.assertNotBlank("setup-guide")
-        Device.waitFor(By.text("Later"), "the guide's Later button").click()
+        Device.waitFor(By.text("Later"), "the guide's Later button")
+        Device.clickAgain(By.text("Later"))
+        // The guide closes with an animation; let Home settle before pressing Home.
+        Device.ui.waitForIdle()
         Device.goHome()
         Device.assertHomeFocused("after closing the setup guide")
     }
 
     @Test
-    fun fleetPage_opensFromHomeSwipe() {
-        // The Fleet dashboard is the page left of the main page.
-        val ui = Device.ui
-        ui.swipe(ui.displayWidth / 6, ui.displayHeight / 2, ui.displayWidth * 5 / 6, ui.displayHeight / 2, 15)
-        ui.waitForIdle()
+    fun fleetPage_opensFromHomeButton() {
+        // The Fleet dashboard opens from the Fleet apps button above the dock, not from a swipe.
+        Device.waitFor(By.desc("Fleet apps"), "the Fleet apps button above the dock").click()
+        Device.ui.waitForIdle()
         Device.waitFor(By.text("Fleet"), "the Fleet page title")
         Device.assertNotBlank("fleet-page")
         Device.waitFor(By.text("Back to home"), "Back to home on the Fleet page").click()

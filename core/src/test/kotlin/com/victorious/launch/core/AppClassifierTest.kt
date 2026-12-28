@@ -18,12 +18,14 @@ class AppClassifierTest {
 
     @Test
     fun fleetIsByExactPackageNotPrefix() {
-        assertEquals(AppCategory.FLEET, cat("com.victorious.sms", "VictorSMS"))
-        assertEquals(AppCategory.FLEET, cat("com.victorious.launch", "VictorLaunch"))
+        // Fleet apps keep their normal category and are fleet members on top of it.
+        assertEquals(AppCategory.MESSAGING, cat("com.victorious.sms", "VictorSMS"))
+        assertTrue(AppClassifier.isFleetApp("com.victorious.sms"))
+        assertTrue(AppClassifier.isFleetApp("com.victorious.launch"))
         // The user's standalone apps share the prefix but are not fleet apps.
         assertEquals(AppCategory.READING, cat("com.victorious.akbaracademy", "Akbar Academy", productivity))
-        assertTrue(AppCategory.FLEET != cat("com.victorious.match", "MatchVictorious"))
-        assertTrue(AppCategory.FLEET != cat("com.victorious.victoryped", "VictoryPed"))
+        assertFalse(AppClassifier.isFleetApp("com.victorious.match"))
+        assertFalse(AppClassifier.isFleetApp("com.victorious.victoryped"))
         assertFalse("com.victorious.match" in AppClassifier.FLEET_PACKAGES)
         assertFalse("com.termux" in AppClassifier.FLEET_PACKAGES)
     }
@@ -33,7 +35,9 @@ class AppClassifierTest {
         val fleet = AppClassifier.fleetPackages(listOf("com.victorious.newtool", "com.victorious.match"))
         assertTrue("com.victorious.newtool" in fleet)
         assertFalse("com.victorious.match" in fleet)
-        assertEquals(AppCategory.FLEET, AppClassifier.categorize("com.victorious.newtool", "New Tool", fleetPackages = fleet))
+        assertTrue(AppClassifier.isFleetApp("com.victorious.newtool", fleet))
+        assertFalse(AppClassifier.isFleetApp("com.victorious.match", fleet))
+        assertEquals(AppCategory.OTHER, AppClassifier.categorize("com.victorious.newtool", "New Tool", fleetPackages = fleet))
     }
 
     @Test
@@ -55,18 +59,21 @@ class AppClassifierTest {
         assertEquals(AppCategory.DEV, cat("com.twofasapp", "2FAS Auth", productivity))
         assertEquals(AppCategory.DEV, cat("com.github.android", "GitHub", productivity))
         assertEquals(AppCategory.DEV, cat("com.example.api", "ApiClient", productivity))
-        assertEquals(AppCategory.DEV, cat("com.example.agent", "CodeAgent", productivity))
+        // Whole words only: "CodeAgent" no longer matches a "code" prefix; it follows what it declares.
+        assertEquals(AppCategory.PRODUCTIVITY, cat("com.example.agent", "CodeAgent", productivity))
         assertEquals(AppCategory.GAMES, cat("com.example.soh", "Ship of Harkinian"))
         assertEquals(AppCategory.TOOLS, cat("com.example.hermit", "Hermit", productivity))
     }
 
     @Test
-    fun wordsMatchAtWordStartsAndPackageSegments() {
+    fun wordsMatchWholeWordsOnly() {
         // "Notebook" has no "books"; "barcode" is not "code".
         assertEquals(AppCategory.PRODUCTIVITY, cat("com.example.notebook", "Notebook notes"))
         assertEquals(AppCategory.TOOLS, cat("com.example.barcode", "Barcode QR"))
-        assertEquals(AppCategory.SOCIAL, cat("org.telegram.messenger", "Telegram"))
-        assertEquals(AppCategory.SOCIAL, cat("com.example.messenger", "Talk"))
+        assertEquals(AppCategory.MESSAGING, cat("org.telegram.messenger", "Telegram"))
+        assertEquals(AppCategory.MESSAGING, cat("com.example.messenger", "Talk"))
+        // Plurals still match.
+        assertEquals(AppCategory.BROWSERS, cat("com.example.x", "Fast Browsers"))
     }
 
     @Test
@@ -126,5 +133,158 @@ class AppClassifierTest {
         assertTrue(AppCategory.APP_STORES != cat("org.example.notes.fdroid", "Notes"))
         // Shopping apps stay in Shopping.
         assertEquals(AppCategory.SHOPPING, cat("com.walmart.android", "Walmart"))
+    }
+
+    private fun role(pkg: String, label: String, roles: com.victorious.launch.core.launcher.RoleHints, android: Int? = null) =
+        AppClassifier.categorize(pkg, label, android, roles = roles)
+
+    @Test
+    fun browsersHaveTheirOwnCategory() {
+        listOf(
+            "com.android.chrome" to "Chrome",
+            "org.mozilla.firefox" to "Firefox",
+            "com.brave.browser" to "Brave",
+            "com.microsoft.emmx" to "Edge",
+            "com.duckduckgo.mobile.android" to "DuckDuckGo",
+            "com.opera.browser" to "Opera",
+            "com.opera.mini.native" to "Opera Mini",
+            "com.sec.android.app.sbrowser" to "Internet",
+            "com.vivaldi.browser" to "Vivaldi",
+            "org.mozilla.focus" to "Firefox Focus",
+        ).forEach { (pkg, label) -> assertEquals(pkg, AppCategory.BROWSERS, cat(pkg, label, system = true)) }
+        // An unknown browser found by Android (CATEGORY_APP_BROWSER or a generic https:// handler).
+        assertEquals(
+            AppCategory.BROWSERS,
+            role("com.example.webb", "Webb", com.victorious.launch.core.launcher.RoleHints(browsers = setOf("com.example.webb"))),
+        )
+        // A browser word in the name.
+        assertEquals(AppCategory.BROWSERS, cat("com.example.x", "Night Browser"))
+        // Victorious Browser is a fleet app and a browser.
+        assertEquals(AppCategory.BROWSERS, cat("com.victorious.browser", "Victorious Browser"))
+        assertTrue(AppClassifier.isFleetApp("com.victorious.browser"))
+    }
+
+    @Test
+    fun messagingPhoneAndContactsShareMessaging() {
+        listOf(
+            "com.whatsapp" to "WhatsApp",
+            "org.telegram.messenger" to "Telegram",
+            "org.thoughtcrime.securesms" to "Signal",
+            "com.facebook.orca" to "Messenger",
+            "com.google.android.apps.messaging" to "Messages",
+            "com.samsung.android.messaging" to "Messages",
+            "com.google.android.dialer" to "Phone",
+            "com.google.android.contacts" to "Contacts",
+            "com.victorious.sms" to "VictorSMS",
+        ).forEach { (pkg, label) -> assertEquals(pkg, AppCategory.MESSAGING, cat(pkg, label)) }
+        assertTrue(AppClassifier.isFleetApp("com.victorious.sms"))
+        // The dialer and contacts found by Android's intents.
+        assertEquals(
+            AppCategory.MESSAGING,
+            role("com.vendor.dialer", "Call", com.victorious.launch.core.launcher.RoleHints(messaging = setOf("com.vendor.dialer"))),
+        )
+        // Social networks stay in Social.
+        assertEquals(AppCategory.SOCIAL, cat("com.instagram.android", "Instagram"))
+        assertEquals(AppCategory.SOCIAL, cat("com.reddit.frontpage", "Reddit"))
+    }
+
+    @Test
+    fun photosCameraAndFilesSplitOut() {
+        assertEquals(AppCategory.PHOTOS, cat("com.google.android.apps.photos", "Photos"))
+        assertEquals(AppCategory.PHOTOS, cat("com.google.android.GoogleCamera", "Camera"))
+        assertEquals(AppCategory.PHOTOS, cat("com.example.cam", "Open Camera"))
+        assertEquals(AppCategory.PHOTOS, role("com.vendor.gallery", "Pics", com.victorious.launch.core.launcher.RoleHints(photos = setOf("com.vendor.gallery"))))
+        // Android's image category goes to Photos & Camera; audio and video stay in Media.
+        assertEquals(AppCategory.PHOTOS, cat("com.example.img", "Zorbo", 3))
+        assertEquals(AppCategory.MEDIA, cat("com.example.aud", "Zorbo", 1))
+        assertEquals(AppCategory.MEDIA, cat("com.spotify.music", "Spotify"))
+        listOf(
+            "com.google.android.apps.nbu.files" to "Files",
+            "pl.solidexplorer2" to "Solid Explorer",
+            "com.mixplorer" to "MiXplorer",
+            "com.estrongs.android.pop" to "ES File Explorer",
+            "com.sec.android.app.myfiles" to "My Files",
+            "ai.victorious.filemanager" to "VictorFiles",
+        ).forEach { (pkg, label) -> assertEquals(pkg, AppCategory.FILES, cat(pkg, label)) }
+        assertTrue(AppClassifier.isFleetApp("ai.victorious.filemanager"))
+        assertEquals(AppCategory.FILES, cat("com.example.fx", "File Manager Plus"))
+    }
+
+    @Test
+    fun walletIsMoneyAndUberEatsIsShopping() {
+        assertEquals(AppCategory.FINANCE, cat("com.google.android.apps.walletnfcrel", "Wallet"))
+        assertEquals(AppCategory.SHOPPING, cat("com.ubercab.eats", "Uber Eats"))
+        assertEquals(AppCategory.SHOPPING, cat("com.example.eats", "Uber Eats"))
+        assertEquals(AppCategory.MAPS, cat("com.ubercab", "Uber"))
+    }
+
+    @Test
+    fun prefixFalsePositivesAreGone() {
+        assertTrue(AppCategory.DEV != cat("com.example.codec", "Codec"))
+        assertTrue(AppCategory.PRODUCTIVITY != cat("com.example.driver", "Driver"))
+        assertTrue(AppCategory.MAPS != cat("com.example.tripod", "Tripod"))
+        assertTrue(AppCategory.SOCIAL != cat("com.example.sig", "Signal Strength"))
+        assertTrue(AppCategory.MESSAGING != cat("com.example.sig", "Signal Strength"))
+        assertTrue(AppCategory.DEV != cat("com.example.pv", "Photo Vault"))
+        assertEquals(AppCategory.PHOTOS, cat("com.example.pv", "Photo Vault"))
+        assertTrue(AppCategory.DEV != cat("com.example.mx", "Matrix Calculator"))
+        assertTrue(AppCategory.PRODUCTIVITY != cat("com.example.rt", "Radio Tuner"))
+    }
+
+    @Test
+    fun androidCategoryBeatsKeywords() {
+        // Declares games, even though the name says music.
+        assertEquals(AppCategory.GAMES, cat("com.example.mm", "Music Quiz", game))
+        // A role from Android beats the known-package table.
+        assertEquals(
+            AppCategory.BROWSERS,
+            role("com.google.android.apps.nbu.files", "Files", com.victorious.launch.core.launcher.RoleHints(browsers = setOf("com.google.android.apps.nbu.files"))),
+        )
+        // Email role goes to Work.
+        assertEquals(
+            AppCategory.PRODUCTIVITY,
+            role("com.example.mail", "Post", com.victorious.launch.core.launcher.RoleHints(email = setOf("com.example.mail"))),
+        )
+    }
+
+    @Test
+    fun fleetAppsShowUnderFleetAndTheirOwnChip() {
+        val chips = DrawerModel.chipsFor(cat("com.victorious.browser", "Victorious Browser"), AppClassifier.isFleetApp("com.victorious.browser"))
+        assertEquals(setOf(AppCategory.FLEET, AppCategory.BROWSERS), chips)
+        val sms = DrawerModel.chipsFor(cat("com.victorious.sms", "VictorSMS"), AppClassifier.isFleetApp("com.victorious.sms"))
+        assertEquals(setOf(AppCategory.FLEET, AppCategory.MESSAGING), sms)
+        assertEquals(setOf(AppCategory.BROWSERS), DrawerModel.chipsFor(AppCategory.BROWSERS, false))
+        assertEquals(
+            listOf(AppCategory.FLEET, AppCategory.BROWSERS, AppCategory.MESSAGING),
+            DrawerModel.presentChips(listOf(AppCategory.MESSAGING to true, AppCategory.BROWSERS to false)),
+        )
+    }
+
+    @Test
+    fun chipOrderIsTheApprovedLineup() {
+        assertEquals(
+            listOf(
+                "Fleet", "Arcade", "AI", "Browsers", "Messaging", "Social", "Media", "Photos & Camera", "Games", "Work",
+                "Dev & Security", "Tools", "Files", "App stores", "Travel", "Learn & Read", "News", "Shopping", "Money",
+                "Health", "Smart Home", "System", "Other",
+            ),
+            DrawerModel.CHIP_ORDER.map { it.title },
+        )
+        assertEquals(AppCategory.entries.size, DrawerModel.CHIP_ORDER.size)
+        // Saved names are unchanged.
+        listOf("FLEET", "TOOLS", "SOCIAL", "MEDIA", "PRODUCTIVITY", "DEV", "MAPS", "READING", "FINANCE").forEach {
+            assertTrue(it, AppCategory.entries.any { c -> c.name == it })
+        }
+    }
+
+    @Test
+    fun newCategoryPicksRoundTrip() {
+        var picks = emptyMap<String, AppCategory>()
+        picks = DrawerModel.withOverride(picks, "com.a", AppCategory.BROWSERS)
+        picks = DrawerModel.withOverride(picks, "com.b", AppCategory.MESSAGING)
+        picks = DrawerModel.withOverride(picks, "com.c", AppCategory.PHOTOS)
+        picks = DrawerModel.withOverride(picks, "com.d", AppCategory.FILES)
+        picks = DrawerModel.withOverride(picks, "com.e", AppCategory.TOOLS)
+        assertEquals(picks, DrawerModel.decodeOverrides(DrawerModel.encodeOverrides(picks)))
     }
 }

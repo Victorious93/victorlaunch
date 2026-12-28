@@ -46,7 +46,8 @@ step-by-step version.
 | **Command palette** | Type `>` in drawer search. Run commands through Shizuku, opted-in root, or Termux `RUN_COMMAND`, with saved commands and a confirm step for destructive-looking commands. Every run is an explicit tap. |
 | **GitHub widgets** | Pull requests, Actions, and releases home-screen widgets backed by `api.github.com`. The token is kept in encrypted preferences and never exported. |
 | **Device widgets** | Device info, root status, and CPU / RAM / battery widgets. |
-| **Fleet dashboard** | A home page you swipe to: install state, version, update-available (from the fleet feed), optional running state (needs usage access), and Mesh / VPN / Browser / Messaging tiles from the controller's tray. |
+| **Fleet dashboard** | Opens from the **Fleet apps** button above the dock: install state, version, update-available (from the fleet feed), optional running state (needs usage access), and Mesh / VPN / Browser / Messaging tiles from the controller's tray. |
+| **Update VictorLaunch from inside VictorLaunch** | Settings → Setup & backup → Update VictorLaunch → **Check for updates** reads the public fleet feed (`fleet-manifest` on GitHub Pages, no sign-in or token) and compares the published build with the installed one: version code and name, then the APK SHA-256 and publish time, because every debug build so far is version 1 / 0.1.0. **Download and install** saves the APK to the cache with a progress bar, checks the SHA-256 and that it is signed by the same key as the installed app, then Android asks you to confirm. If "Install unknown apps" is off, a button opens that setting. A quiet check runs at most once a day (switchable) and shows a neon banner on Home with Update and Later. The feed URL can be changed to another https link on `victorious93.github.io` or `raw.githubusercontent.com`. After the update, Home comes back. |
 | **Install your apps** | Settings → Install / Update lists every app in your fleet feed with an Install or Update button. Each download comes only from that app's own GitHub release, is checked against its checksum and pinned signer, and Android asks you to confirm. |
 | **Fleet long-press actions** | Extra actions for known fleet apps using only public intents and shortcuts the target app publishes. |
 | **Layout backup / restore** | Export launcher preferences through the system file picker; import runs a dry-run with a preview diff and needs confirmation. Secrets and risky switches are never written or enabled by an import. |
@@ -88,6 +89,32 @@ your fleet feed, a gated Network Monitor, and gated Shizuku and Mods integration
 ## Victorious fleet
 
 VictorLaunch is part of the [Victorious Framework](https://victorious-framework.pages.dev), a family of Android and PC tools by Victorious. **It works standalone; fleet integrations are optional.** Related: [droidcommand-AI](https://github.com/Victorious93/droidcommand-AI) (fleet controller), [fleet-manifest](https://github.com/Victorious93/fleet-manifest). The roster is in [victorious-fleet](https://github.com/Victorious93/victorious-fleet) and live status is in [fleet-manifest](https://github.com/Victorious93/fleet-manifest).
+
+### Fleet apps available for download
+
+The download list follows the live fleet feed from [fleet-manifest](https://victorious93.github.io/fleet-manifest/fleet-manifest.json). VictorLaunch ships a bundled copy of that feed, `core/src/main/resources/com/victorious/launch/core/fleet/fleet-catalog.json`, and uses it on the Fleet page and on Settings → Install / Update until the phone has saved the live feed. After that, the saved live feed is used, as before. Refresh the bundled copy with `python3 scripts/refresh-fleet-catalog.py` (`--check` fails when it is out of date). The script reads only public data and keeps an app only when GitHub confirms, without signing in, that its repo is public.
+
+Private repos are never listed. Team Victorious (`com.victorious.teamvictorious`) is private and is always left out, and a feed entry whose repo is private is dropped.
+
+Bundled copy from the feed generated 2026-12-27T19:08:45Z (15 apps):
+
+| App | Package | Repo | Release |
+|:--|:--|:--|:--|
+| DroidCommand AI | ai.droidcommand.app | [Victorious93/droidcommand-AI](https://github.com/Victorious93/droidcommand-AI) | v0.1.11 |
+| EDL Commander | ai.edlcommander.companion | [Victorious93/EDL-Commander](https://github.com/Victorious93/EDL-Commander) | v0.1.0-debug |
+| HackerAI Commander | ai.hackerai.companion | [Victorious93/HackerAI-Commander](https://github.com/Victorious93/HackerAI-Commander) | v0.2.0 |
+| Pyra Claw | com.victorious.pyraclaw | [Victorious93/pyra-claw](https://github.com/Victorious93/pyra-claw) | v0.1.0-debug |
+| RootForge OS (Android host) | ai.rootforge.os.debug | [Victorious93/rootforge-os](https://github.com/Victorious93/rootforge-os) | v0.3.2 |
+| VictorFiles / File-Manager | ai.victorious.filemanager.debug | [Victorious93/VictorFiles](https://github.com/Victorious93/VictorFiles) | v0.1.2 |
+| VictorGPS | com.victorious.gps | [Victorious93/victorgps](https://github.com/Victorious93/victorgps) | v0.1.0-debug |
+| Victorious Keyboard | com.victorious.keyboard.debug | [Victorious93/Victorious-Keyboard](https://github.com/Victorious93/Victorious-Keyboard) | v0.1.0-debug-40ff9765 |
+| Victorious Mesh | com.victorious.mesh | [Victorious93/victorious-mesh](https://github.com/Victorious93/victorious-mesh) | v0.1.0-debug |
+| VictorLaunch | com.victorious.launch | [Victorious93/victorlaunch](https://github.com/Victorious93/victorlaunch) | debug-latest |
+| VictorMango | com.victorious.mango | [Victorious93/victormango](https://github.com/Victorious93/victormango) | v0.1.0-debug |
+| VictorSMS | com.victorious.sms | [Victorious93/victorsms](https://github.com/Victorious93/victorsms) | v0.4.0 |
+| VictorSpoof | com.victorious.spoof | [Victorious93/victorspoof](https://github.com/Victorious93/victorspoof) | v0.1.1-debug |
+| VictorSuite | com.termux | [Victorious93/VictorSuite](https://github.com/Victorious93/VictorSuite) | v0.118.3.65 |
+| VictorTaskbar | com.victorious.taskbar | [Victorious93/victortaskbar](https://github.com/Victorious93/victortaskbar) | v0.1.0-debug |
 
 ## Contributing
 
@@ -188,7 +215,8 @@ the APK.
 
 ## Privacy
 
-`INTERNET` is declared for GitHub home-screen widgets (`https://api.github.com`)
+`INTERNET` is declared for GitHub home-screen widgets (`https://api.github.com`),
+for Update VictorLaunch (the public fleet feed on `https://victorious93.github.io`, and the VictorLaunch APK from `github.com` release pages only when you tap Download and install)
 and for URL Tools (`https://www.virustotal.com` / `https://is.gd` on an explicit
 tap, plus the user-supplied URL's hosts when you tap Expand). There is no
 telemetry. Status and backup refuse secret-like fields. The GitHub token and
@@ -199,3 +227,7 @@ Notification badges use an opt-in `NotificationListenerService` (no extra
 `uses-permission`). They stay off until you flip the in-app toggle and grant
 notification access in system Settings. Preview text stays in memory only —
 it is never logged and never included in `config.export`.
+
+## Security checks
+
+`.github/workflows/security-scan.yml` scans for committed secrets (gitleaks, full git history) and known-vulnerable dependencies (osv-scanner, plus direct Gradle dependencies) on every pull request, on pushes to `main` and weekly. It is report-only: findings show as warnings and in the run summary, with secret values redacted, and never block a merge.

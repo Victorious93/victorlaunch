@@ -82,6 +82,11 @@
           https://victorious93.github.io when you open that screen and
           downloads an APK from github.com/Victorious93 release pages only
           when you tap Install or Update.
+        - Update VictorLaunch, which reads the public fleet feed from
+          https://victorious93.github.io (at most once a day for the quiet
+          check, or when you tap Check for updates) and downloads the
+          VictorLaunch APK from github.com/Victorious93 release pages only
+          when you tap Download and install.
         - Mods, which reads https://api.github.com for the latest LSPosed,
           LSPatch, Geto or MMRL release and downloads that release file from
           github.com only when you tap Download.
@@ -148,6 +153,48 @@
         </intent>
         <intent>
             <action android:name="com.victorious.mango.action.VPN_TOGGLE" />
+        </intent>
+        <!--
+          Drawer categories: which apps are browsers, messaging, phone, contacts, gallery, camera,
+          maps and email (read once per app-list scan). The launcher already sees every package.
+        -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_BROWSER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_MESSAGING" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_CONTACTS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_GALLERY" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_MAPS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_EMAIL" />
         </intent>
         <!-- Speech recognizer services, so SpeechRecognizer can bind on Android 11+ -->
         <intent>
@@ -273,6 +320,20 @@
             android:name=".fleet.FleetInstallResultReceiver"
             android:exported="false" />
 
+        <!-- PackageInstaller's answer for the in-app VictorLaunch update. -->
+        <receiver
+            android:name=".update.SelfUpdateInstallReceiver"
+            android:exported="false" />
+
+        <!-- After VictorLaunch updates itself, return to Home. Sent only to this app. -->
+        <receiver
+            android:name=".update.SelfUpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
@@ -385,6 +446,24 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <receiver
+            android:name=".widgets.DroidCommandWidget"
+            android:exported="true"
+            android:label="@string/widget_droidcommand">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_droidcommand" />
+        </receiver>
+        <!-- Opens a DroidCommand screen or the Ask box from the widget. Only VictorLaunch starts it. -->
+        <activity
+            android:name=".widgets.DroidCommandWidgetActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <receiver
             android:name=".widgets.PcInputWidget"
             android:exported="true"

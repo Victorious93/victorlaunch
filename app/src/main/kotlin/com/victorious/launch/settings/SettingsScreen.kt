@@ -15,6 +15,7 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -228,16 +229,18 @@ fun SettingsScreen(
             }
         }
 
-    // Each page, and the main list, opens at its top instead of where the last one was left.
-    val scroll = rememberScrollState()
-    androidx.compose.runtime.LaunchedEffect(page) { scroll.scrollTo(0) }
+    // The hub keeps its own scroll position, so Back from a page lands where you were. Each page gets a
+    // fresh one and opens at its top. Before 2026-12-24 one scroll position was shared, so a page
+    // opened from low on the hub showed part-way down, with its first section out of view.
+    val hubScroll = rememberScrollState()
+    val pageScroll = remember(page) { ScrollState(0) }
     CompositionLocalProvider(LocalSettingsView provides SettingsView(page, query)) {
     Column(
         Modifier
             .fillMaxSize()
             .pageInsets()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .verticalScroll(scroll),
+            .verticalScroll(if (page == null) hubScroll else pageScroll),
     ) {
         val currentPage = page
         if (currentPage == null) {
@@ -1062,6 +1065,9 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
+        Section("VictorSpaces recovery") {
+            SpaceRecoverySettings(activity = activity, settings = settings, onNote = { note = it })
+        }
         Section("Network Monitor") {
             Text(
                 "Off until you turn it on. Watches signal and cell changes and warns about drops to 2G or sudden cell switches. Can lock the network type with Shizuku where the phone allows it.",
@@ -1113,6 +1119,24 @@ fun SettingsScreen(
             )
             Button(onClick = { activity.startActivity(UrlToolsActivity.intent(activity)) }, modifier = Modifier.padding(top = 8.dp)) { Text("URL Tools…") }
         }
+        Section("Add-ons") {
+            AddOnsList(
+                activity = activity,
+                settings = settings,
+                onClose = { close() },
+                onOpen = { id ->
+                    when (id) {
+                        com.victorious.launch.core.addons.AddOnId.NETWORK_MONITOR -> onNetwork()
+                        com.victorious.launch.core.addons.AddOnId.DEVICE_STATS -> onDevice()
+                        com.victorious.launch.core.addons.AddOnId.SEARCH_EXTRAS -> openPage(SettingsPage.SEARCH)
+                        com.victorious.launch.core.addons.AddOnId.RECENTS -> onGestures()
+                        com.victorious.launch.core.addons.AddOnId.ROOT_MODULES -> onMods()
+                        else -> {}
+                    }
+                },
+                onFleet = onFleet,
+            )
+        }
         Section("GitHub widgets") {
             Text(
                 "Sign in with GitHub, pick your repositories and add pull request, Actions and release widgets to the home screen. The token stays encrypted on this phone and is never in a backup.",
@@ -1136,6 +1160,9 @@ fun SettingsScreen(
                 fontSize = 13.sp,
             )
             Button(onClick = onFleet, modifier = Modifier.padding(top = 8.dp)) { Text("Install / Update fleet apps") }
+        }
+        Section("Update VictorLaunch") {
+            com.victorious.launch.update.SelfUpdateSection(activity)
         }
         Section("Help") {
             Button(onClick = onHelp) { Text("Open the manual") }

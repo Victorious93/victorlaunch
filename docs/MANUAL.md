@@ -202,6 +202,12 @@ Mods is a **gated** screen for four GPLv3 tools. VictorLaunch does **not** vendo
    Under the Mods switch, a status row shows how many of the four tools are installed, how many
    Xposed modules are on the phone, and which root manager app (Magisk, KernelSU, APatch) is
    installed, if any. **My modules** opens the My modules screen.
+   Below that sits the optional **Modification Center** card: it checks `com.victorious.victorroot`
+   by package and pinned signing certificate (never requesting root on startup), shows the last
+   verified framework status with its timestamp (`Unknown` when missing, stale, rebooted or denied),
+   and routes system changes to **Vector-V** and single-app rootless work to **LSPatch-V** via
+   explicit taps. Standalone **Vector-V**, **LSPatch-V**, **Geto** and **MMRL** cards stay
+   available and independent whether VictorRoot is installed or not.
 2. Enable **Mods**, read the warning, confirm.
 3. Enable the tool you want, confirm its risks.
 4. Install the stock app if it is missing (**Download**, below), then use **Open**.
@@ -323,6 +329,31 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
 
 - Swipe **up** to open the app drawer. Swipe **down** to focus search.
 - Swipe **left / right** (or the pager) for extra pages.
+- **VictorSpaces.** Tap **Personal** (or **Developer**) beside the page label, or long-press the
+  page label, to switch between two independent home layouts (pages, dock, folders and dock
+  widget). Apps, privacy controls and global settings stay shared; backup, controller bridge
+  changes and auto-placement continue to target Personal. Switching waits for Undo or pending
+  widget setup. [Certain] unit-, Robolectric- and emulator-tested. [Guessing] Not tested on a
+  phone yet.
+- **VictorSpaces recovery.** Settings → **Setup & backup** → **VictorSpaces recovery**:
+  **Export Space layouts…** (or **Share Space layouts…**) saves the Personal and Developer docks,
+  pages and folders as a versioned file (schema version 1). The file holds layouts only: no
+  widgets or widget ids, hidden or locked apps, PINs, controller pairing or keys.
+  **Import Space layouts (preview first)…** checks the file and shows which Spaces it holds, with
+  page, dock and home-item counts and anything skipped (damaged or off-grid items, widgets).
+  Nothing changes until you tap **Import**. Corrupt files, other schema versions, launcher backups
+  and files carrying secrets or grants are refused and your layouts stay as they are. Spaces not in
+  the file stay as they are, and widgets already on a Space stay.
+  Before an import, the layouts on the phone are kept as the **last working layout**.
+  **Restore last working layout** puts them back in one tap; the layouts showing now are kept
+  instead, so the roll back can be undone. **Keep current layouts as last working** accepts the
+  layouts showing now. After a clean Home start, the current layouts are kept as known-good unless
+  an import or roll back is still waiting for that choice.
+  **Safe Mode.** If Home starts and never draws 3 times in a row, each within 10 minutes of the
+  one before, VictorLaunch opens in Safe Mode: Personal Space, and the Developer, Network Monitor
+  and Mods buttons hidden. A banner on Home offers **Restore last working layout** and **Exit Safe
+  Mode**; **Leave Safe Mode** is also in the same Settings section. A clean start resets the count.
+  [Certain] unit- and Robolectric-tested. [Guessing] Not tested on a phone yet.
 - **Page scroll effect.** Settings → **Dock & icons** → **Page scroll effect** picks Slide (the
   default), Cube, Fade or Zoom for swipes between home pages and the Fleet dashboard. Borrowed from
   Nova. [Certain] the page math is unit-tested. [Guessing] Not tested on a phone; the cube's turn
@@ -389,6 +420,7 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   as one widget slot, so backups and older builds still read it. [Certain] stack add, remove and
   order are unit-tested. [Guessing] Swiping inside a widget that scrolls itself (a long list widget)
   may fight with the stack swipe; not tested on a phone yet.
+- **Long-press a widget to move, resize or remove it.** Long-press a home widget until it buzzes. It gets a glowing cyan-to-magenta outline and a small menu with **Remove**, **Resize**, **Reconfigure** (only if that widget has a settings screen) and **Done**. Keep holding after the long press and drag to move it, or lift your finger and drag it afterwards. The widget snaps to grid cells and won't land on another icon, folder or widget; if you drop it on a taken spot it stays where it was. Drag a round handle on a corner or edge to resize it in cells. Handles only appear in the directions the widget allows, and the size stays within the widget's own minimum and maximum. After a resize the widget is told its new size so it redraws. Tap **Done**, or tap an empty spot outside the widget, to leave edit mode. The first move or resize by cells fixes every item on that page to its current cell, so the rest of the page stays where it was and empty cells stay empty. Positions and sizes are saved with the home layout, survive a restart, and are kept in launcher backups and Space layout exports; older backups without them still import and keep the old flowing layout. The **⋮** menu still works as described below. [Certain] cell placement, collision checks, resize limits and backup round-trips are unit-tested. [Guessing] Not tested on a phone or emulator yet.
 - **Move or resize a widget.** **⋮** → **Move or resize** puts the widget in edit mode: drag it onto
   another item on the page and it takes that item's place (dropped past the last item, it goes last);
   drag the round handle in its bottom-right corner to change its size in cells (an outline and a
@@ -479,14 +511,27 @@ the jump.
 
 ### Drawer categories
 
-The chips under the search box sort your apps: **Fleet, Arcade, AI, Social, Media, Games, Work,
-Dev & Security, Tools, App stores, Travel, Learn & Read, News, Shopping, Money, Health, Smart Home,
-System, Other**.
-Only chips with apps show. **Fleet** holds fleet apps only, matched by exact package from the fleet
-feed and the built-in fleet list; your standalone apps (MatchVictorious, VictoryPed, Akbar Academy)
-and Termux are sorted like any other app. Other apps are sorted by a table of well-known apps, then
-by words in their name and package, and only then by the category the app declares about itself
-(many AI chat apps, clocks and e-books declare the wrong one).
+The chips under the search box sort your apps: **Fleet, Arcade, AI, Browsers, Messaging, Social,
+Media, Photos & Camera, Games, Work, Dev & Security, Tools, Files, App stores, Travel, Learn & Read,
+News, Shopping, Money, Health, Smart Home, System, Other**.
+Only chips with apps show. **Fleet** holds fleet apps, matched by exact package from the fleet feed
+and the built-in fleet list, and each fleet app also shows in its normal category: Victorious
+Browser is in Fleet and Browsers, VictorSMS in Fleet and Messaging, VictorFiles in Fleet and Files.
+Your standalone apps (MatchVictorious, VictoryPed, Akbar Academy) and Termux are sorted like any
+other app.
+
+**Browsers** holds Chrome, Firefox, Brave, Edge, DuckDuckGo, Opera, Samsung Internet and other
+browsers. **Messaging** holds SMS and chat apps (Messages, WhatsApp, Telegram, Signal, Messenger)
+together with Phone, Dialer and Contacts. **Photos & Camera** holds gallery, photo and camera apps,
+apart from music and video in **Media**. **Files** holds file managers such as Files by Google,
+Solid Explorer, MiXplorer, Samsung My Files and VictorFiles. Email stays in **Work**, and Google
+Wallet is in **Money**.
+
+Apps are sorted in this order: a category you picked for the app; your Arcade games; what Android
+says the app opens (browsers, messaging, phone, contacts, gallery, camera, maps, email); a table of
+well-known apps; the category the app declares about itself; whole words in its name and package
+(so "Codec" is not taken for a code tool and "Driver" is not taken for Drive); then System for
+system apps, else Other.
 
 **Arcade** holds your Victorious Arcade games by exact package: Dolphin-V
 (`org.dolphinemu.dolphinemu`), Vita3K (`org.vita3k.emulator`), Ship of Harkinian from
@@ -498,7 +543,7 @@ asked. Dolphin-V and Vita3K keep upstream's package names, so the upstream apps 
 Store, Obtainium, Accrescent, App Lounge, Galaxy Store and other known stores, any app that Android
 lists as an app market, and apps with words like "app store" in their name.
 
-If an app still lands in the wrong place, long-press it → **Move to category** and pick one;
+If an app still lands in the wrong place, long-press it → **Categories…** and pick one under **Sorted into**;
 **Automatic** undoes your pick. Your picks are kept on this phone and in a backup file. [Certain]
 the sorting rules are unit-tested (`AppClassifierTest`), and so is carrying picks in a backup
 (`BackupCategoryPicksTest`). [Guessing] Not tested on a phone yet.
@@ -539,7 +584,7 @@ Pressing **Home** while VictorLaunch is already in front first closes an open pa
 Settings and the rest), then goes back to the main home page. Pressing it again on the main page
 runs the action set in Settings → **Home gestures** → **Home button, again on home**: open the app
 drawer, open search, open the fleet tray, expand notifications, launch an app, lock the screen or open Recent apps.
-It does nothing until you pick one. A Home press from another app just brings you home as before.
+It does nothing until you pick one. A Home press from another app just brings you home as before, with the app drawer closed if you opened the app from it.
 Borrowed from Nova. [Certain] the decision (panel, then main page, then action) is unit-tested.
 [Guessing] Not tested on a phone yet; some phones' gesture navigation may not deliver a second Home
 press to the launcher.
@@ -641,6 +686,31 @@ content, but Android's consent screen still lists key filtering.
   your phone. [Guessing] Some phones hand the headset key straight to the media system before
   accessibility services see it; if "Last button press seen" never changes, this feature can't
   work on that phone.
+
+### Add-ons
+Settings → **Add-ons** lists the extras you can switch on or off, each with its widget and settings:
+Fleet status, DroidCommand assistant, Router VPN, Pyra Claw dashboard, Network Monitor, extra search
+results, PC keyboard and mouse, device widgets, Recent apps and Root modules. None asks for a new
+permission, and only Root modules lists anything that needs root.
+- **Off** hides the add-on's buttons and tiles (for example the Ask DroidCommand buttons, or the VPN
+  tile on the Fleet page) and takes its own widgets out of the widget list. Nothing is uninstalled
+  and its settings stay; switching it back on brings everything back.
+- **Add widget** places the add-on's widget on the home screen. The Pyra Claw dashboard is the Pyra
+  Claw app's own widget, placed through VictorLaunch.
+- An add-on that needs a fleet app (DroidCommand AI, Victorious Mesh or VictorMango, Pyra Claw) says
+  so and offers **Get it** until that app is installed and signed with a pinned key.
+- Network Monitor keeps its switch and permissions on its own screen (**Open**).
+- **Recent apps** opens Home gestures, where you set a gesture or the Home button to Recent apps.
+  It uses VictorLaunch's gesture accessibility service, not Usage Access, and needs no root.
+- **Root modules** opens Mods: VictorRoot manages Magisk, KernelSU and APatch modules, and My
+  modules lists them when root can read them. Without root it says root isn't available.
+- **DroidCommand AI widget** (from the DroidCommand assistant add-on): **Chat**, **Toolbox**,
+  **Notes** and **Auto** open those DroidCommand screens; **Ask** opens the Ask box over home, and
+  DroidCommand asks you to allow each question. Every tap checks DroidCommand's signature again;
+  without a pinned DroidCommand it opens fleet Install / Update instead. Nothing runs a command.
+- **QuickSwitch** (the Magisk module that makes a launcher the Recents screen) only works with
+  launchers that include Quickstep recents. VictorLaunch doesn't, so it isn't offered here.
+[Guessing] Not tested on a phone yet.
 
 ### Search bar
 
@@ -753,10 +823,13 @@ Settings → **Fleet theme**.
    Search matches the start of a name, the start of any word, initials and loose letter order.
    Accents don't matter ("cafe" finds Café), and a capital inside a name starts a new word, so "yt"
    finds YouTube and "app" finds WhatsApp. [Certain] unit-tested.
-   **Your own tabs.** Tap **+ Tab** in the chip row to make one, then long-press an app in **All**
-   and pick **Add to** *tab*. With your tab selected, the row under the chips has **Rename** (up to
-   30 characters), **Move left**, **Move right** and **Delete tab**, which asks first; deleting a tab
-   never uninstalls anything. [Guessing] Not tested on a phone yet.
+   **Your own categories.** Tap **+ Category** in the chip row and name it, for example
+   *Important*, or long-press any app → **Categories…** and type a name under **Your categories**.
+   An app can be in as many of your categories as you like: tick or untick them in **Categories…**,
+   or use **Add to** / **Remove from** *category* in the long-press menu. Your categories show as
+   chips before the automatic ones. With one selected, the row under the chips has **Rename** (up to
+   30 characters), **Move left**, **Move right** and **Delete category**, which asks first; deleting
+   a category never uninstalls anything. [Guessing] Not tested on a phone yet.
 
 5. Tap the **mic** in the search field to search by voice. The first time, a short note explains
    the microphone use before Android asks. Say "open Spotify" to open the top match (locked apps
@@ -872,7 +945,7 @@ Long-press a fleet app (Mesh, Mango, Victorious Browser, VictorSMS, and the othe
 
 ### Fleet dashboard
 
-Swipe right from the first home page (the line above the dock says **Fleet · swipe left for home**). This is a home-screen page, not a settings overlay. To get back, swipe left, or tap **Back to home** on that line.
+Tap the **Fleet apps** button (the hub icon) on the row above the dock. It opens full screen over home; **Back to home** or the Back gesture closes it. It used to be the page left of home; swiping left from the first home page now does nothing. A **Jump to a page** gesture that pointed at the old Fleet page opens this screen instead.
 
 For each known fleet app it shows:
 

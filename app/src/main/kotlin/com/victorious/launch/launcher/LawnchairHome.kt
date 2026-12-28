@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -50,6 +51,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
@@ -162,7 +164,9 @@ fun LawnchairWorkspace(
     val lockedFolders = settings.launcherPreferences().lockedFolders.also { layoutRev; editRev }
     val pageState = com.victorious.launch.core.launcher.PageOverview.state(items, look)
     val workspacePages = pageState.pageCount
-    val pages = workspacePages + 1 // page 0 is the Fleet dashboard; home starts at page 1
+    // The Fleet dashboard opens from its button on home, not from a page left of home.
+    val pages = workspacePages + com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES
+    var fleetOpen by remember { mutableStateOf(false) }
     // The home page you picked as main in Page overview (pager index; the first home page by default).
     val mainPagerPage = com.victorious.launch.core.launcher.PageOverview.pagerIndex(pageState.mainPage)
     val pagerState = rememberPagerState(initialPage = mainPagerPage, pageCount = { pages })
@@ -201,7 +205,10 @@ fun LawnchairWorkspace(
             GestureAction.GO_TO_MAIN_PAGE -> scope.launch { pagerState.animateScrollToPage(mainPagerPage) }
             GestureAction.PAGE_OVERVIEW -> overviewOpen = true
             GestureAction.JUMP_TO_PAGE ->
-                GestureMap.pageOf(b)?.let { page -> scope.launch { pagerState.animateScrollToPage(page.coerceIn(0, pages - 1)) } }
+                GestureMap.pageOf(b)?.let { target ->
+                    val page = com.victorious.launch.core.launcher.PageOverview.jumpPagerIndex(target)
+                    if (page == null) fleetOpen = true else scope.launch { pagerState.animateScrollToPage(page.coerceIn(0, pages - 1)) }
+                }
             GestureAction.TOGGLE_DOCK -> dockToggles.tryEmit(Unit)
             GestureAction.NOOP -> Unit
             else -> onGesture(b)
@@ -237,6 +244,40 @@ fun LawnchairWorkspace(
             },
             onDismiss = { overviewOpen = false },
         )
+    }
+    if (fleetOpen) {
+        // The Fleet dashboard, full screen over home, with the same Install buttons, icons and
+        // last-updated lines it had as the page left of home.
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { fleetOpen = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = colors.background) {
+                Column(Modifier.fillMaxSize().systemBarsPadding()) {
+                    TextButton(onClick = { fleetOpen = false }, modifier = Modifier.padding(start = 8.dp, top = 4.dp)) {
+                        Text("Back to home", color = colors.primary)
+                    }
+                    Box(Modifier.weight(1f)) {
+                        com.victorious.launch.fleet.FleetDashboardPage(
+                            settings = settings,
+                            catalog = catalog,
+                            activity = activity,
+                            tray = tray,
+                            trayNote = trayNote,
+                            onLaunchPackage = { pkg ->
+                                fleetOpen = false
+                                apps.firstOrNull { it.packageName == pkg }?.let { onLaunch(it) }
+                                    ?: catalog.launchPackage(pkg)
+                            },
+                            onOpenInstall = {
+                                fleetOpen = false
+                                onOpenFleet()
+                            },
+                        )
+                    }
+                }
+            }
+        }
     }
     var picker by remember { mutableStateOf(false) }
     var swipeRev by remember { mutableIntStateOf(0) }
@@ -464,22 +505,7 @@ fun LawnchairWorkspace(
                         cameraDistance = 12f * density
                     },
                 ) {
-                if (page == 0) {
-                    com.victorious.launch.fleet.FleetDashboardPage(
-                        settings = settings,
-                        catalog = catalog,
-                        activity = activity,
-                        tray = tray,
-                        trayNote = trayNote,
-                        onLaunchPackage = { pkg ->
-                            apps.firstOrNull { it.packageName == pkg }?.let { onLaunch(it) }
-                                ?: catalog.launchPackage(pkg)
-                        },
-                        onOpenInstall = onOpenFleet,
-                    )
-                    return@HorizontalPager
-                }
-                val workspacePage = page - 1
+                val workspacePage = page - com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES
                 Column(Modifier.fillMaxSize()) {
                 if (workspacePage == 0) {
                     com.victorious.launch.glance.GlanceStrip(settings, layoutRev)
@@ -739,10 +765,8 @@ fun LawnchairWorkspace(
                 TextButton(onClick = { showSpaces = true }) {
                     Text(currentSpace, fontSize = 12.sp)
                 }
-                if (pagerState.currentPage == 0) {
-                    TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(mainPagerPage) } }) {
-                        Text("Back to home", color = colors.primary, fontSize = 12.sp)
-                    }
+                IconButton(onClick = { fleetOpen = true }) {
+                    Icon(Icons.Outlined.Hub, contentDescription = "Fleet apps", tint = colors.secondary)
                 }
                 IconButton(onClick = { if (!refuseIfLayoutLocked(settings, activity)) overviewOpen = true }) {
                     Icon(Icons.Outlined.ViewCarousel, contentDescription = "Add, remove or reorder home pages", tint = colors.secondary)
@@ -1657,8 +1681,8 @@ private fun rememberMiniIcon(
 /** How long Undo stays offered after removing an app or folder from home. */
 const val UNDO_WINDOW_MS = 6_000L
 
-/** Pager index of the main home page; page 0 is the Fleet dashboard. */
-const val MAIN_HOME_PAGE = 1
+/** Pager index of the first home page (the Fleet dashboard is a button on home now). */
+const val MAIN_HOME_PAGE = com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES
 
 /** Shown when an edit is refused because the home layout is locked. */
 const val LAYOUT_LOCKED_NOTE = "Home layout is locked. Unlock it in Settings > Dock & icons."

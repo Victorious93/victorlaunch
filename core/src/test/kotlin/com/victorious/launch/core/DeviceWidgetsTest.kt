@@ -44,7 +44,7 @@ class DeviceWidgetsTest {
         assertEquals("1.8 GHz", CpuFreq.formatKhz(1_800_000))
         assertEquals("800 MHz", CpuFreq.formatKhz(800_000))
         assertEquals("1.8–2.4 GHz", CpuFreq.formatRange(listOf(1_800_000, 2_400_000, 2_000_000)))
-        assertEquals("freq n/a", CpuFreq.formatRange(emptyList()))
+        assertEquals("", CpuFreq.formatRange(emptyList()))
     }
 
     @Test
@@ -62,8 +62,8 @@ class DeviceWidgetsTest {
         assertEquals("32 GB free of 128 GB", StorageCopy.format(128L * 1024 * 1024 * 1024, 32L * 1024 * 1024 * 1024))
         assertEquals("2d 4h", UptimeCopy.format(((2 * 24 + 4) * 60 + 12) * 60_000L))
         assertEquals("45m", UptimeCopy.format(45 * 60_000L))
-        assertEquals("81% 32.1°C charging", BatteryCopy.format(81, 321, true))
-        assertEquals("bat n/a", BatteryCopy.format(null, null, false))
+        assertEquals("Battery 81% 32.1°C charging", BatteryCopy.format(81, 321, true))
+        assertEquals("", BatteryCopy.format(null, null, false))
         assertEquals("thermal none", ThermalStatus.label(ThermalStatus.NONE))
         assertEquals("thermal severe", ThermalStatus.label(ThermalStatus.SEVERE))
         assertEquals(WidgetAccent.DOWN, ThermalStatus.accent(ThermalStatus.CRITICAL))
@@ -165,9 +165,10 @@ class DeviceWidgetsTest {
         assertTrue(res.line1.contains("CPU 100%"))
         assertTrue(res.line1.contains("1.8") && res.line1.contains("2.4"))
         assertTrue(res.line2.contains("RAM"))
-        assertTrue(res.line2.contains("81%"))
-        assertTrue(res.line2.contains("32.1°C"))
-        assertTrue(res.line2.contains("thermal none"))
+        assertTrue(res.line2.contains("32 GB free of 128 GB") || res.line2.contains("Storage"))
+        assertTrue(res.line3.contains("81%"))
+        assertTrue(res.line3.contains("32.1°C"))
+        assertTrue(res.line3.contains("thermal none"))
         assertEquals(WidgetAccent.OK, res.accent)
 
         val hot = DeviceCopy.resources(readings.copy(batteryPercent = 10, thermalStatus = ThermalStatus.SEVERE, charging = false))
@@ -177,5 +178,71 @@ class DeviceWidgetsTest {
         assertEquals("Google Pixel", DeviceCopy.deviceName("Google", "Pixel"))
         // model already includes manufacturer
         assertEquals("Google Pixel 8", DeviceCopy.deviceName("Google", "Google Pixel 8"))
+    }
+
+    private fun baseReadings() =
+        DeviceReadings(
+            manufacturer = "OnePlus",
+            model = "HD1905",
+            release = "12",
+            sdk = 31,
+            securityPatch = "",
+            uptimeMs = 0L,
+            storageTotalBytes = 128L * 1024 * 1024 * 1024,
+            storageFreeBytes = 32L * 1024 * 1024 * 1024,
+            root = RootEvidence(existingPaths = emptyList(), installedPackages = emptySet(), optedIn = false),
+            procStatBefore = "",
+            procStatAfter = "",
+            cpuFreqKhz = listOf(2_000_000, 2_400_000),
+            meminfo = "MemTotal: 8388608 kB\nMemAvailable: 4194304 kB\n",
+            batteryPercent = 75,
+            batteryTempTenthsC = null,
+            charging = true,
+            thermalStatus = ThermalStatus.NONE,
+            cpuCoreCount = 8,
+        )
+
+    @Test
+    fun resourcesWithoutProcStatShowsCoresNotNa() {
+        val res = DeviceCopy.resources(baseReadings())
+        assertEquals("CPU 8 cores · 2–2.4 GHz", res.line1)
+        assertFalse(res.line1.contains("n/a"))
+        assertTrue(res.line2.startsWith("4"))
+        assertTrue(res.line2.contains("RAM"))
+        assertTrue(res.line2.contains("free of 128 GB"))
+        assertEquals("Battery 75% charging · thermal none", res.line3)
+    }
+
+    @Test
+    fun resourcesWithNothingReadableNeverPrintsNa() {
+        val res =
+            DeviceCopy.resources(
+                baseReadings().copy(
+                    cpuFreqKhz = emptyList(),
+                    cpuCoreCount = 0,
+                    meminfo = "",
+                    storageTotalBytes = 0L,
+                    batteryPercent = null,
+                    charging = false,
+                    thermalStatus = null,
+                ),
+            )
+        val all = listOf(res.line1, res.line2, res.line3).joinToString(" ")
+        assertFalse(all.contains("n/a"))
+        assertEquals("CPU", res.line1)
+    }
+
+    @Test
+    fun resourcesRowsFoldOnShortSlots() {
+        val res = DeviceCopy.resources(baseReadings())
+        val tall = DeviceCopy.resourceRows(res, 160)
+        assertEquals(3, tall.size)
+        assertEquals(res.line3, tall[2])
+        val short = DeviceCopy.resourceRows(res, 64)
+        assertEquals(2, short.size)
+        assertEquals(res.line1, short[0])
+        assertTrue(short[1].contains("RAM"))
+        assertTrue(short[1].contains("Battery 75%"))
+        assertEquals(2, DeviceCopy.resourceRows(res, 0).size)
     }
 }

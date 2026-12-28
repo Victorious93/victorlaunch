@@ -46,7 +46,7 @@ step-by-step version.
 | **Command palette** | Type `>` in drawer search. Run commands through Shizuku, opted-in root, or Termux `RUN_COMMAND`, with saved commands and a confirm step for destructive-looking commands. Every run is an explicit tap. |
 | **GitHub widgets** | Pull requests, Actions, and releases home-screen widgets backed by `api.github.com`. The token is kept in encrypted preferences and never exported. |
 | **Device widgets** | Device info, root status, and CPU / RAM / battery widgets. The Resources widget shows CPU (usage when readable, otherwise the core count) with the clock range, memory and storage, and battery and thermal. A short slot, such as one home row, uses tighter padding and folds the last rows together so no row is cut off; a tall slot shows three rows. Readings that can't be read are left out instead of showing "n/a". |
-| **Fleet dashboard** | A home page you swipe to: install state, version, update-available (from the fleet feed), optional running state (needs usage access), and Mesh / VPN / Browser / Messaging tiles from the controller's tray. |
+| **Fleet dashboard** | Opens from the **Fleet apps** button above the dock: install state, version, update-available (from the fleet feed), optional running state (needs usage access), and Mesh / VPN / Browser / Messaging tiles from the controller's tray. |
 | **Update VictorLaunch from inside VictorLaunch** | Settings → Setup & backup → Update VictorLaunch → **Check for updates** reads the public fleet feed (`fleet-manifest` on GitHub Pages, no sign-in or token) and compares the published build with the installed one: version code and name, then the APK SHA-256 and publish time, because every debug build so far is version 1 / 0.1.0. **Download and install** saves the APK to the cache with a progress bar, checks the SHA-256 and that it is signed by the same key as the installed app, then Android asks you to confirm. If "Install unknown apps" is off, a button opens that setting. A quiet check runs at most once a day (switchable) and shows a neon banner on Home with Update and Later. The feed URL can be changed to another https link on `victorious93.github.io` or `raw.githubusercontent.com`. After the update, Home comes back. |
 | **Install your apps** | Settings → Install / Update lists every app in your fleet feed with an Install or Update button. Each download comes only from that app's own GitHub release, is checked against its checksum and pinned signer, and Android asks you to confirm. |
 | **Fleet long-press actions** | Extra actions for known fleet apps using only public intents and shortcuts the target app publishes. |
@@ -227,3 +227,7 @@ Notification badges use an opt-in `NotificationListenerService` (no extra
 `uses-permission`). They stay off until you flip the in-app toggle and grant
 notification access in system Settings. Preview text stays in memory only —
 it is never logged and never included in `config.export`.
+
+## Security checks
+
+`.github/workflows/security-scan.yml` scans for committed secrets (gitleaks, full git history) and known-vulnerable dependencies (osv-scanner, plus direct Gradle dependencies) on every pull request, on pushes to `main` and weekly. It is report-only: findings show as warnings and in the run summary, with secret values redacted, and never block a merge.

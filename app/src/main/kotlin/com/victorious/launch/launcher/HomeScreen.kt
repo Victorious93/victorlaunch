@@ -458,6 +458,8 @@ fun HomeScreen(
             LawnchairWorkspace(
                 settings = homeSettings,
                 onRestored = { restoreRevision++ },
+                safeStartup = safeStartup,
+                onDeveloper = { if (!safeStartup && !settings.isSafeStartup()) overlay = Overlay.DEV },
                 onSpace = { target ->
                     if (safeStartup && target != AppSettings.HomeSpace.PERSONAL) {
                         android.widget.Toast.makeText(activity, "Safe Mode stays on Personal", android.widget.Toast.LENGTH_SHORT).show()

@@ -28,6 +28,24 @@ class LauncherSmokeTest {
     }
 
     @Test
+    fun shelfCanBeEnabledOpenedAndRemoved() {
+        fun toggleShelf() {
+            Device.waitFor(By.text("Personal"), "Personal Space").click()
+            Device.waitFor(By.text("Edit shortcuts"), "shortcut editor").click()
+            Device.waitFor(By.text("Shelf"), "Shelf switch").click()
+            Device.waitFor(By.text("Apply shortcuts"), "apply shortcuts").click()
+            Device.ui.waitForIdle()
+        }
+        toggleShelf()
+        Device.waitFor(By.text("Shelf"), "Shelf button above dock").click()
+        Device.waitFor(By.text("Shelf note"), "Shelf note editor")
+        Device.waitFor(By.text("Cancel"), "cancel note").click()
+        Device.ui.waitForIdle()
+        toggleShelf()
+        assertTrue("Shelf should be hidden", !Device.ui.hasObject(By.text("Shelf")))
+    }
+
+    @Test
     fun switchSpacesAndReturn() {
         Device.waitFor(By.text("Personal"), "Personal Space button").click()
         Device.waitFor(By.text("Switch to Developer"), "Developer choice").click()

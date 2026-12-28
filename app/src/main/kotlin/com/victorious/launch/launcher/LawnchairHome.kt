@@ -92,6 +92,8 @@ import com.victorious.launch.ui.FitDropdownMenu
 @Composable
 fun LawnchairWorkspace(
     onSpace: (AppSettings.HomeSpace) -> Unit,
+    safeStartup: Boolean,
+    onDeveloper: () -> Unit,
     onRestored: () -> Unit,
     settings: AppSettings,
     apps: List<LaunchableApp>,
@@ -277,13 +279,32 @@ fun LawnchairWorkspace(
         }
 
     val currentSpace = if (settings.homeSpace == AppSettings.HomeSpace.PERSONAL) "Personal" else "Developer"
+    var panelRev by remember { mutableIntStateOf(0) }
+    val panels = remember(settings, safeStartup, panelRev) {
+        if (safeStartup) emptySet() else settings.visiblePanels()
+    }
     if (showSpaces) {
         val busy = lastRemoved != null || lastDockRemoved != null || picker ||
             pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID
         val point = remember(settings) { settings.restorePoint() }
         var saving by remember { mutableStateOf(false) }
         var preview by remember { mutableStateOf(false) }
-        if (saving || (preview && point != null)) {
+        var customizing by remember { mutableStateOf(false) }
+        if (customizing && !safeStartup) {
+            SpacePanelPicker(
+                space = currentSpace,
+                selected = panels,
+                onDismiss = { customizing = false },
+                onSave = { next ->
+                    if (!busy && settings.setPanels(next)) {
+                        panelRev++
+                        showSpaces = false
+                    } else {
+                        android.widget.Toast.makeText(activity, "Finish editing or unlock the layout first", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
+        } else if (saving || (preview && point != null)) {
             val problem = if (!saving && point != null) settings.restoreProblem(point) else null
             AlertDialog(
                 onDismissRequest = { showSpaces = false },
@@ -343,6 +364,13 @@ fun LawnchairWorkspace(
                                 Text("Review saved layout")
                             }
                         }
+                    }
+                },
+                dismissButton = {
+                    if (!safeStartup) {
+                        TextButton(enabled = !busy, onClick = {
+                            if (!refuseIfLayoutLocked(settings, activity)) customizing = true
+                        }) { Text("Edit shortcuts") }
                     }
                 },
                 confirmButton = { TextButton(onClick = { showSpaces = false }) { Text("Close") } },
@@ -711,6 +739,7 @@ fun LawnchairWorkspace(
                     }
                 }
             }
+            SpacePanelRow(settings, panels, onOpenSearch, onDeveloper)
             if (look.homeSearchBar) {
                 HomeSearchBar(
                     activity = activity,

@@ -35,8 +35,8 @@ They do not replace the phone checks below: an emulator is not your phone.
 
 ## 1. Fleet installer (PRs #67, #75, #77)
 
-1. Settings → **Fleet** → **Install / Update fleet apps** (or swipe to the
-   Fleet page → **Install / Update fleet apps**).
+1. Settings → **Fleet** → **Install / Update fleet apps** (or tap **Fleet apps**
+   on the row above the dock → **Install / Update fleet apps**).
 2. **Pass:** a summary card with pills (updates, installed, to get), then cards
    **Updates**, **Get**, **Installed** and **Can't install**. Each app is one
    row with its icon, a short version line and one **Install** or **Update**
@@ -294,8 +294,9 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
 5. **Network Monitor widget and tile.** Add the widget and the Quick Settings tile. **Pass:** the
    widget shows the network type and signal; the tile turns the monitor on and off.
 6. **Dock and pages.** Pin apps to the dock. **Pass:** the grid icon disappears; swipe up still opens
-   the drawer. Swipe to the Fleet page and back. **Pass, or note exactly where your finger starts if
-   it fails:** you get back to home; **Back to home** always works. Tap the page line: Page overview
+   the drawer. Swipe right from the first home page. **Pass:** nothing happens (no page left of home).
+   Tap **Fleet apps** above the dock. **Pass:** the Fleet dashboard opens full screen with its
+   Install buttons, icons and last-updated lines; **Back to home** and Back both close it. Tap the page line: Page overview
    opens and **Add page** adds one.
 7. **Search bar.** **Pass:** the bar above the dock opens search, the mic starts voice search, the
    assistant opens, and the store button asks which store when you have more than one (tick

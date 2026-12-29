@@ -1,6 +1,7 @@
 package com.victorious.launch
 
 import android.app.Application
+import com.victorious.launch.core.launcher.SpacePanel
 import com.victorious.launch.core.backup.WorkspaceItem
 import com.victorious.launch.prefs.AppSettings
 import org.junit.Assert.assertEquals
@@ -170,5 +171,34 @@ class SpaceStorageTest {
         settings.setWorkspace(listOf(widget.copy(children = emptyList())))
         assertFalse(settings.restoreLayout(requireNotNull(settings.restorePoint())))
         assertTrue(settings.launcherPreferences().workspace.single().children.isEmpty())
+    }
+
+    @Test fun panelsAndNotesStayLocalAndRespectRecovery() {
+        val dev = settings.forHome(DEVELOPER)
+        assertTrue(settings.visiblePanels().isEmpty())
+        assertFalse(settings.saveShelfNote("before opt-in"))
+        assertTrue(dev.setPanels(setOf(SpacePanel.SHELF, SpacePanel.DEVELOPER_TOOLS)))
+        assertTrue(dev.saveShelfNote("device notes"))
+        assertFalse(dev.saveShelfNote("x".repeat(AppSettings.SHELF_LIMIT + 1)))
+        assertEquals("", settings.shelfNote())
+        assertTrue(settings.setPanels(setOf(SpacePanel.SEARCH)))
+        assertEquals(setOf(SpacePanel.SEARCH), AppSettings(context).visiblePanels())
+        assertFalse(dev.backupSettings().values.any { it.content.contains("device notes") })
+        settings.setSafeStartupState(settings.safeStartupState().copy(safeMode = true))
+        assertTrue(dev.visiblePanels().isEmpty())
+        assertEquals("", dev.shelfNote())
+        assertFalse(dev.saveShelfNote("changed"))
+        assertFalse(settings.setPanels(emptySet()))
+        settings.setSafeStartupState(settings.safeStartupState().copy(safeMode = false))
+        assertEquals("device notes", AppSettings(context).forHome(DEVELOPER).shelfNote())
+        assertTrue(dev.saveShelfNote(" "))
+        assertEquals("", dev.shelfNote())
+    }
+
+    @Test fun noUnverifiedCompanionAndNoChangesWhileLocked() {
+        assertFalse(settings.setPanels(setOf(SpacePanel.AI, SpacePanel.FLEET)))
+        settings.setHomeLayout(settings.homeLayout().copy(layoutLocked = true))
+        assertFalse(settings.setPanels(setOf(SpacePanel.SEARCH)))
+        assertTrue(settings.visiblePanels().isEmpty())
     }
 }

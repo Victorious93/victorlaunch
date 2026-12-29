@@ -210,7 +210,9 @@ and global permissions must still apply. Keep root and Xposed management in My m
    The layouts from before an import are kept as the last working layout for a one-tap roll back. Three Home starts in a row
    that never draw, within 10 minutes of each other, open Safe Mode (Personal, optional panels hidden) with a banner to
    restore the last working layout or exit Safe Mode.
-5. Optional panels. Start with search, shelf and developer shortcuts. Validate
+5. Optional panels. Personal and Developer now have independent Search, Shelf and
+   Developer tools buttons, disabled by default. Shelf supports one local note per
+   Space. Reminders and broader search are future work. Validate
    companion package and certificate before marking Fleet or AI available.
    Recheck access on every action. Never execute a command on Space selection.
 6. Expand after phone checks. Add Gaming, Fleet, AI, Vehicle, Private and Islamic

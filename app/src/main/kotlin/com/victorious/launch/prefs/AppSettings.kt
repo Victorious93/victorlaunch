@@ -1,5 +1,7 @@
 package com.victorious.launch.prefs
 
+import com.victorious.launch.core.launcher.SpacePanel
+import com.victorious.launch.core.launcher.VictorSpaces
 import android.content.Context
 import android.content.SharedPreferences
 import com.victorious.launch.core.backup.LauncherPreferences
@@ -190,6 +192,32 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
             .putLong(KEY_STARTUP_LAST_FAILURE, state.lastFailureAtMs)
             .putBoolean(KEY_SAFE_STARTUP, state.safeMode)
             .commit()
+    }
+
+    fun visiblePanels(): Set<SpacePanel> {
+        val names = prefs.getStringSet(homeSpace.key("space_panels"), emptySet()).orEmpty()
+        val choices = localPanels.filterTo(mutableSetOf()) { it.name in names }
+        return VictorSpaces.resolve(
+            homeSpace.id, mapOf(homeSpace.id to choices), localPanels, safeMode = isSafeStartup(),
+        ).panels
+    }
+
+    fun setPanels(panels: Set<SpacePanel>): Boolean {
+        if (isSafeStartup() || homeLayout().layoutLocked || !localPanels.containsAll(panels)) return false
+        prefs.edit().putStringSet(homeSpace.key("space_panels"), panels.map { it.name }.toSet()).apply()
+        return true
+    }
+
+    fun shelfNote(): String =
+        if (SpacePanel.SHELF in visiblePanels()) prefs.getString(homeSpace.key("shelf_note"), "").orEmpty() else ""
+
+    fun saveShelfNote(text: String): Boolean {
+        if (text.length > SHELF_LIMIT || SpacePanel.SHELF !in visiblePanels()) return false
+        val key = homeSpace.key("shelf_note")
+        val edit = prefs.edit()
+        if (text.isBlank()) edit.remove(key) else edit.putString(key, text)
+        edit.apply()
+        return true
     }
 
     fun isSafeStartup(): Boolean = prefs.getBoolean(KEY_SAFE_STARTUP, false)
@@ -1013,6 +1041,8 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
     data class Pairing(val packageName: String, val certSha256: String)
 
     companion object {
+        const val SHELF_LIMIT = 1000
+        private val localPanels = setOf(SpacePanel.SEARCH, SpacePanel.SHELF, SpacePanel.DEVELOPER_TOOLS)
         private const val PREFS = "launcher"
         private const val PAIRING = "pairing"
         private const val KEY_NODE_ID = "node_id"

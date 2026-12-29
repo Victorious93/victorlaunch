@@ -41,6 +41,7 @@ step-by-step version.
 
 | Feature | What it does |
 |---|---|
+| **Space shortcuts** | Tap the current Space → Edit shortcuts to add Search, Shelf or Developer tools above the dock. Each Space keeps its own buttons and one local note. [Instructions](docs/MANUAL.md#shortcuts-for-each-space) |
 | **Dev panel** | Wireless debugging toggle, quick developer toggles, animation scales, and a logcat viewer with filters and export. Writes go through `WRITE_SECURE_SETTINGS`, Shizuku, or opted-in root. See [`docs/developer-tools.md`](docs/developer-tools.md). |
 | **App inspector** | Long-press an app, then Inspect app: versions, SDK levels, install source, signing certificate SHA-256, permissions, component counts. Extract APK copies the base APK and splits into a folder you pick. |
 | **Command palette** | Type `>` in drawer search. Run commands through Shizuku, opted-in root, or Termux `RUN_COMMAND`, with saved commands and a confirm step for destructive-looking commands. Every run is an explicit tap. |

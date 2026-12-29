@@ -47,6 +47,7 @@ class WidgetHostHolder(context: Context) {
                     host.appWidgetIds.toList(),
                     workspace,
                     settings.dockWidgetId(),
+                    settings.allWidgetPageIds(),
                 )
             orphans.forEach { deleteId(it) }
             styles.keepOnly(host.appWidgetIds.toList())

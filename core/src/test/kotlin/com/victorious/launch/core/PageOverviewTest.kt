@@ -75,6 +75,6 @@ class PageOverviewTest {
         val d = PageOverview.deleteEmpty(s, 4)!!
         assertEquals(4, d.pageCount)
         assertEquals(1, d.extraPages)
-        assertEquals(1, PageOverview.pagerIndex(1))
+        assertEquals(2, PageOverview.pagerIndex(1))
     }
 }

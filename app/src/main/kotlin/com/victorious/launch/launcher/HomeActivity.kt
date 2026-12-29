@@ -178,6 +178,8 @@ class HomeActivity : FragmentActivity() {
         // The PC keyboard & mouse widget follows whether Victorious Keyboard is installed.
         lifecycleScope.launch(Dispatchers.IO) { runCatching { com.victorious.launch.widgets.PcInputWidgets.updateAll(this@HomeActivity) } }
         lifecycleScope.launch(Dispatchers.IO) { runCatching { com.victorious.launch.widgets.DroidCommandWidgets.updateAll(this@HomeActivity) } }
+        // Screen lock, Island and locked apps can change while away.
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { com.victorious.launch.widgets.SecurityWidgets.updateAll(this@HomeActivity) } }
         // One automatic launcher backup a day (Settings → Backup → Restore an automatic backup).
         lifecycleScope.launch(Dispatchers.IO) {
             com.victorious.launch.backup.AutoBackupStore.saveDailyIfDue(this@HomeActivity, appSettings)

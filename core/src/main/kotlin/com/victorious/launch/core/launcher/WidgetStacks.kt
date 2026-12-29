@@ -24,9 +24,16 @@ object WidgetStacks {
      * Widget ids the host still holds that nothing on home or in the dock uses: left behind when
      * VictorLaunch stopped between removing a widget and its Undo running out. Safe to delete.
      */
-    fun orphans(hostIds: Collection<Int>, workspace: List<WorkspaceItem>, dockWidgetId: Int?): List<Int> {
+    fun orphans(
+        hostIds: Collection<Int>,
+        workspace: List<WorkspaceItem>,
+        dockWidgetId: Int?,
+        /** Ids held elsewhere, like the widget page. */
+        alsoUsed: Collection<Int> = emptyList(),
+    ): List<Int> {
         val used = workspace.flatMap { ids(it) }.toMutableSet()
         dockWidgetId?.let { used += it }
+        used += alsoUsed
         return hostIds.filterNot { it in used }.distinct()
     }
 

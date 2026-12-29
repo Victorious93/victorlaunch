@@ -82,11 +82,10 @@ object PageOverview {
     fun setMain(s: State, page: Int): State = if (page in 0 until s.pageCount) s.copy(mainPage = page) else s
 
     /**
-     * Pages in the pager before the first home page. It was 1 while the Fleet dashboard sat left of
-     * home; the dashboard now opens from a button on home, so swiping left from the first home page
-     * does nothing.
+     * Pages in the pager before the first home page: the widget page (pager page 0). The Fleet
+     * dashboard used to sit there; it now opens from the Fleet apps button on home.
      */
-    const val LEADING_PAGES = 0
+    const val LEADING_PAGES = 1
 
     /** Pager index of a home page (0-based home page). */
     fun pagerIndex(homePage: Int): Int = homePage + LEADING_PAGES
@@ -99,7 +98,8 @@ object PageOverview {
 
     /** The line above the dock. */
     fun pagerLabel(pagerPage: Int, homePages: Int): String =
-        "Home ${pagerPage - LEADING_PAGES + 1} of $homePages · tap for pages"
+        if (pagerPage < LEADING_PAGES) "Widgets · swipe left for home"
+        else "Home ${pagerPage - LEADING_PAGES + 1} of $homePages · tap for pages"
 
     // Keep the same total page count after a move: extras fill what the items no longer reach.
     private fun fixExtras(s: State, moved: List<WorkspaceItem>): State {

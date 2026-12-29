@@ -238,3 +238,10 @@ Regression to check before Pilot handoff — [the emulator run on #225](https://
 - [ ] Add an optional shortcut to VictorSignal and an authenticated read-only summary with source and age. Show unavailable or stale data explicitly. Test missing, outdated, untrusted and uninstalled providers.
 - [ ] Display current band, rate, profile and advisory summary only when supplied and allowed. Keep sensitive details off the lock screen. Avoid duplicate alerts when users opt into a handoff.
 - [ ] Open VictorSignal for Shield details, profile confirmation, band selection and recovery. Keep modem changes and privileged diagnostics out of the widget. Never export subscriber identifiers, raw cell IDs or location.
+
+## Victorious Continuity
+
+Planned under the [shared fleet roadmap](https://github.com/Victorious93/fleet-manifest/blob/main/ROADMAP.md#victorious-continuity). Phase numbers follow the fleet plan.
+
+- [ ] **Phase 4.** Add a device picker for now-playing controls. Display the selected media session and disable unavailable actions. Keep coordinated locking a separate opt-in shortcut with a named target list and confirmation. Never offer remote unlock.
+- [ ] Test two active players, a stale target and a revoked lock grant. Only the selected player should pause. Report partial lock failures per device without retrying later.

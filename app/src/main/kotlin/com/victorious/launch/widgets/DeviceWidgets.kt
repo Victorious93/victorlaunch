@@ -58,14 +58,33 @@ object DeviceWidgets {
             } else {
                 DeviceWidgetCopy(kind, title(kind), "Waiting…", "Open Settings → Device widgets", WidgetAccent.UNKNOWN)
             }
-        mgr.updateAppWidget(widgetId, views(context, copy, widgetId))
+        mgr.updateAppWidget(widgetId, views(context, copy, widgetId, slotHeightDp(mgr, widgetId), readings != null))
     }
 
-    fun views(context: Context, copy: DeviceWidgetCopy, widgetId: Int): RemoteViews {
+    fun views(context: Context, copy: DeviceWidgetCopy, widgetId: Int, slotHeightDp: Int = 0, hasReadings: Boolean = true): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_device)
         views.setTextViewText(R.id.widget_title, copy.title)
+        var line2 = copy.line2
+        var line3 = ""
+        if (copy.kind == DeviceWidgetKind.RESOURCES && hasReadings) {
+            val rows = DeviceCopy.resourceRows(copy, slotHeightDp)
+            line2 = rows.getOrElse(1) { "" }
+            line3 = rows.getOrElse(2) { "" }
+        }
         views.setTextViewText(R.id.widget_line1, copy.line1)
-        views.setTextViewText(R.id.widget_line2, copy.line2)
+        views.setTextViewText(R.id.widget_line2, line2)
+        views.setTextViewText(R.id.widget_line3, line3)
+        views.setViewVisibility(R.id.widget_line3, if (line3.isBlank()) android.view.View.GONE else android.view.View.VISIBLE)
+        // A one-row slot on Home is about 64 dp tall; trim padding and text so every row fits.
+        if (slotHeightDp < COMPACT_BELOW_DP) {
+            val d = context.resources.displayMetrics.density
+            fun px(dp: Int) = (dp * d).toInt()
+            views.setViewPadding(R.id.widget_content, px(12), px(4), px(12), px(4))
+            views.setTextViewTextSize(R.id.widget_title, android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+            views.setTextViewTextSize(R.id.widget_refresh, android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+            views.setTextViewTextSize(R.id.widget_line1, android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+            views.setTextViewTextSize(R.id.widget_line2, android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
+        }
         val palette =
             try {
                 FleetThemeResolver.current(context, VictorLaunchApp.instance.settings).palette
@@ -83,6 +102,7 @@ object DeviceWidgets {
         views.setTextColor(R.id.widget_title, FleetThemePalettes.parseArgb(palette.secondary))
         views.setTextColor(R.id.widget_line1, color)
         views.setTextColor(R.id.widget_line2, FleetThemePalettes.parseArgb(palette.muted))
+        views.setTextColor(R.id.widget_line3, FleetThemePalettes.parseArgb(palette.muted))
         views.setTextColor(R.id.widget_refresh, FleetThemePalettes.parseArgb(palette.secondary))
         val open =
             PendingIntent.getActivity(
@@ -104,6 +124,17 @@ object DeviceWidgets {
         views.setOnClickPendingIntent(R.id.widget_refresh, refresh)
         WidgetStyler.apply(context, views, widgetId, copy.title, copy.line1, copy.line2, FleetThemePalettes.parseArgb(palette.tile), hasRefresh = true)
         return views
+    }
+
+    /** Slots shorter than this (dp) use tighter padding and smaller text. */
+    const val COMPACT_BELOW_DP = 96
+
+    /** Slot height in dp as last reported by the host; 0 when unknown (treated as a short slot). */
+    fun slotHeightDp(mgr: AppWidgetManager, widgetId: Int): Int {
+        val o = runCatching { mgr.getAppWidgetOptions(widgetId) }.getOrNull() ?: return 0
+        val minH = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        val maxH = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        return if (minH > 0) minH else maxH
     }
 
     fun schedule(context: Context) {
@@ -157,6 +188,17 @@ abstract class DeviceStatusWidget(private val kind: DeviceWidgetKind) : AppWidge
     }
 
     // No onReceive override: the refresh button targets the private DeviceRefreshReceiver.
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: android.os.Bundle,
+    ) {
+        // The slot was resized: pick three rows or two folded rows to fit.
+        DeviceWidgets.bind(context, appWidgetManager, appWidgetId, kind, null)
+        DeviceWidgets.refreshAsync(context)
+    }
 }
 
 class DeviceInfoWidget : DeviceStatusWidget(DeviceWidgetKind.INFO)

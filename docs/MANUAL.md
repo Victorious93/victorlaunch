@@ -945,7 +945,16 @@ Long-press a fleet app (Mesh, Mango, Victorious Browser, VictorSMS, and the othe
 
 ### Fleet dashboard
 
-Tap the **Fleet apps** button (the hub icon) on the row above the dock. It opens full screen over home; **Back to home** or the Back gesture closes it. It used to be the page left of home; swiping left from the first home page now does nothing. A **Jump to a page** gesture that pointed at the old Fleet page opens this screen instead.
+Tap the **Fleet apps** button (the hub icon) on the row above the dock. It opens full screen over home; **Back to home** or the Back gesture closes it. It used to be the page left of home; that page is now the widget page. A **Jump to a page** gesture that pointed at the old Fleet page opens this screen instead.
+
+### Widget page
+
+Swipe right from the first home page (the line above the dock says **Widgets · swipe left for home**; **Back to home** goes back). The page starts empty. For each fleet widget whose app is installed it shows a one-tap **Add** card: Pyra Claw dashboard, VictorLinux PC (from Victorious Browser), DroidCommand AI, Router VPN and Security status. **+ Add widget** opens the widget list, so any Android widget can go here too.
+
+- Widgets stack full width, top to bottom. Each one's **Edit** button offers **Taller**, **Shorter**, **Move up**, **Move down** and **Remove**. Up to 20 widgets.
+- The first time you add a widget from an app, Android may ask whether VictorLaunch may create widgets. No new permission is involved.
+- Each Space (Personal, Developer) has its own widget page. **Lock home layout** also locks this page.
+- **Security status** is a VictorLaunch widget: whether a screen lock is set, whether Island is set up, and how many apps are locked in VictorLaunch. A tap opens the Device screen.
 
 For each known fleet app it shows:
 
@@ -1359,6 +1368,8 @@ Allow unknown sources for VictorLaunch (Mods → Unknown-sources permission), th
 Enable Shizuku, grant its permission, and install `com.android.geto`. Root or ADB can `pm grant WRITE_SECURE_SETTINGS`; a normal app cannot.
 
 **Network tile says off / no data.**  
+The small **Network** chip at the top left of Home is separate: it follows this phone's connection and reads **Network Wi-Fi**, **Network Mobile**, **Network Ethernet**, **Network VPN** (or **Wi-Fi + VPN**), **Network offline**, or **· no internet** when the connection has no working internet. It updates as the connection changes and does not depend on Network Monitor, so Wi-Fi with airplane mode on reads **Network Wi-Fi**.
+  
 Enable Network Monitor and grant phone + location. Turn the system location toggle on. Wi-Fi-only devices have no serving cell.
 
 **Block 2G / LTE lock did nothing.**  
@@ -1389,3 +1400,13 @@ No claim. It is a heuristic. Rural GSM, carrier fallback, and a fake BTS can loo
 ## License
 
 GNU General Public License v3.0. See `LICENSE`, `NOTICE`, and `THIRD_PARTY.md`.
+
+## Shortcuts for each Space
+
+Tap **Personal** or **Developer** beside the page label. Tap **Edit shortcuts**, choose buttons and tap **Apply shortcuts**. The row appears above the dock. Swipe the row sideways on narrow screens. Clear every switch to hide it.
+
+- **Search** opens the existing drawer search. The Home search bar has its own setting.
+- **Shelf** holds one note per Space, up to 1,000 characters. Save to keep edits, or empty the field and tap **Clear note** to delete it. Hiding the button keeps the note. Notes stay on this device outside launcher exports. Anyone with access to the unlocked Space can read them.
+- **Developer tools** opens the existing panel. Opening it grants no access.
+
+All three start off. Unlock the layout to change the buttons. Safe Mode hides the row without erasing choices.

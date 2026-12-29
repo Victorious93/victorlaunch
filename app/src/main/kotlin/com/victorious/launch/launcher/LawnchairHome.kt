@@ -94,6 +94,8 @@ import com.victorious.launch.ui.FitDropdownMenu
 @Composable
 fun LawnchairWorkspace(
     onSpace: (AppSettings.HomeSpace) -> Unit,
+    safeStartup: Boolean,
+    onDeveloper: () -> Unit,
     onRestored: () -> Unit,
     settings: AppSettings,
     apps: List<LaunchableApp>,
@@ -165,7 +167,12 @@ fun LawnchairWorkspace(
     val pageState = com.victorious.launch.core.launcher.PageOverview.state(items, look)
     val workspacePages = pageState.pageCount
     // The Fleet dashboard opens from its button on home, not from a page left of home.
-    val pages = workspacePages + com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES
+    // The trackpad page, when switched on, comes after the last home page.
+    val trackpadOn = settings.isTrackpadPageEnabled().also { layoutRev }
+    val trackpadPage = if (trackpadOn) workspacePages + com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES else -1
+    val pages = workspacePages + com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES + (if (trackpadOn) 1 else 0)
+    // True while a finger is on the trackpad, so Home gestures and infinite scroll leave it alone.
+    var padTouched by remember { mutableStateOf(false) }
     var fleetOpen by remember { mutableStateOf(false) }
     // The home page you picked as main in Page overview (pager index; the first home page by default).
     val mainPagerPage = com.victorious.launch.core.launcher.PageOverview.pagerIndex(pageState.mainPage)
@@ -292,7 +299,19 @@ fun LawnchairWorkspace(
     var dockTarget by remember { mutableStateOf(false) }
     var pendingDockTarget by remember { mutableStateOf(false) }
     var dockWidgetId by remember { mutableStateOf(settings.dockWidgetId()) }
+    // True while the widget picker or an Add card was opened from the widget page.
+    var pageTarget by remember { mutableStateOf(false) }
+    var pendingPageTarget by remember { mutableStateOf(false) }
+    var widgetPageRev by remember { mutableIntStateOf(0) }
     fun placePicked(id: Int, toDock: Boolean, stack: String?) {
+        if (pendingPageTarget) {
+            pendingPageTarget = false
+            val now = settings.widgetPage()
+            val next = com.victorious.launch.core.launcher.WidgetPageLayout.add(now, id)
+            if (next == now) widgets.deleteId(id) else settings.setWidgetPage(next)
+            widgetPageRev++
+            return
+        }
         if (toDock) {
             dockWidgetId?.let { old -> if (old != id) widgets.deleteId(old) }
             settings.setDockWidgetId(id)
@@ -312,19 +331,39 @@ fun LawnchairWorkspace(
             } else if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 widgets.deleteId(id)
             }
+            pendingPageTarget = false
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             pendingDockTarget = false
             pendingStackTarget = null
         }
 
     val currentSpace = if (settings.homeSpace == AppSettings.HomeSpace.PERSONAL) "Personal" else "Developer"
+    var panelRev by remember { mutableIntStateOf(0) }
+    val panels = remember(settings, safeStartup, panelRev) {
+        if (safeStartup) emptySet() else settings.visiblePanels()
+    }
     if (showSpaces) {
         val busy = lastRemoved != null || lastDockRemoved != null || picker ||
             pendingWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID
         val point = remember(settings) { settings.restorePoint() }
         var saving by remember { mutableStateOf(false) }
         var preview by remember { mutableStateOf(false) }
-        if (saving || (preview && point != null)) {
+        var customizing by remember { mutableStateOf(false) }
+        if (customizing && !safeStartup) {
+            SpacePanelPicker(
+                space = currentSpace,
+                selected = panels,
+                onDismiss = { customizing = false },
+                onSave = { next ->
+                    if (!busy && settings.setPanels(next)) {
+                        panelRev++
+                        showSpaces = false
+                    } else {
+                        android.widget.Toast.makeText(activity, "Finish editing or unlock the layout first", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                },
+            )
+        } else if (saving || (preview && point != null)) {
             val problem = if (!saving && point != null) settings.restoreProblem(point) else null
             AlertDialog(
                 onDismissRequest = { showSpaces = false },
@@ -386,6 +425,13 @@ fun LawnchairWorkspace(
                         }
                     }
                 },
+                dismissButton = {
+                    if (!safeStartup) {
+                        TextButton(enabled = !busy, onClick = {
+                            if (!refuseIfLayoutLocked(settings, activity)) customizing = true
+                        }) { Text("Edit shortcuts") }
+                    }
+                },
                 confirmButton = { TextButton(onClick = { showSpaces = false }) { Text("Close") } },
             )
         }
@@ -394,6 +440,15 @@ fun LawnchairWorkspace(
     Box(
         Modifier
             .fillMaxSize()
+            // Sees each new touch before anything else (Initial pass) and consumes nothing. A touch
+            // that starts on the trackpad is marked by the pad afterwards, so Home gestures and
+            // infinite scroll can leave it alone.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    padTouched = false
+                }
+            }
             .pointerInput(pages, layoutRev) {
                 val threshold = 48.dp.toPx()
                 var lastTapUpMs = 0L
@@ -434,8 +489,8 @@ fun LawnchairWorkspace(
                     }
                     val gesture =
                         if (maxPointers >= 2) {
-                            GestureMap.classifyMultiTouch(startSpan, endSpan, endCy - startCy, threshold)
-                        } else if (!childConsumed) {
+                            if (padTouched) null else GestureMap.classifyMultiTouch(startSpan, endSpan, endCy - startCy, threshold)
+                        } else if (!childConsumed && !padTouched) {
                             GestureMap.classifyDrag(drag.x, drag.y, threshold)
                                 ?: run {
                                     if (upConsumed) return@run null
@@ -477,7 +532,7 @@ fun LawnchairWorkspace(
                                 pointers = maxOf(pointers, pressed.size)
                                 if (pressed.size == 1) dx += pressed[0].positionChange().x
                             }
-                            if (pointers > 1) return@awaitEachGesture
+                            if (pointers > 1 || padTouched) return@awaitEachGesture
                             val target =
                                 com.victorious.launch.core.launcher.InfiniteScroll.wrapTarget(
                                     enabled = true,
@@ -505,6 +560,33 @@ fun LawnchairWorkspace(
                         cameraDistance = 12f * density
                     },
                 ) {
+                if (page < com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES) {
+                    WidgetsPage(
+                        settings = settings,
+                        widgets = widgets,
+                        rev = widgetPageRev + layoutRev,
+                        locked = settings.homeLayout().layoutLocked,
+                        onChanged = { widgetPageRev++ },
+                        onAddProvider = { info ->
+                            pageTarget = true
+                            com.victorious.launch.widgets.WidgetRequests.pending = info.provider
+                        },
+                        onAddAny = {
+                            pageTarget = true
+                            picker = true
+                        },
+                        onLockedTap = { refuseIfLayoutLocked(settings, activity) },
+                    )
+                    return@HorizontalPager
+                }
+                if (trackpadOn && page == trackpadPage) {
+                    com.victorious.launch.trackpad.TrackpadPage(
+                        sensitivityPct = settings.trackpadSensitivityPct().also { layoutRev },
+                        accelerationPct = settings.trackpadAccelerationPct().also { layoutRev },
+                        onPadTouch = { if (it) padTouched = true },
+                    )
+                    return@HorizontalPager
+                }
                 val workspacePage = page - com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES
                 Column(Modifier.fillMaxSize()) {
                 if (workspacePage == 0) {
@@ -737,6 +819,7 @@ fun LawnchairWorkspace(
                     }
                 }
             }
+            SpacePanelRow(settings, panels, onOpenSearch, onDeveloper)
             if (look.homeSearchBar) {
                 HomeSearchBar(
                     activity = activity,
@@ -750,7 +833,9 @@ fun LawnchairWorkspace(
                 Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val label = com.victorious.launch.core.launcher.PageOverview.pagerLabel(pagerState.currentPage, workspacePages)
+                val label =
+                    if (trackpadOn && pagerState.currentPage == trackpadPage) "Trackpad · swipe back for home"
+                    else com.victorious.launch.core.launcher.PageOverview.pagerLabel(pagerState.currentPage, workspacePages)
                 Text(
                     label,
                     color = colors.muted,
@@ -764,6 +849,13 @@ fun LawnchairWorkspace(
                 )
                 TextButton(onClick = { showSpaces = true }) {
                     Text(currentSpace, fontSize = 12.sp)
+                }
+                if ((trackpadOn && pagerState.currentPage == trackpadPage) ||
+                    pagerState.currentPage < com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES
+                ) {
+                    TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(mainPagerPage) } }) {
+                        Text("Back to home", color = colors.primary, fontSize = 12.sp)
+                    }
                 }
                 IconButton(onClick = { fleetOpen = true }) {
                     Icon(Icons.Outlined.Hub, contentDescription = "Fleet apps", tint = colors.secondary)
@@ -827,6 +919,8 @@ fun LawnchairWorkspace(
                 picker = false
                 val toDock = dockTarget
                 val target = stackTarget
+                pendingPageTarget = pageTarget
+                pageTarget = false
                 dockTarget = false
                 stackTarget = null
                 pendingDockTarget = toDock
@@ -871,6 +965,7 @@ fun LawnchairWorkspace(
                     picker = false
                     dockTarget = false
                     stackTarget = null
+                    pageTarget = false
                 },
                 onPick = { info -> startPick(info) },
             )

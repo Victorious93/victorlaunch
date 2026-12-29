@@ -65,6 +65,7 @@ object DeviceSnapshotter {
             procStatBefore = before,
             procStatAfter = after,
             cpuFreqKhz = cpuFreqs(),
+            cpuCoreCount = cpuCoreCount(),
             meminfo = meminfo(context),
             batteryPercent = bat.first,
             batteryTempTenthsC = bat.second,
@@ -94,6 +95,16 @@ object DeviceSnapshotter {
             val raw = readText("${core.absolutePath}/cpufreq/scaling_cur_freq")
             raw.trim().toLongOrNull()?.takeIf { it > 0L }
         }
+    }
+
+    private fun cpuCoreCount(): Int {
+        val listed =
+            try {
+                File("/sys/devices/system/cpu").listFiles { _, name -> name.matches(Regex("cpu\\d+")) }?.size ?: 0
+            } catch (_: Exception) {
+                0
+            }
+        return if (listed > 0) listed else Runtime.getRuntime().availableProcessors()
     }
 
     private fun storage(): Pair<Long, Long> {

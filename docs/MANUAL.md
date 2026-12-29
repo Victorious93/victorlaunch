@@ -945,7 +945,16 @@ Long-press a fleet app (Mesh, Mango, Victorious Browser, VictorSMS, and the othe
 
 ### Fleet dashboard
 
-Tap the **Fleet apps** button (the hub icon) on the row above the dock. It opens full screen over home; **Back to home** or the Back gesture closes it. It used to be the page left of home; swiping left from the first home page now does nothing. A **Jump to a page** gesture that pointed at the old Fleet page opens this screen instead.
+Tap the **Fleet apps** button (the hub icon) on the row above the dock. It opens full screen over home; **Back to home** or the Back gesture closes it. It used to be the page left of home; that page is now the widget page. A **Jump to a page** gesture that pointed at the old Fleet page opens this screen instead.
+
+### Widget page
+
+Swipe right from the first home page (the line above the dock says **Widgets · swipe left for home**; **Back to home** goes back). The page starts empty. For each fleet widget whose app is installed it shows a one-tap **Add** card: Pyra Claw dashboard, VictorLinux PC (from Victorious Browser), DroidCommand AI, Router VPN and Security status. **+ Add widget** opens the widget list, so any Android widget can go here too.
+
+- Widgets stack full width, top to bottom. Each one's **Edit** button offers **Taller**, **Shorter**, **Move up**, **Move down** and **Remove**. Up to 20 widgets.
+- The first time you add a widget from an app, Android may ask whether VictorLaunch may create widgets. No new permission is involved.
+- Each Space (Personal, Developer) has its own widget page. **Lock home layout** also locks this page.
+- **Security status** is a VictorLaunch widget: whether a screen lock is set, whether Island is set up, and how many apps are locked in VictorLaunch. A tap opens the Device screen.
 
 For each known fleet app it shows:
 

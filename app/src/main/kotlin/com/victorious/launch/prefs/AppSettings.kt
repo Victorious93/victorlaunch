@@ -852,6 +852,22 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         prefs.edit().putInt(homeSpace.key(KEY_DOCK_WIDGET), id ?: -1).apply()
     }
 
+    /** Widgets on the widget page left of home, top to bottom, for this Space. */
+    fun widgetPage(): List<com.victorious.launch.core.launcher.WidgetPageEntry> =
+        com.victorious.launch.core.launcher.WidgetPageLayout.decode(prefs.getString(homeSpace.key(KEY_WIDGET_PAGE), null))
+
+    fun setWidgetPage(list: List<com.victorious.launch.core.launcher.WidgetPageEntry>) {
+        prefs.edit().putString(homeSpace.key(KEY_WIDGET_PAGE), com.victorious.launch.core.launcher.WidgetPageLayout.encode(list)).apply()
+    }
+
+    /** Widget ids on the widget page of every Space, so none is freed as unused. */
+    fun allWidgetPageIds(): List<Int> =
+        HomeSpace.entries.flatMap { space ->
+            com.victorious.launch.core.launcher.WidgetPageLayout.ids(
+                com.victorious.launch.core.launcher.WidgetPageLayout.decode(prefs.getString(space.key(KEY_WIDGET_PAGE), null)),
+            )
+        }
+
     /** Per-app icon (from any installed pack) and label edits. Not secret; kept in launcher prefs. */
     fun iconOverrides(): Map<String, com.victorious.launch.core.launcher.IconOverride> =
         com.victorious.launch.core.launcher.IconOverrides.decode(prefs.getString(KEY_ICON_OVERRIDES, null))
@@ -1054,6 +1070,7 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         private const val KEY_USAGE = "search_usage_scores"
         private const val KEY_SEARCH_SETTINGS = "search_settings_enabled"
         private const val KEY_DOCK_WIDGET = "dock_widget_id"
+        private const val KEY_WIDGET_PAGE = "widget_page"
         private const val KEY_ICON_OVERRIDES = "icon_overrides"
         private const val KEY_SEARCH_CALC = "search_calculator_enabled"
         private const val KEY_SEARCH_WEB = "search_web_fallback_enabled"

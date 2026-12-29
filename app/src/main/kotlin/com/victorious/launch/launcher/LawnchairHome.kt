@@ -297,7 +297,19 @@ fun LawnchairWorkspace(
     var dockTarget by remember { mutableStateOf(false) }
     var pendingDockTarget by remember { mutableStateOf(false) }
     var dockWidgetId by remember { mutableStateOf(settings.dockWidgetId()) }
+    // True while the widget picker or an Add card was opened from the widget page.
+    var pageTarget by remember { mutableStateOf(false) }
+    var pendingPageTarget by remember { mutableStateOf(false) }
+    var widgetPageRev by remember { mutableIntStateOf(0) }
     fun placePicked(id: Int, toDock: Boolean, stack: String?) {
+        if (pendingPageTarget) {
+            pendingPageTarget = false
+            val now = settings.widgetPage()
+            val next = com.victorious.launch.core.launcher.WidgetPageLayout.add(now, id)
+            if (next == now) widgets.deleteId(id) else settings.setWidgetPage(next)
+            widgetPageRev++
+            return
+        }
         if (toDock) {
             dockWidgetId?.let { old -> if (old != id) widgets.deleteId(old) }
             settings.setDockWidgetId(id)
@@ -317,6 +329,7 @@ fun LawnchairWorkspace(
             } else if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 widgets.deleteId(id)
             }
+            pendingPageTarget = false
             pendingWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
             pendingDockTarget = false
             pendingStackTarget = null
@@ -519,6 +532,25 @@ fun LawnchairWorkspace(
                         cameraDistance = 12f * density
                     },
                 ) {
+                if (page < com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES) {
+                    WidgetsPage(
+                        settings = settings,
+                        widgets = widgets,
+                        rev = widgetPageRev + layoutRev,
+                        locked = settings.homeLayout().layoutLocked,
+                        onChanged = { widgetPageRev++ },
+                        onAddProvider = { info ->
+                            pageTarget = true
+                            com.victorious.launch.widgets.WidgetRequests.pending = info.provider
+                        },
+                        onAddAny = {
+                            pageTarget = true
+                            picker = true
+                        },
+                        onLockedTap = { refuseIfLayoutLocked(settings, activity) },
+                    )
+                    return@HorizontalPager
+                }
                 if (trackpadOn && page == trackpadPage) {
                     com.victorious.launch.trackpad.TrackpadPage(
                         sensitivityPct = settings.trackpadSensitivityPct().also { layoutRev },
@@ -789,7 +821,9 @@ fun LawnchairWorkspace(
                 TextButton(onClick = { showSpaces = true }) {
                     Text(currentSpace, fontSize = 12.sp)
                 }
-                if (trackpadOn && pagerState.currentPage == trackpadPage) {
+                if ((trackpadOn && pagerState.currentPage == trackpadPage) ||
+                    pagerState.currentPage < com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES
+                ) {
                     TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(mainPagerPage) } }) {
                         Text("Back to home", color = colors.primary, fontSize = 12.sp)
                     }
@@ -856,6 +890,8 @@ fun LawnchairWorkspace(
                 picker = false
                 val toDock = dockTarget
                 val target = stackTarget
+                pendingPageTarget = pageTarget
+                pageTarget = false
                 dockTarget = false
                 stackTarget = null
                 pendingDockTarget = toDock
@@ -900,6 +936,7 @@ fun LawnchairWorkspace(
                     picker = false
                     dockTarget = false
                     stackTarget = null
+                    pageTarget = false
                 },
                 onPick = { info -> startPick(info) },
             )

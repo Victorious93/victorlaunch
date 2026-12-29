@@ -194,6 +194,18 @@ class LauncherSmokeTest {
     }
 
     @Test
+    fun widgetPage_opensFromHomeSwipe() {
+        // The widget page is left of the first home page and starts empty.
+        val ui = Device.ui
+        ui.swipe(ui.displayWidth / 6, ui.displayHeight / 2, ui.displayWidth * 5 / 6, ui.displayHeight / 2, 15)
+        ui.waitForIdle()
+        Device.waitFor(By.text("+ Add widget"), "+ Add widget on the widget page")
+        Device.assertNotBlank("widget-page")
+        Device.waitFor(By.text("Back to home"), "Back to home on the widget page").click()
+        Device.assertHomeFocused("after leaving the widget page")
+    }
+
+    @Test
     fun fleetPage_opensFromHomeButton() {
         // The Fleet dashboard opens from the Fleet apps button above the dock, not from a swipe.
         Device.waitFor(By.desc("Fleet apps"), "the Fleet apps button above the dock").click()

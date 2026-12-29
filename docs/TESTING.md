@@ -294,7 +294,9 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
 5. **Network Monitor widget and tile.** Add the widget and the Quick Settings tile. **Pass:** the
    widget shows the network type and signal; the tile turns the monitor on and off.
 6. **Dock and pages.** Pin apps to the dock. **Pass:** the grid icon disappears; swipe up still opens
-   the drawer. Swipe right from the first home page. **Pass:** nothing happens (no page left of home).
+   the drawer. Swipe right from the first home page. **Pass:** the widget page opens, empty, with Add cards
+   for installed fleet widgets and **+ Add widget**; tap **Add** on Security status and allow it.
+   **Pass:** it appears; **Edit** → **Taller** grows it and **Remove** takes it away.
    Tap **Fleet apps** above the dock. **Pass:** the Fleet dashboard opens full screen with its
    Install buttons, icons and last-updated lines; **Back to home** and Back both close it. Tap the page line: Page overview
    opens and **Add page** adds one.

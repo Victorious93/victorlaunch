@@ -245,3 +245,11 @@ Planned under the [shared fleet roadmap](https://github.com/Victorious93/fleet-m
 
 - [ ] **Phase 4.** Add a device picker for now-playing controls. Display the selected media session and disable unavailable actions. Keep coordinated locking a separate opt-in shortcut with a named target list and confirmation. Never offer remote unlock.
 - [ ] Test two active players, a stale target and a revoked lock grant. Only the selected player should pause. Report partial lock failures per device without retrying later.
+
+## Mobile AI · optional quick actions in Spaces
+
+Planned · 26 December 2026 · [Fleet comparison protocol](https://github.com/Victorious93/fleet-manifest/blob/main/docs/specs/MOBILE_AI.md)
+
+- [ ] Let the owner add shortcuts for selected-text rewrite, translation, transcription and image questions. Discover installed capabilities and show unavailable actions as disabled with a setup link.
+- [ ] Preview the destination app and processing location before handoff. Use explicit intents and temporary access to the selected item only. Keep sensitive text out of shortcuts, recents and the lock screen.
+- [ ] Test a missing provider, a revoked URI, a cancelled handoff and switching Spaces. None may silently choose a remote provider or launch an action twice.

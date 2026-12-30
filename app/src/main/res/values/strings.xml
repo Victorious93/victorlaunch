@@ -49,6 +49,10 @@
     <string name="island_wipe_done">Island was erased because the phone wasn\'t unlocked in time. The inactivity wipe is now off.</string>
     <string name="battery_alert_channel">Low battery</string>
     <string name="battery_alert_channel_description">One alert when the battery drops to the level you picked in VictorLaunch Settings, from 2 to 14 percent.</string>
+    <string name="widget_droidcommand">DroidCommand AI</string>
+    <string name="widget_droidcommand_desc">Chat, Toolbox, Notes, Automation and Ask, in DroidCommand AI</string>
+    <string name="widget_security">Security status</string>
+    <string name="widget_security_desc">Screen lock, Island and locked apps</string>
 </resources>
 
 

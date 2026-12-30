@@ -99,6 +99,24 @@ class HomeActivity : FragmentActivity() {
         }
     }
 
+    /**
+     * A D-pad or keyboard arrow can reach Compose while the focused item is being removed (a screen
+     * closing, a list changing). Compose's focus search then throws
+     * "ActiveParent must have a focusedChild" and the launcher crashes (seen in the emulator
+     * monkey run on main, 2026-12-27). Drop that one key instead of crashing.
+     */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        try {
+            super.dispatchKeyEvent(event)
+        } catch (e: IllegalStateException) {
+            if (e.message?.contains("focusedChild") == true) {
+                android.util.Log.w("VictorLaunch", "Ignored a focus-search crash on key " + event.keyCode)
+                true
+            } else {
+                throw e
+            }
+        }
+
     override fun onNewIntent(intent: Intent) {
         // Read before super: once the new intent is handled, focus no longer tells the two cases apart.
         val arrival =
@@ -159,6 +177,9 @@ class HomeActivity : FragmentActivity() {
         }
         // The PC keyboard & mouse widget follows whether Victorious Keyboard is installed.
         lifecycleScope.launch(Dispatchers.IO) { runCatching { com.victorious.launch.widgets.PcInputWidgets.updateAll(this@HomeActivity) } }
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { com.victorious.launch.widgets.DroidCommandWidgets.updateAll(this@HomeActivity) } }
+        // Screen lock, Island and locked apps can change while away.
+        lifecycleScope.launch(Dispatchers.IO) { runCatching { com.victorious.launch.widgets.SecurityWidgets.updateAll(this@HomeActivity) } }
         // One automatic launcher backup a day (Settings → Backup → Restore an automatic backup).
         lifecycleScope.launch(Dispatchers.IO) {
             com.victorious.launch.backup.AutoBackupStore.saveDailyIfDue(this@HomeActivity, appSettings)

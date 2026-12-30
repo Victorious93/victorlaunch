@@ -93,6 +93,8 @@ No new permissions in any of these. One PR each.
 
 Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnchair tree (`docs/LAWNCHAIR_REBASE.md`); treat as a separate decision, not a queue item.
 
+Add-ons phases 2 to 4 (owner said "Build them", 2026-12-27): Recent apps and Root modules rows on the Add-ons page, and the DroidCommand AI widget (Chat, Toolbox, Notes, Automation, Ask). QuickSwitch for Recents is not buildable on this tree: QuickSwitch only hands Recents to launchers that ship Quickstep, which needs the Lawnchair tree above. Still open: a VictorLinux PC status widget, which belongs in Victorious Browser (it holds the PC pairing), and DroidCommand recent tasks and pending approvals, which DroidCommand doesn't share yet.
+
 ## Nova 8.1.1 review (2026-12-23)
 
 The owner sent the Nova Launcher 8.1.1 APK to see what VictorLaunch could use. Only the manifest and the settings text were read to list features; no code was decompiled, and no Nova code, layouts, strings, icons or other assets are copied. Each item is rebuilt from scratch in VictorLaunch's own code. Already done or queued from Nova: R5, R6, R12 to R14, N2, N4, N5, N7, N8, N10, N12, N13, N15. One PR each.
@@ -208,7 +210,9 @@ and global permissions must still apply. Keep root and Xposed management in My m
    The layouts from before an import are kept as the last working layout for a one-tap roll back. Three Home starts in a row
    that never draw, within 10 minutes of each other, open Safe Mode (Personal, optional panels hidden) with a banner to
    restore the last working layout or exit Safe Mode.
-5. Optional panels. Start with search, shelf and developer shortcuts. Validate
+5. Optional panels. Personal and Developer now have independent Search, Shelf and
+   Developer tools buttons, disabled by default. Shelf supports one local note per
+   Space. Reminders and broader search are future work. Validate
    companion package and certificate before marking Fleet or AI available.
    Recheck access on every action. Never execute a command on Space selection.
 6. Expand after phone checks. Add Gaming, Fleet, AI, Vehicle, Private and Islamic
@@ -226,6 +230,21 @@ Test two apps named Notes, personal and work copies, a locked profile, a removed
 Reference — [OpenUltron review](https://github.com/codeWithNitish01/OpenUltron/tree/81de965a08a1bfbfb7838745d6d1d7ab04ad233a).
 
 Regression to check before Pilot handoff — [the emulator run on #225](https://github.com/Victorious93/victorlaunch/actions/runs/51692396878/job/159794845149) reported Home still in focus after tapping Contacts in Island. The [refreshed #225 run](https://github.com/Victorious93/victorlaunch/actions/runs/51889346415/job/160427225276) and [CI548](https://github.com/Victorious93/victorlaunch/actions/runs/51899271251/job/160459502850) passed `WorkProfileLaunchTest` with Contacts in work user 10. Warm-profile repetition and physical-device verification remain outstanding. Require Contacts in the selected work user. If Home retains focus, report an unverified launch and stop without retrying in Personal.
+
+
+## Network Monitor and optional VictorSignal integration
+
+- [ ] Keep standalone signal, transport and downgrade indicators. Preserve existing settings and controls until replacement behavior is tested.
+- [ ] Add an optional shortcut to VictorSignal and an authenticated read-only summary with source and age. Show unavailable or stale data explicitly. Test missing, outdated, untrusted and uninstalled providers.
+- [ ] Display current band, rate, profile and advisory summary only when supplied and allowed. Keep sensitive details off the lock screen. Avoid duplicate alerts when users opt into a handoff.
+- [ ] Open VictorSignal for Shield details, profile confirmation, band selection and recovery. Keep modem changes and privileged diagnostics out of the widget. Never export subscriber identifiers, raw cell IDs or location.
+
+## Victorious Continuity
+
+Planned under the [shared fleet roadmap](https://github.com/Victorious93/fleet-manifest/blob/main/ROADMAP.md#victorious-continuity). Phase numbers follow the fleet plan.
+
+- [ ] **Phase 4.** Add a device picker for now-playing controls. Display the selected media session and disable unavailable actions. Keep coordinated locking a separate opt-in shortcut with a named target list and confirmation. Never offer remote unlock.
+- [ ] Test two active players, a stale target and a revoked lock grant. Only the selected player should pause. Report partial lock failures per device without retrying later.
 
 ## Mobile AI · optional quick actions in Spaces
 

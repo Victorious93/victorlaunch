@@ -41,12 +41,16 @@ step-by-step version.
 
 | Feature | What it does |
 |---|---|
+| **Space shortcuts** | Tap the current Space → Edit shortcuts to add Search, Shelf or Developer tools above the dock. Each Space keeps its own buttons and one local note. [Instructions](docs/MANUAL.md#shortcuts-for-each-space) |
 | **Dev panel** | Wireless debugging toggle, quick developer toggles, animation scales, and a logcat viewer with filters and export. Writes go through `WRITE_SECURE_SETTINGS`, Shizuku, or opted-in root. See [`docs/developer-tools.md`](docs/developer-tools.md). |
 | **App inspector** | Long-press an app, then Inspect app: versions, SDK levels, install source, signing certificate SHA-256, permissions, component counts. Extract APK copies the base APK and splits into a folder you pick. |
 | **Command palette** | Type `>` in drawer search. Run commands through Shizuku, opted-in root, or Termux `RUN_COMMAND`, with saved commands and a confirm step for destructive-looking commands. Every run is an explicit tap. |
 | **GitHub widgets** | Pull requests, Actions, and releases home-screen widgets backed by `api.github.com`. The token is kept in encrypted preferences and never exported. |
-| **Device widgets** | Device info, root status, and CPU / RAM / battery widgets. |
-| **Fleet dashboard** | A home page you swipe to: install state, version, update-available (from the fleet feed), optional running state (needs usage access), and Mesh / VPN / Browser / Messaging tiles from the controller's tray. |
+| **Device widgets** | Device info, root status, and CPU / RAM / battery widgets. The Resources widget shows CPU (usage when readable, otherwise the core count) with the clock range, memory and storage, and battery and thermal. A short slot, such as one home row, uses tighter padding and folds the last rows together so no row is cut off; a tall slot shows three rows. Readings that can't be read are left out instead of showing "n/a". |
+| **Widget page** | Swipe right from the first home page: starts empty, with one-tap Add cards for installed fleet widgets (Pyra Claw, VictorLinux PC, DroidCommand AI, Router VPN, Security status) and + Add widget for any Android widget. |
+| **Fleet dashboard** | Opens from the **Fleet apps** button above the dock: install state, version, update-available (from the fleet feed), optional running state (needs usage access), and Mesh / VPN / Browser / Messaging tiles from the controller's tray. |
+| **Trackpad page** | A Home page after the last home page, on by default (Settings → Dock & icons → Trackpad page, with pointer speed and acceleration). A large pad with a neon cyan-to-magenta ring on dark charcoal: drag to move the pointer, tap to left click, two-finger tap to right click, two-finger drag to scroll, double-tap and hold to drag. Left, Middle and Right buttons sit under the pad, then a Keyboard button that opens the phone keyboard; the pad shrinks to the space above the keyboard, typed characters go as text and Backspace, Enter, arrows, Tab and Esc as keys. A status chip shows USB, Bluetooth or not connected. Input goes to Victorious Keyboard over its HID link, only after the keyboard's signing certificate is checked, and nothing is sent while no PC is connected. Swiping outside the pad changes pages. The Victorious Keyboard side of the link is not built yet, so the page shows "Victorious Keyboard isn't connected yet". Not tried on a phone or with a PC. |
+| **Update VictorLaunch from inside VictorLaunch** | Settings → Setup & backup → Update VictorLaunch → **Check for updates** reads the public fleet feed (`fleet-manifest` on GitHub Pages, no sign-in or token) and compares the published build with the installed one: version code and name, then the APK SHA-256 and publish time, because every debug build so far is version 1 / 0.1.0. **Download and install** saves the APK to the cache with a progress bar, checks the SHA-256 and that it is signed by the same key as the installed app, then Android asks you to confirm. If "Install unknown apps" is off, a button opens that setting. A quiet check runs at most once a day (switchable) and shows a neon banner on Home with Update and Later. The feed URL can be changed to another https link on `victorious93.github.io` or `raw.githubusercontent.com`. After the update, Home comes back. |
 | **Install your apps** | Settings → Install / Update lists every app in your fleet feed with an Install or Update button. Each download comes only from that app's own GitHub release, is checked against its checksum and pinned signer, and Android asks you to confirm. |
 | **Fleet long-press actions** | Extra actions for known fleet apps using only public intents and shortcuts the target app publishes. |
 | **Layout backup / restore** | Export launcher preferences through the system file picker; import runs a dry-run with a preview diff and needs confirmation. Secrets and risky switches are never written or enabled by an import. |
@@ -61,6 +65,7 @@ step-by-step version.
 | **Per-app icons and labels** | Long-press an app → Edit icon and label: rename it, or pick its icon from any installed icon pack, searchable by name. Applies on home, dock, drawer and folders; Reset undoes it. |
 | **Icon swipe actions** | Long-press a home-screen app → Swipe-up action: a swipe up on that icon opens another app, the drawer, search, notifications, the fleet tray or locks the screen, while a tap still opens the app. |
 | **Widget stacks** | Several widgets in one home-screen spot; swipe up or down to move between them. Each widget's ⋮ menu makes a stack, adds to it, or removes a widget or the whole stack. |
+| **Edit home widgets** | Long-press a home widget to open edit mode: a glowing outline and a small menu with **Remove**, **Resize**, **Reconfigure** (only when the widget has a configure screen) and **Done**. Keep holding and drag, or drag afterwards, to move it onto free cells. It snaps to the grid and will not overlap another item. |
 | **At a Glance** | A strip on the first home page with the date, next alarm, next calendar event (opt-in, needs Calendar) and charging or low battery. Tap a line to open the matching app. Settings → At a Glance. |
 | **Contacts in search** | Optional, off by default. Drawer search lists up to three matching contacts by name or number, with Call and Text buttons that open the dialer or messaging app with the number filled in. Needs Contacts permission, asked after an explanation; nothing is stored. |
 | **App shortcuts in search** | Drawer search finds the shortcuts apps publish (a Spotify playlist, a Slack channel, a Maps destination) and opens them with one tap, Sesame style. Needs VictorLaunch as the default home app. |
@@ -76,7 +81,8 @@ step-by-step version.
 | **Home look** | Hide the status bar on home or use dark status icons, a wallpaper that moves with the pages, an app open animation (Zoom, Fade, Slide up or None), folder preview styles (Grid, Stack, Fan, Line) and folder backgrounds, infinite scroll and a dark-theme schedule. |
 | **Gestures and the Home button** | Any home gesture, or Home pressed on the main page, can open the drawer, search, an app or one of its shortcuts, Recent apps, quick settings, the VictorSuite terminal, the DroidCommand toolbox or chat, jump to a page, go to the main page, show or hide the dock, or lock the screen. |
 | **Page overview** | Reorder home pages, add an empty page, delete an empty one with Undo, and pick the main page home opens on. |
-| **Drawer extras** | Most used row, New chip for recent installs, A to Z scroll bar, remember position, close after launch, and categories you can correct per app. |
+| **Drawer extras** | Most used row, New chip for recent installs, A to Z scroll bar, remember position, close after launch, and categories you can correct per app. Drawer chips include **Browsers**, **Messaging**, **Photos & Camera** and **Files**. A fleet app shows under **Fleet** and also under its normal chip, for example Victorious Browser under Fleet and Browsers. |
+| **Add-ons** | The Add-ons page lists **Recent apps** (opens Home gestures) and **Root modules** (opens Mods). The DroidCommand assistant add-on has a home widget with **Chat**, **Toolbox**, **Notes**, **Auto** and **Ask**. Each button re-checks that add-on and DroidCommand's signature when tapped. Without a trusted DroidCommand it opens fleet Install / Update. |
 | **Settings per app** | Long-press an app → Settings while open: developer options, USB or wireless debugging, animation speed and more change only while that app is open and come back when you return home. Needs `WRITE_SECURE_SETTINGS`, granted once through Shizuku. |
 | **DroidCommand fleet actions** | DroidCommand can list the fleet apps' long-press actions (`fleet.actions.list`) and open one (`fleet.action.open`) only after you tap Allow on the phone. VPN switches are never opened this way. |
 | **Mesh / Router VPN toggles** | Mesh VPN on/off (Victorious Mesh) and Router VPN on/off (VictorMango) in fleet long-press and the dashboard tiles. Shown only when the target app's published shortcut or intent resolves at runtime; never a silent toggle and not a bridge op. |
@@ -88,6 +94,32 @@ your fleet feed, a gated Network Monitor, and gated Shizuku and Mods integration
 ## Victorious fleet
 
 VictorLaunch is part of the [Victorious Framework](https://victorious-framework.pages.dev), a family of Android and PC tools by Victorious. **It works standalone; fleet integrations are optional.** Related: [droidcommand-AI](https://github.com/Victorious93/droidcommand-AI) (fleet controller), [fleet-manifest](https://github.com/Victorious93/fleet-manifest). The roster is in [victorious-fleet](https://github.com/Victorious93/victorious-fleet) and live status is in [fleet-manifest](https://github.com/Victorious93/fleet-manifest).
+
+### Fleet apps available for download
+
+The download list follows the live fleet feed from [fleet-manifest](https://victorious93.github.io/fleet-manifest/fleet-manifest.json). VictorLaunch ships a bundled copy of that feed, `core/src/main/resources/com/victorious/launch/core/fleet/fleet-catalog.json`, and uses it on the Fleet page and on Settings → Install / Update until the phone has saved the live feed. After that, the saved live feed is used, as before. Refresh the bundled copy with `python3 scripts/refresh-fleet-catalog.py` (`--check` fails when it is out of date). The script reads only public data and keeps an app only when GitHub confirms, without signing in, that its repo is public.
+
+Private repos are never listed. Team Victorious (`com.victorious.teamvictorious`) is private and is always left out, and a feed entry whose repo is private is dropped.
+
+Bundled copy from the feed generated 2026-12-27T19:08:45Z (15 apps):
+
+| App | Package | Repo | Release |
+|:--|:--|:--|:--|
+| DroidCommand AI | ai.droidcommand.app | [Victorious93/droidcommand-AI](https://github.com/Victorious93/droidcommand-AI) | v0.1.11 |
+| EDL Commander | ai.edlcommander.companion | [Victorious93/EDL-Commander](https://github.com/Victorious93/EDL-Commander) | v0.1.0-debug |
+| HackerAI Commander | ai.hackerai.companion | [Victorious93/HackerAI-Commander](https://github.com/Victorious93/HackerAI-Commander) | v0.2.0 |
+| Pyra Claw | com.victorious.pyraclaw | [Victorious93/pyra-claw](https://github.com/Victorious93/pyra-claw) | v0.1.0-debug |
+| RootForge OS (Android host) | ai.rootforge.os.debug | [Victorious93/rootforge-os](https://github.com/Victorious93/rootforge-os) | v0.3.2 |
+| VictorFiles / File-Manager | ai.victorious.filemanager.debug | [Victorious93/VictorFiles](https://github.com/Victorious93/VictorFiles) | v0.1.2 |
+| VictorGPS | com.victorious.gps | [Victorious93/victorgps](https://github.com/Victorious93/victorgps) | v0.1.0-debug |
+| Victorious Keyboard | com.victorious.keyboard.debug | [Victorious93/Victorious-Keyboard](https://github.com/Victorious93/Victorious-Keyboard) | v0.1.0-debug-40ff9765 |
+| Victorious Mesh | com.victorious.mesh | [Victorious93/victorious-mesh](https://github.com/Victorious93/victorious-mesh) | v0.1.0-debug |
+| VictorLaunch | com.victorious.launch | [Victorious93/victorlaunch](https://github.com/Victorious93/victorlaunch) | debug-latest |
+| VictorMango | com.victorious.mango | [Victorious93/victormango](https://github.com/Victorious93/victormango) | v0.1.0-debug |
+| VictorSMS | com.victorious.sms | [Victorious93/victorsms](https://github.com/Victorious93/victorsms) | v0.4.0 |
+| VictorSpoof | com.victorious.spoof | [Victorious93/victorspoof](https://github.com/Victorious93/victorspoof) | v0.1.1-debug |
+| VictorSuite | com.termux | [Victorious93/VictorSuite](https://github.com/Victorious93/VictorSuite) | v0.118.3.65 |
+| VictorTaskbar | com.victorious.taskbar | [Victorious93/victortaskbar](https://github.com/Victorious93/victortaskbar) | v0.1.0-debug |
 
 ## Contributing
 
@@ -188,7 +220,8 @@ the APK.
 
 ## Privacy
 
-`INTERNET` is declared for GitHub home-screen widgets (`https://api.github.com`)
+`INTERNET` is declared for GitHub home-screen widgets (`https://api.github.com`),
+for Update VictorLaunch (the public fleet feed on `https://victorious93.github.io`, and the VictorLaunch APK from `github.com` release pages only when you tap Download and install)
 and for URL Tools (`https://www.virustotal.com` / `https://is.gd` on an explicit
 tap, plus the user-supplied URL's hosts when you tap Expand). There is no
 telemetry. Status and backup refuse secret-like fields. The GitHub token and
@@ -199,3 +232,12 @@ Notification badges use an opt-in `NotificationListenerService` (no extra
 `uses-permission`). They stay off until you flip the in-app toggle and grant
 notification access in system Settings. Preview text stays in memory only —
 it is never logged and never included in `config.export`.
+
+## Security checks
+
+`.github/workflows/security-scan.yml` scans for committed secrets (gitleaks, full git history) and known-vulnerable dependencies (osv-scanner, plus direct Gradle dependencies) on every pull request, on pushes to `main` and weekly. It is report-only: findings show as warnings and in the run summary, with secret values redacted, and never block a merge.
+
+
+### Fleet Guide planning note
+
+The [Network Monitor roadmap](ROADMAP.md#network-monitor-and-optional-victorsignal-integration) keeps basic monitoring standalone. Optional VictorSignal summaries and shortcuts are planned. This entry changes no launcher behavior.

@@ -36,25 +36,39 @@ object Device {
 
     /** Presses Home and waits for the home screen, skipping the first-run guide if it opens. */
     fun goHome(): Boolean {
-        ui.pressHome()
+        // Let whatever screen is closing settle before pressing Home: a press while a screen is
+        // still animating away can land while the window is being replaced.
         ui.waitForIdle()
         var sawSetup = false
-        if (ui.wait(Until.hasObject(By.text("Set up VictorLaunch")), 3_000)) {
-            sawSetup = true
-            TestArtifacts.note("First-run setup guide opened by itself")
-            clickText("Skip setup") || clickText("Later")
-        }
-        // A Home press while another app is in front brings VictorLaunch back and closes the app
-        // drawer; a screen such as Settings closes on the next press.
-        var presses = 1
-        while (!has(By.desc("Settings"), 3_000) && presses < 3) {
+        var presses = 0
+        while (presses < 3) {
             ui.pressHome()
             ui.waitForIdle()
             presses++
+            if (ui.wait(Until.hasObject(By.text("Set up VictorLaunch")), if (presses == 1) 3_000 else 500) == true) {
+                sawSetup = true
+                TestArtifacts.note("First-run setup guide opened by itself")
+                // The guide closes itself after the tap, so the button can go stale mid-click.
+                if (!clickText("Skip setup")) clickText("Later")
+                ui.waitForIdle()
+            }
+            // A Home press while another app is in front brings VictorLaunch back and closes the app
+            // drawer; a screen such as Settings closes on the next press.
+            if (homeShowing()) break
         }
-        if (presses > 1) TestArtifacts.note("Home needed $presses presses to show the home screen (window: ${focusedWindow()})")
+        if (presses > 1) TestArtifacts.note("Home needed $presses presses to show the home screen (window: " + focusedWindow() + ")")
         waitFor(By.desc("Settings"), "the home screen toolbar (Settings button)")
         return sawSetup
+    }
+
+    /** True when the home screen toolbar is on screen and VictorLaunch has focus. */
+    private fun homeShowing(): Boolean {
+        if (!has(By.desc("Settings"), 3_000)) return false
+        val deadline = SystemClock.uptimeMillis() + 3_000
+        while (!focusedWindow().contains(PKG) && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(250)
+        }
+        return focusedWindow().contains(PKG)
     }
 
     /**
@@ -111,15 +125,58 @@ object Device {
         timeoutMs: Long = 3_000,
     ): Boolean = ui.wait(Until.hasObject(selector), timeoutMs) == true
 
-    fun clickText(text: String): Boolean {
-        val obj = ui.findObject(By.text(text)) ?: return false
-        obj.click()
-        ui.waitForIdle()
-        return true
+    /**
+     * Clicks the object matching [selector], finding it again on every try. UiAutomator throws
+     * StaleObjectException when the node it found is replaced before the click lands (for example
+     * the setup guide closing), so a stale click re-finds the object instead of failing the test.
+     * Returns false when nothing matches.
+     */
+    fun clickAgain(
+        selector: BySelector,
+        tries: Int = 4,
+    ): Boolean {
+        repeat(tries) { attempt ->
+            val obj = ui.findObject(selector)
+            if (obj == null) {
+                // Gone after an earlier click landed: treat that as done.
+                return attempt > 0
+            }
+            try {
+                obj.click()
+                ui.waitForIdle()
+                return true
+            } catch (e: androidx.test.uiautomator.StaleObjectException) {
+                TestArtifacts.note("Stale object on click (try " + (attempt + 1) + "), finding it again")
+                SystemClock.sleep(300)
+                ui.waitForIdle()
+            }
+        }
+        return false
     }
 
+    /** Clicks [obj], and if it went stale, finds it again with [selector] and clicks that. */
+    fun clickOrRefind(
+        obj: UiObject2?,
+        selector: BySelector,
+    ): Boolean {
+        if (obj != null) {
+            try {
+                obj.click()
+                ui.waitForIdle()
+                return true
+            } catch (e: androidx.test.uiautomator.StaleObjectException) {
+                TestArtifacts.note("Stale object on click, finding it again")
+                SystemClock.sleep(300)
+            }
+        }
+        return clickAgain(selector)
+    }
+
+    fun clickText(text: String): Boolean = clickAgain(By.text(text))
+
     fun clickDesc(desc: String) {
-        waitFor(By.desc(desc), "\"$desc\" button").click()
+        waitFor(By.desc(desc), "\"$desc\" button")
+        if (!clickAgain(By.desc(desc))) waitFor(By.desc(desc), "\"$desc\" button").click()
         ui.waitForIdle()
     }
 

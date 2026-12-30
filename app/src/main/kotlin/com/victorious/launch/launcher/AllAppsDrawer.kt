@@ -199,7 +199,7 @@ fun AllAppsDrawer(
     // Editing the selected user tab: its new name while renaming, or a pending delete.
     var renameTabText by remember(section) { mutableStateOf<String?>(null) }
     var confirmDeleteTab by remember(section) { mutableStateOf(false) }
-    val categories = remember(apps) { DrawerModel.presentCategories(apps.map { it.category }) }
+    val categories = remember(apps) { DrawerModel.presentChips(apps.map { it.category to it.fleetMember }) }
     // Apps installed in the last week, newest first (the New chip). Read once per app list.
     val newApps = remember(apps) { DrawerModel.recentlyInstalled(apps.map { it.component to it.firstInstallMs }, System.currentTimeMillis()) }
     val source0 = if (tab == 0) apps else islandApps
@@ -226,7 +226,9 @@ fun AllAppsDrawer(
                 val pk = userTabs.firstOrNull { "user:" + it.id == section }?.packages.orEmpty().toSet()
                 source.filter { it.packageName in pk }
             } else {
-                source.filter { "cat:" + it.category.name == section }
+                source.filter { app ->
+                    DrawerModel.chipsFor(app.category, app.fleetMember).any { "cat:" + it.name == section }
+                }
             }
         }
     LaunchedEffect(openTopMatch, filtered) {
@@ -448,9 +450,29 @@ fun AllAppsDrawer(
         val fullCellH = ((maxHeight - 8.dp * (look.drawerRows - 1)) / look.drawerRows).coerceAtLeast(56.dp)
         val screenCellH =
             ((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp * 0.62f) / look.drawerRows).coerceAtLeast(72.dp)
+        // Remember the tallest cell height the full (not searching) grid has had. Opening search from
+        // the home search bar focuses the field, so the keyboard is already up and the grid area
+        // shorter before the first letter is typed. Remembering that shorter height made every
+        // search result cell as small as 56dp, which squashed the icons and clipped the app names.
         val stableCellH = remember(look.drawerRows) { arrayOfNulls<androidx.compose.ui.unit.Dp>(1) }
-        if (query.isBlank()) stableCellH[0] = fullCellH
-        val cellH = if (query.isBlank()) fullCellH else stableCellH[0] ?: screenCellH
+        if (query.isBlank()) {
+            val seen = stableCellH[0]
+            if (seen == null || fullCellH > seen) stableCellH[0] = fullCellH
+        }
+        // Room for the icon, the cell padding and, when labels are on, the name under the icon.
+        val cellIconDp = ((52 * look.iconScalePct + 50) / 100).dp
+        val cellLabelDp = if (look.showLabels) 4.dp + (look.labelSizeSp * 1.6f).dp else 0.dp
+        val minCellH = cellIconDp + 12.dp + cellLabelDp + 4.dp
+        val keptCellH = maxOf(stableCellH[0] ?: screenCellH, minCellH)
+        val squeezed = stableCellH[0]?.let { fullCellH < it } ?: false
+        val cellH =
+            when {
+                // Searching: keep the size from before the keyboard and the search.
+                query.isNotBlank() -> keptCellH
+                // Keyboard up before typing: don't shrink the icons either.
+                squeezed -> keptCellH
+                else -> fullCellH
+            }
         @Composable
         fun DrawerCell(app: LaunchableApp) {
             androidx.compose.foundation.layout.Box(Modifier.height(cellH), contentAlignment = androidx.compose.ui.Alignment.Center) {

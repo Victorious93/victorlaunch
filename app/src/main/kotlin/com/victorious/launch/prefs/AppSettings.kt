@@ -1,5 +1,7 @@
 package com.victorious.launch.prefs
 
+import com.victorious.launch.core.launcher.SpacePanel
+import com.victorious.launch.core.launcher.VictorSpaces
 import android.content.Context
 import android.content.SharedPreferences
 import com.victorious.launch.core.backup.LauncherPreferences
@@ -192,6 +194,32 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
             .commit()
     }
 
+    fun visiblePanels(): Set<SpacePanel> {
+        val names = prefs.getStringSet(homeSpace.key("space_panels"), emptySet()).orEmpty()
+        val choices = localPanels.filterTo(mutableSetOf()) { it.name in names }
+        return VictorSpaces.resolve(
+            homeSpace.id, mapOf(homeSpace.id to choices), localPanels, safeMode = isSafeStartup(),
+        ).panels
+    }
+
+    fun setPanels(panels: Set<SpacePanel>): Boolean {
+        if (isSafeStartup() || homeLayout().layoutLocked || !localPanels.containsAll(panels)) return false
+        prefs.edit().putStringSet(homeSpace.key("space_panels"), panels.map { it.name }.toSet()).apply()
+        return true
+    }
+
+    fun shelfNote(): String =
+        if (SpacePanel.SHELF in visiblePanels()) prefs.getString(homeSpace.key("shelf_note"), "").orEmpty() else ""
+
+    fun saveShelfNote(text: String): Boolean {
+        if (text.length > SHELF_LIMIT || SpacePanel.SHELF !in visiblePanels()) return false
+        val key = homeSpace.key("shelf_note")
+        val edit = prefs.edit()
+        if (text.isBlank()) edit.remove(key) else edit.putString(key, text)
+        edit.apply()
+        return true
+    }
+
     fun isSafeStartup(): Boolean = prefs.getBoolean(KEY_SAFE_STARTUP, false)
 
 
@@ -333,6 +361,35 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
     fun setAddOn(id: com.victorious.launch.core.addons.AddOnId, on: Boolean) {
         val next = addOnChoices() + (id to on)
         prefs.edit().putString(KEY_ADD_ONS, com.victorious.launch.core.addons.AddOnCatalog.encode(next)).apply()
+    }
+
+    /** Trackpad page on Home (after the last home page). On by default. */
+    fun isTrackpadPageEnabled(): Boolean = prefs.getBoolean(KEY_TRACKPAD_PAGE, true)
+
+    fun setTrackpadPageEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_TRACKPAD_PAGE, enabled).apply()
+    }
+
+    /** Trackpad pointer speed, percent of finger movement (25 to 300). */
+    fun trackpadSensitivityPct(): Int =
+        prefs.getInt(KEY_TRACKPAD_SENSITIVITY, 100)
+            .coerceIn(com.victorious.launch.core.trackpad.MoveBatcher.SENSITIVITY)
+
+    fun setTrackpadSensitivityPct(pct: Int) {
+        prefs.edit()
+            .putInt(KEY_TRACKPAD_SENSITIVITY, pct.coerceIn(com.victorious.launch.core.trackpad.MoveBatcher.SENSITIVITY))
+            .apply()
+    }
+
+    /** Trackpad acceleration, 0 (off) to 100. */
+    fun trackpadAccelerationPct(): Int =
+        prefs.getInt(KEY_TRACKPAD_ACCEL, 0)
+            .coerceIn(com.victorious.launch.core.trackpad.MoveBatcher.ACCELERATION)
+
+    fun setTrackpadAccelerationPct(pct: Int) {
+        prefs.edit()
+            .putInt(KEY_TRACKPAD_ACCEL, pct.coerceIn(com.victorious.launch.core.trackpad.MoveBatcher.ACCELERATION))
+            .apply()
     }
 
     fun isNetworkMonitorEnabled(): Boolean = prefs.getBoolean(KEY_NET_MONITOR, false)
@@ -560,7 +617,14 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
     }
 
     fun setWorkspace(items: List<WorkspaceItem>) {
-        prefs.edit().putString(homeSpace.key(KEY_WORKSPACE), encodeWorkspace(items)).apply()
+        // A newly pinned or restored item on a page whose widgets were placed by cells gets a free cell.
+        val settled =
+            com.victorious.launch.core.launcher.WidgetGrid.settle(
+                items,
+                launcherPreferences().gridColumns,
+                homeLayout().homeRows,
+            )
+        prefs.edit().putString(homeSpace.key(KEY_WORKSPACE), encodeWorkspace(settled)).apply()
     }
 
     fun setHidden(packages: Set<String>) {
@@ -681,6 +745,7 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
                         widgetId = if (o.has("widgetId")) o.optInt("widgetId") else null,
                         spanX = o.optInt("spanX", 1),
                         spanY = o.optInt("spanY", 1),
+                        placed = o.optBoolean("placed", false),
                     ),
                 )
             }
@@ -703,6 +768,7 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
             if (item.title != null) obj.put("title", item.title)
             if (item.children.isNotEmpty()) obj.put("children", JSONArray(item.children))
             if (item.widgetId != null) obj.put("widgetId", item.widgetId)
+            if (item.placed) obj.put("placed", true)
             arr.put(obj)
         }
         return arr.toString()
@@ -813,6 +879,22 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
     fun setDockWidgetId(id: Int?) {
         prefs.edit().putInt(homeSpace.key(KEY_DOCK_WIDGET), id ?: -1).apply()
     }
+
+    /** Widgets on the widget page left of home, top to bottom, for this Space. */
+    fun widgetPage(): List<com.victorious.launch.core.launcher.WidgetPageEntry> =
+        com.victorious.launch.core.launcher.WidgetPageLayout.decode(prefs.getString(homeSpace.key(KEY_WIDGET_PAGE), null))
+
+    fun setWidgetPage(list: List<com.victorious.launch.core.launcher.WidgetPageEntry>) {
+        prefs.edit().putString(homeSpace.key(KEY_WIDGET_PAGE), com.victorious.launch.core.launcher.WidgetPageLayout.encode(list)).apply()
+    }
+
+    /** Widget ids on the widget page of every Space, so none is freed as unused. */
+    fun allWidgetPageIds(): List<Int> =
+        HomeSpace.entries.flatMap { space ->
+            com.victorious.launch.core.launcher.WidgetPageLayout.ids(
+                com.victorious.launch.core.launcher.WidgetPageLayout.decode(prefs.getString(space.key(KEY_WIDGET_PAGE), null)),
+            )
+        }
 
     /** Per-app icon (from any installed pack) and label edits. Not secret; kept in launcher prefs. */
     fun iconOverrides(): Map<String, com.victorious.launch.core.launcher.IconOverride> =
@@ -959,6 +1041,8 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
     data class Pairing(val packageName: String, val certSha256: String)
 
     companion object {
+        const val SHELF_LIMIT = 1000
+        private val localPanels = setOf(SpacePanel.SEARCH, SpacePanel.SHELF, SpacePanel.DEVELOPER_TOOLS)
         private const val PREFS = "launcher"
         private const val PAIRING = "pairing"
         private const val KEY_NODE_ID = "node_id"
@@ -968,6 +1052,9 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         private const val KEY_SHIZUKU = "shizuku_enabled"
         private const val KEY_MODS_MASTER = "mods_master_enabled"
         private const val KEY_NET_MONITOR = "network_monitor_enabled"
+        private const val KEY_TRACKPAD_PAGE = "trackpad_page_enabled"
+        private const val KEY_TRACKPAD_SENSITIVITY = "trackpad_sensitivity_pct"
+        private const val KEY_TRACKPAD_ACCEL = "trackpad_acceleration_pct"
         private const val KEY_ADD_ONS = "add_ons"
         private const val KEY_NET_BLOCK_2G = "network_block_2g"
         private const val KEY_NET_LOCK_LTE_NR = "network_lock_lte_nr"
@@ -1013,6 +1100,7 @@ class AppSettings private constructor(context: Context, val homeSpace: HomeSpace
         private const val KEY_USAGE = "search_usage_scores"
         private const val KEY_SEARCH_SETTINGS = "search_settings_enabled"
         private const val KEY_DOCK_WIDGET = "dock_widget_id"
+        private const val KEY_WIDGET_PAGE = "widget_page"
         private const val KEY_ICON_OVERRIDES = "icon_overrides"
         private const val KEY_SEARCH_CALC = "search_calculator_enabled"
         private const val KEY_SEARCH_WEB = "search_web_fallback_enabled"

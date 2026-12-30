@@ -420,6 +420,7 @@ ideas: pages, dock, folders, widgets, icon packs, gestures). It is
   as one widget slot, so backups and older builds still read it. [Certain] stack add, remove and
   order are unit-tested. [Guessing] Swiping inside a widget that scrolls itself (a long list widget)
   may fight with the stack swipe; not tested on a phone yet.
+- **Long-press a widget to move, resize or remove it.** Long-press a home widget until it buzzes. It gets a glowing cyan-to-magenta outline and a small menu with **Remove**, **Resize**, **Reconfigure** (only if that widget has a settings screen) and **Done**. Keep holding after the long press and drag to move it, or lift your finger and drag it afterwards. The widget snaps to grid cells and won't land on another icon, folder or widget; if you drop it on a taken spot it stays where it was. Drag a round handle on a corner or edge to resize it in cells. Handles only appear in the directions the widget allows, and the size stays within the widget's own minimum and maximum. After a resize the widget is told its new size so it redraws. Tap **Done**, or tap an empty spot outside the widget, to leave edit mode. The first move or resize by cells fixes every item on that page to its current cell, so the rest of the page stays where it was and empty cells stay empty. Positions and sizes are saved with the home layout, survive a restart, and are kept in launcher backups and Space layout exports; older backups without them still import and keep the old flowing layout. The **⋮** menu still works as described below. [Certain] cell placement, collision checks, resize limits and backup round-trips are unit-tested. [Guessing] Not tested on a phone or emulator yet.
 - **Move or resize a widget.** **⋮** → **Move or resize** puts the widget in edit mode: drag it onto
   another item on the page and it takes that item's place (dropped past the last item, it goes last);
   drag the round handle in its bottom-right corner to change its size in cells (an outline and a
@@ -510,14 +511,27 @@ the jump.
 
 ### Drawer categories
 
-The chips under the search box sort your apps: **Fleet, Arcade, AI, Social, Media, Games, Work,
-Dev & Security, Tools, App stores, Travel, Learn & Read, News, Shopping, Money, Health, Smart Home,
-System, Other**.
-Only chips with apps show. **Fleet** holds fleet apps only, matched by exact package from the fleet
-feed and the built-in fleet list; your standalone apps (MatchVictorious, VictoryPed, Akbar Academy)
-and Termux are sorted like any other app. Other apps are sorted by a table of well-known apps, then
-by words in their name and package, and only then by the category the app declares about itself
-(many AI chat apps, clocks and e-books declare the wrong one).
+The chips under the search box sort your apps: **Fleet, Arcade, AI, Browsers, Messaging, Social,
+Media, Photos & Camera, Games, Work, Dev & Security, Tools, Files, App stores, Travel, Learn & Read,
+News, Shopping, Money, Health, Smart Home, System, Other**.
+Only chips with apps show. **Fleet** holds fleet apps, matched by exact package from the fleet feed
+and the built-in fleet list, and each fleet app also shows in its normal category: Victorious
+Browser is in Fleet and Browsers, VictorSMS in Fleet and Messaging, VictorFiles in Fleet and Files.
+Your standalone apps (MatchVictorious, VictoryPed, Akbar Academy) and Termux are sorted like any
+other app.
+
+**Browsers** holds Chrome, Firefox, Brave, Edge, DuckDuckGo, Opera, Samsung Internet and other
+browsers. **Messaging** holds SMS and chat apps (Messages, WhatsApp, Telegram, Signal, Messenger)
+together with Phone, Dialer and Contacts. **Photos & Camera** holds gallery, photo and camera apps,
+apart from music and video in **Media**. **Files** holds file managers such as Files by Google,
+Solid Explorer, MiXplorer, Samsung My Files and VictorFiles. Email stays in **Work**, and Google
+Wallet is in **Money**.
+
+Apps are sorted in this order: a category you picked for the app; your Arcade games; what Android
+says the app opens (browsers, messaging, phone, contacts, gallery, camera, maps, email); a table of
+well-known apps; the category the app declares about itself; whole words in its name and package
+(so "Codec" is not taken for a code tool and "Driver" is not taken for Drive); then System for
+system apps, else Other.
 
 **Arcade** holds your Victorious Arcade games by exact package: Dolphin-V
 (`org.dolphinemu.dolphinemu`), Vita3K (`org.vita3k.emulator`), Ship of Harkinian from
@@ -676,7 +690,8 @@ content, but Android's consent screen still lists key filtering.
 ### Add-ons
 Settings → **Add-ons** lists the extras you can switch on or off, each with its widget and settings:
 Fleet status, DroidCommand assistant, Router VPN, Pyra Claw dashboard, Network Monitor, extra search
-results, PC keyboard and mouse, and device widgets. None needs root or a new permission.
+results, PC keyboard and mouse, device widgets, Recent apps and Root modules. None asks for a new
+permission, and only Root modules lists anything that needs root.
 - **Off** hides the add-on's buttons and tiles (for example the Ask DroidCommand buttons, or the VPN
   tile on the Fleet page) and takes its own widgets out of the widget list. Nothing is uninstalled
   and its settings stay; switching it back on brings everything back.
@@ -685,6 +700,16 @@ results, PC keyboard and mouse, and device widgets. None needs root or a new per
 - An add-on that needs a fleet app (DroidCommand AI, Victorious Mesh or VictorMango, Pyra Claw) says
   so and offers **Get it** until that app is installed and signed with a pinned key.
 - Network Monitor keeps its switch and permissions on its own screen (**Open**).
+- **Recent apps** opens Home gestures, where you set a gesture or the Home button to Recent apps.
+  It uses VictorLaunch's gesture accessibility service, not Usage Access, and needs no root.
+- **Root modules** opens Mods: VictorRoot manages Magisk, KernelSU and APatch modules, and My
+  modules lists them when root can read them. Without root it says root isn't available.
+- **DroidCommand AI widget** (from the DroidCommand assistant add-on): **Chat**, **Toolbox**,
+  **Notes** and **Auto** open those DroidCommand screens; **Ask** opens the Ask box over home, and
+  DroidCommand asks you to allow each question. Every tap checks DroidCommand's signature again;
+  without a pinned DroidCommand it opens fleet Install / Update instead. Nothing runs a command.
+- **QuickSwitch** (the Magisk module that makes a launcher the Recents screen) only works with
+  launchers that include Quickstep recents. VictorLaunch doesn't, so it isn't offered here.
 [Guessing] Not tested on a phone yet.
 
 ### Search bar
@@ -920,7 +945,16 @@ Long-press a fleet app (Mesh, Mango, Victorious Browser, VictorSMS, and the othe
 
 ### Fleet dashboard
 
-Swipe right from the first home page (the line above the dock says **Fleet · swipe left for home**). This is a home-screen page, not a settings overlay. To get back, swipe left, or tap **Back to home** on that line.
+Tap the **Fleet apps** button (the hub icon) on the row above the dock. It opens full screen over home; **Back to home** or the Back gesture closes it. It used to be the page left of home; that page is now the widget page. A **Jump to a page** gesture that pointed at the old Fleet page opens this screen instead.
+
+### Widget page
+
+Swipe right from the first home page (the line above the dock says **Widgets · swipe left for home**; **Back to home** goes back). The page starts empty. For each fleet widget whose app is installed it shows a one-tap **Add** card: Pyra Claw dashboard, VictorLinux PC (from Victorious Browser), DroidCommand AI, Router VPN and Security status. **+ Add widget** opens the widget list, so any Android widget can go here too.
+
+- Widgets stack full width, top to bottom. Each one's **Edit** button offers **Taller**, **Shorter**, **Move up**, **Move down** and **Remove**. Up to 20 widgets.
+- The first time you add a widget from an app, Android may ask whether VictorLaunch may create widgets. No new permission is involved.
+- Each Space (Personal, Developer) has its own widget page. **Lock home layout** also locks this page.
+- **Security status** is a VictorLaunch widget: whether a screen lock is set, whether Island is set up, and how many apps are locked in VictorLaunch. A tap opens the Device screen.
 
 For each known fleet app it shows:
 
@@ -1334,6 +1368,8 @@ Allow unknown sources for VictorLaunch (Mods → Unknown-sources permission), th
 Enable Shizuku, grant its permission, and install `com.android.geto`. Root or ADB can `pm grant WRITE_SECURE_SETTINGS`; a normal app cannot.
 
 **Network tile says off / no data.**  
+The small **Network** chip at the top left of Home is separate: it follows this phone's connection and reads **Network Wi-Fi**, **Network Mobile**, **Network Ethernet**, **Network VPN** (or **Wi-Fi + VPN**), **Network offline**, or **· no internet** when the connection has no working internet. It updates as the connection changes and does not depend on Network Monitor, so Wi-Fi with airplane mode on reads **Network Wi-Fi**.
+  
 Enable Network Monitor and grant phone + location. Turn the system location toggle on. Wi-Fi-only devices have no serving cell.
 
 **Block 2G / LTE lock did nothing.**  
@@ -1364,3 +1400,13 @@ No claim. It is a heuristic. Rural GSM, carrier fallback, and a fake BTS can loo
 ## License
 
 GNU General Public License v3.0. See `LICENSE`, `NOTICE`, and `THIRD_PARTY.md`.
+
+## Shortcuts for each Space
+
+Tap **Personal** or **Developer** beside the page label. Tap **Edit shortcuts**, choose buttons and tap **Apply shortcuts**. The row appears above the dock. Swipe the row sideways on narrow screens. Clear every switch to hide it.
+
+- **Search** opens the existing drawer search. The Home search bar has its own setting.
+- **Shelf** holds one note per Space, up to 1,000 characters. Save to keep edits, or empty the field and tap **Clear note** to delete it. Hiding the button keeps the note. Notes stay on this device outside launcher exports. Anyone with access to the unlocked Space can read them.
+- **Developer tools** opens the existing panel. Opening it grants no access.
+
+All three start off. Unlock the layout to change the buttons. Safe Mode hides the row without erasing choices.

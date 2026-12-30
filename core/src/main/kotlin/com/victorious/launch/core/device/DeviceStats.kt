@@ -15,6 +15,8 @@ data class DeviceWidgetCopy(
     val line1: String,
     val line2: String,
     val accent: WidgetAccent,
+    /** Optional third row (Resources: battery and thermal). Empty when there is nothing to show. */
+    val line3: String = "",
 )
 
 data class CpuSample(val total: Long, val idle: Long) {
@@ -57,6 +59,8 @@ data class DeviceReadings(
     val batteryTempTenthsC: Int?,
     val charging: Boolean,
     val thermalStatus: Int?,
+    /** Number of CPU cores; 0 when unknown. */
+    val cpuCoreCount: Int = 0,
 )
 
 object ProcStat {
@@ -87,7 +91,7 @@ object CpuFreq {
 
     fun formatRange(values: List<Long>): String {
         val ok = values.filter { it > 0L }
-        if (ok.isEmpty()) return "freq n/a"
+        if (ok.isEmpty()) return ""
         val min = ok.min()
         val max = ok.max()
         if (min == max) return formatKhz(min)
@@ -156,10 +160,12 @@ object UptimeCopy {
 
 object BatteryCopy {
     fun format(percent: Int?, tempTenthsC: Int?, charging: Boolean): String {
-        val level = if (percent == null) "bat n/a" else "${percent.coerceIn(0, 100)}%"
+        val level = if (percent == null) null else "${percent.coerceIn(0, 100)}%"
         val temp = if (tempTenthsC == null) null else "${trimTemp(tempTenthsC / 10.0)}°C"
         val charge = if (charging) "charging" else null
-        return listOfNotNull(level, temp, charge).joinToString(" ")
+        val bits = listOfNotNull(level, temp, charge)
+        if (bits.isEmpty()) return ""
+        return "Battery " + bits.joinToString(" ")
     }
 
     private fun trimTemp(n: Double): String {
@@ -301,11 +307,26 @@ object DeviceCopy {
         val before = ProcStat.parse(r.procStatBefore)
         val after = ProcStat.parse(r.procStatAfter)
         val usage = if (before != null && after != null) after.usagePercent(before) else null
-        val cpu = if (usage == null) "CPU n/a" else "CPU $usage%"
-        val freq = CpuFreq.formatRange(r.cpuFreqKhz)
-        val ram = MemInfo.parse(r.meminfo)?.let { MemInfo.format(it) } ?: "RAM n/a"
-        val bat = BatteryCopy.format(r.batteryPercent, r.batteryTempTenthsC, r.charging)
-        val thermal = ThermalStatus.label(r.thermalStatus)
+        val freq = CpuFreq.formatRange(r.cpuFreqKhz).takeIf { it.isNotEmpty() }
+        val cores = r.cpuCoreCount.takeIf { it > 0 } ?: r.cpuFreqKhz.count { it > 0L }.takeIf { it > 0 }
+        // /proc/stat is unreadable for apps on modern Android, so the usage % is often missing.
+        // Then show the core count instead of a broken "CPU n/a".
+        val cpu =
+            when {
+                usage != null -> "CPU $usage%"
+                cores != null -> "CPU $cores " + if (cores == 1) "core" else "cores"
+                else -> "CPU"
+            }
+        val line1 = listOfNotNull(cpu, freq).joinToString(" · ")
+        val ram = MemInfo.parse(r.meminfo)?.let { MemInfo.format(it) }
+        val storage =
+            if (r.storageTotalBytes > 0L) {
+                StorageCopy.format(r.storageTotalBytes, r.storageFreeBytes).replaceFirstChar { it.uppercase() }
+            } else {
+                null
+            }
+        val bat = BatteryCopy.format(r.batteryPercent, r.batteryTempTenthsC, r.charging).takeIf { it.isNotEmpty() }
+        val thermal = r.thermalStatus?.let { ThermalStatus.label(it) }
         val accent =
             when {
                 (r.batteryPercent != null && r.batteryPercent <= 15 && !r.charging) ||
@@ -317,11 +338,26 @@ object DeviceCopy {
         return DeviceWidgetCopy(
             kind = DeviceWidgetKind.RESOURCES,
             title = "Resources",
-            line1 = "$cpu · $freq",
-            line2 = "$ram · $bat · $thermal",
+            line1 = line1,
+            line2 = listOfNotNull(ram, storage).joinToString(" · ").ifEmpty { "Memory and storage unavailable" },
             accent = accent,
+            line3 = listOfNotNull(bat, thermal).joinToString(" · "),
         )
     }
+
+    /**
+     * Rows for the Resources widget at a given height. A tall slot gets three rows (CPU, memory and
+     * storage, battery and thermal); a short slot, such as one home row, folds the last two into one
+     * so nothing is cut off.
+     */
+    fun resourceRows(copy: DeviceWidgetCopy, heightDp: Int): List<String> {
+        val rows = listOf(copy.line1, copy.line2, copy.line3).filter { it.isNotBlank() }
+        if (heightDp >= THREE_ROW_MIN_DP || rows.size < 3) return rows
+        return listOf(rows[0], rows.drop(1).joinToString(" · "))
+    }
+
+    /** Slot height (dp) from which the Resources widget shows three rows. */
+    const val THREE_ROW_MIN_DP = 104
 
     fun deviceName(manufacturer: String, model: String): String {
         val mfr = manufacturer.trim()

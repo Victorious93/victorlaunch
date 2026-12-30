@@ -174,7 +174,8 @@ fun HomeScreen(
     var trayNote by remember { mutableStateOf("Waiting for the controller") }
     // A short, friendly controller state for the home header; null shows nothing.
     var controllerPill by remember { mutableStateOf<Pair<String, PillTone>?>(null) }
-    var radio by remember { mutableStateOf<TrayTile?>(null) }
+    // The Network chip follows this phone's default network (Wi-Fi, mobile, Ethernet, VPN, offline).
+    val networkChip = rememberHomeNetworkChip()
     val aggregator = remember { StatusTrayAggregator() }
     val notificationBadges by NotificationBadgeStore.badges.collectAsState()
     LaunchedEffect(Unit) { IconOverrideStore.load(settings) }
@@ -340,7 +341,6 @@ fun HomeScreen(
             if (loaded.first != apps) apps = loaded.first
             if (loaded.second != islandApps) islandApps = loaded.second
             if (autoPlaceNewApps(settings, apps)) layoutRev++
-            radio = localRadioTile(settings)
             when (val pull = controller.pullSnapshots()) {
                 is PullResult.Ok -> {
                     tray = aggregator.publish(pull.snapshots)
@@ -415,7 +415,7 @@ fun HomeScreen(
         ) {
             HomeHeader(
                 tray = tray,
-                radio = radio,
+                networkChip = networkChip,
                 controller = controllerPill,
                 onIsland = if (settings.isIslandHidden()) null else ({ overlay = Overlay.ISLAND }),
                 onDev = if (safeStartup) null else ({ overlay = Overlay.DEV }),
@@ -425,6 +425,13 @@ fun HomeScreen(
                 onHelp = { overlay = Overlay.HELP },
                 onSettings = { overlay = Overlay.SETTINGS },
             )
+            if (!safeStartup && overlay == Overlay.NONE) {
+                com.victorious.launch.update.SelfUpdateBanner(activity) {
+                    com.victorious.launch.settings.SettingsNav.lastPage =
+                        com.victorious.launch.core.settings.SettingsPage.SYSTEM
+                    overlay = Overlay.SETTINGS
+                }
+            }
             if (safeStartup) {
                 SafeStartupBanner(
                     canRestore = settings.hasLastWorkingLayout(),
@@ -451,6 +458,8 @@ fun HomeScreen(
             LawnchairWorkspace(
                 settings = homeSettings,
                 onRestored = { restoreRevision++ },
+                safeStartup = safeStartup,
+                onDeveloper = { if (!safeStartup && !settings.isSafeStartup()) overlay = Overlay.DEV },
                 onSpace = { target ->
                     if (safeStartup && target != AppSettings.HomeSpace.PERSONAL) {
                         android.widget.Toast.makeText(activity, "Safe Mode stays on Personal", android.widget.Toast.LENGTH_SHORT).show()
@@ -733,22 +742,44 @@ private fun OverlayScrim(content: @Composable () -> Unit) {
     }
 }
 
-private fun localRadioTile(settings: AppSettings): TrayTile {
-    val domain = VictorLaunchApp.instance.network.domainStatus()
-    return TrayTile(
-        id = "radio",
-        domain = domain.name,
-        state = domain.state,
-        detail = domain.detail,
-        freshness = if (settings.isNetworkMonitorEnabled()) Freshness.FRESH else Freshness.EXPIRED,
-        nodeId = settings.nodeId(),
-    )
+/**
+ * Live connection state for the Home Network chip, updated by a default-network callback while
+ * Home is on screen.
+ */
+@Composable
+private fun rememberHomeNetworkChip(): com.victorious.launch.core.status.HomeNetworkChipCopy {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var link by remember { mutableStateOf<com.victorious.launch.core.status.HomeLink?>(null) }
+    androidx.compose.runtime.DisposableEffect(context) {
+        val cm = com.victorious.launch.network.HomeLinkReader.manager(context)
+        link = com.victorious.launch.network.HomeLinkReader.current(context)
+        val callback =
+            object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) {
+                    link = com.victorious.launch.network.HomeLinkReader.current(context)
+                }
+
+                override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
+                    link = com.victorious.launch.network.HomeLinkReader.from(caps)
+                }
+
+                override fun onLost(network: android.net.Network) {
+                    // Another network may already be the default; re-read instead of assuming offline.
+                    link = com.victorious.launch.network.HomeLinkReader.current(context)
+                }
+            }
+        val registered = cm != null && runCatching { cm.registerDefaultNetworkCallback(callback) }.isSuccess
+        onDispose {
+            if (registered) runCatching { cm?.unregisterNetworkCallback(callback) }
+        }
+    }
+    return com.victorious.launch.core.status.HomeNetworkChip.of(link)
 }
 
 @Composable
 private fun HomeHeader(
     tray: PublishedTray?,
-    radio: TrayTile?,
+    networkChip: com.victorious.launch.core.status.HomeNetworkChipCopy,
     controller: Pair<String, PillTone>?,
     /** Null while Island is hidden: no Island button. */
     onIsland: (() -> Unit)?,
@@ -764,7 +795,14 @@ private fun HomeHeader(
     Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp)) {
         // Only states worth a glance: a tile with no data stays out of the row.
         val pills = buildList {
-            if (radio != null) add(tilePill(radio))
+            add(
+                networkChip.text to
+                    when (networkChip.tone) {
+                        com.victorious.launch.core.status.HomeLinkTone.GOOD -> PillTone.GOOD
+                        com.victorious.launch.core.status.HomeLinkTone.WARN -> PillTone.WARN
+                        com.victorious.launch.core.status.HomeLinkTone.NEUTRAL -> PillTone.NEUTRAL
+                    },
+            )
             tray?.tiles.orEmpty()
                 .filterNot { it.id == "network" || it.state == StatusTrayState.UNKNOWN }
                 .forEach { add(tilePill(it)) }

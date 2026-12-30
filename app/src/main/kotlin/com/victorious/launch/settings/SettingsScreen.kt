@@ -1129,6 +1129,8 @@ fun SettingsScreen(
                         com.victorious.launch.core.addons.AddOnId.NETWORK_MONITOR -> onNetwork()
                         com.victorious.launch.core.addons.AddOnId.DEVICE_STATS -> onDevice()
                         com.victorious.launch.core.addons.AddOnId.SEARCH_EXTRAS -> openPage(SettingsPage.SEARCH)
+                        com.victorious.launch.core.addons.AddOnId.RECENTS -> onGestures()
+                        com.victorious.launch.core.addons.AddOnId.ROOT_MODULES -> onMods()
                         else -> {}
                     }
                 },
@@ -1158,6 +1160,9 @@ fun SettingsScreen(
                 fontSize = 13.sp,
             )
             Button(onClick = onFleet, modifier = Modifier.padding(top = 8.dp)) { Text("Install / Update fleet apps") }
+        }
+        Section("Update VictorLaunch") {
+            com.victorious.launch.update.SelfUpdateSection(activity)
         }
         Section("Help") {
             Button(onClick = onHelp) { Text("Open the manual") }

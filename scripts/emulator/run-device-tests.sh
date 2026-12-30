@@ -82,10 +82,13 @@ adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton >/
 # Launcher keeps focus, which fails every test. Set Home through the role too, and try again
 # until VictorLaunch's Home screen has focus (about 30 s at most).
 focused_app() { adb shell dumpsys window | tr -d '\r' | grep -m1 -E 'mFocusedApp' ; }
-for try in 1 2 3 4 5 6; do
+# grep -c, not grep -q: with pipefail, grep -q exits at the first match and dumpsys can die of a
+# broken pipe, so the pipeline failed even when VictorLaunch was Home.
+home_is_victorlaunch() { focused_app | grep -c "$PKG/.launcher.HomeActivity" >/dev/null; }
+for try in 1 2 3 4 5 6 7 8; do
   adb shell input keyevent KEYCODE_HOME
   sleep 3
-  if focused_app | grep -q "$PKG/.launcher.HomeActivity"; then break; fi
+  if home_is_victorlaunch; then break; fi
   log "Home is not VictorLaunch yet (try $try): $(focused_app | tr -s ' ')"
   adb shell cmd role add-role-holder android.app.role.HOME "$PKG" 0 >/dev/null 2>&1
   adb shell cmd package set-home-activity "$PKG/.launcher.HomeActivity" >/dev/null 2>&1
@@ -94,7 +97,19 @@ for try in 1 2 3 4 5 6; do
     adb shell pm disable-user --user 0 "$l" >/dev/null 2>&1
   done
   sleep 2
+  # Still Pixel Launcher after a few tries: disable it outright (it may have been re-enabled or
+  # never disabled) and start VictorLaunch's Home screen directly.
+  if [ "$try" -ge 3 ]; then
+    for l in com.google.android.apps.nexuslauncher com.android.launcher3; do
+      adb shell pm disable-user --user 0 "$l" 2>&1 | tr -d '\r' | sed "s/^/  disable $l: /"
+    done
+    adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1
+  fi
 done
+if ! home_is_victorlaunch; then
+  log "VictorLaunch is still not Home after setup: $(focused_app | tr -s ' ')"
+  adb shell cmd package resolve-activity -c android.intent.category.HOME -a android.intent.action.MAIN 2>&1 | tr -d '\r' | head -n 5
+fi
 echo "Focus after: $(adb shell dumpsys window | tr -d '\r' | grep -m2 -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | tr '\n' ' ')" | tee -a "$OUT/device.txt"
 
 # A work profile VictorLaunch did not make, like one made by the Island app.

@@ -575,6 +575,22 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <!-- Island firewall (owner's go, 2026-12-30): runs only inside Island. The screen is private; the VPN service is
+             reachable only by the system (BIND_VPN_SERVICE). Only the Island apps the owner ticks go into the VPN,
+             and their packets are dropped. Nothing is forwarded or logged. -->
+        <activity
+            android:name=".island.firewall.IslandFirewallActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.VictorLaunch" />
+        <service
+            android:name=".island.firewall.IslandFirewallVpnService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
         <!-- Island vault: runs only inside Island (checks it is the profile owner). Not exported. -->
         <activity
             android:name=".island.vault.IslandVaultActivity"

@@ -173,6 +173,11 @@ Launcher icons honor monochrome / tint / icon packs. See
 Island: profile-owner work profile with clone / freeze / unfreeze,
 offline (DPM restrictions + Quiet mode; does **not** drop packets),
 and lockdown (freeze all + pause). Wipe requires an in-app confirm.
+**Island firewall** (optional): on the Island screen, **Island firewall** opens a screen inside Island where
+you tick Island apps to cut off the internet. Island's copy runs a VPN that only those apps go into and drops
+what they send; other Island apps and personal apps go around it, and nothing is forwarded or logged. Android
+asks you to allow the VPN the first time. An empty pick never starts it, because Android would then send every
+Island app into the VPN. Not yet run on a phone.
 
 Fleet install: Settings → Install / Update reads the live fleet feed
 (Victorious93/fleet-manifest on GitHub Pages) when you open it. **Install** or **Update**
@@ -237,6 +242,10 @@ it is never logged and never included in `config.export`.
 
 `.github/workflows/security-scan.yml` scans for committed secrets (gitleaks, full git history) and known-vulnerable dependencies (osv-scanner, plus direct Gradle dependencies) on every pull request, on pushes to `main` and weekly. It is report-only: findings show as warnings and in the run summary, with secret values redacted, and never block a merge.
 
+
+### Fleet Guide note: Island firewall
+
+Island screen → **Island firewall** → tick Island apps → **Turn on**, then allow the VPN when Android asks. **Turn off** stops it. Only Island apps are affected. Not yet run on a phone.
 
 ### Fleet Guide planning note
 

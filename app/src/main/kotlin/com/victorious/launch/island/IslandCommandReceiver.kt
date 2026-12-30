@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import com.victorious.launch.island.firewall.IslandFirewallActivity
 import com.victorious.launch.island.vault.IslandVaultActivity
 import com.victorious.launch.core.island.IslandCommand
 import com.victorious.launch.core.island.IslandCommands
@@ -54,6 +55,7 @@ class IslandCommandReceiver : BroadcastReceiver() {
             IslandCommand.LOCK_SETUP -> openLockSetup(context)
             IslandCommand.WRONG_TRIES -> setWrongTries(context, dpm, admin, request.count)
             IslandCommand.VAULT -> openVault(context)
+            IslandCommand.FIREWALL -> openFirewall(context)
         }
     }
 
@@ -77,6 +79,15 @@ class IslandCommandReceiver : BroadcastReceiver() {
             context.startActivity(IslandVaultActivity.intent(context))
         } catch (e: Exception) {
             say(context, "Island couldn't open the vault: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /** Opens the Island firewall screen. Only Island's copy, the profile owner, gets here. */
+    private fun openFirewall(context: Context) {
+        try {
+            context.startActivity(Intent(context, IslandFirewallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            say(context, "Island couldn't open the firewall: ${e.javaClass.simpleName}")
         }
     }
 
@@ -132,5 +143,6 @@ class IslandCommandReceiver : BroadcastReceiver() {
         val CMD_LOCK_SETUP = IslandCommand.LOCK_SETUP.wire
         val CMD_WRONG_TRIES = IslandCommand.WRONG_TRIES.wire
         val CMD_VAULT = IslandCommand.VAULT.wire
+        val CMD_FIREWALL = IslandCommand.FIREWALL.wire
     }
 }

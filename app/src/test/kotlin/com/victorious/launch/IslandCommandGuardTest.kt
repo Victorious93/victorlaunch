@@ -48,6 +48,15 @@ class IslandCommandGuardTest {
     }
 
     @Test
+    fun islandFirewallIsPrivateAndOnlyTheSystemCanBindItsVpn() {
+        val screen = pm.getActivityInfo(ComponentName(pkg, "$pkg.island.firewall.IslandFirewallActivity"), 0)
+        assertFalse(screen.exported)
+        val vpn = pm.getServiceInfo(ComponentName(pkg, "$pkg.island.firewall.IslandFirewallVpnService"), 0)
+        assertFalse(vpn.exported)
+        assertEquals("android.permission.BIND_VPN_SERVICE", vpn.permission)
+    }
+
+    @Test
     fun vaultFilesProviderIsNotExported() {
         val info = pm.getProviderInfo(ComponentName(pkg, "androidx.core.content.FileProvider"), 0)
         assertFalse(info.exported)

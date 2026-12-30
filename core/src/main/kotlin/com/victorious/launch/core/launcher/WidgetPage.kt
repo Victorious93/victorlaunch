@@ -83,7 +83,7 @@ object WidgetSuggestions {
         listOf(
             WidgetSuggestion("pyraclaw", "Pyra Claw dashboard", "Hub status, nodes online and your next timer", PYRA_CLAW, "com.victorious.pyraclaw.widget.HubWidgetProvider"),
             WidgetSuggestion("victorlinux", "VictorLinux PC", "Your PC's last Check PC result, from Victorious Browser", BROWSER, "com.victorious.browser.victorlinux.VictorLinuxPcWidget"),
-            WidgetSuggestion("droidcommand", "DroidCommand AI", "Chat, Toolbox, Notes, Automation and Ask", null, "com.victorious.launch.widgets.DroidCommandWidget"),
+            WidgetSuggestion("droidcommand", "DroidCommand AI", "Ask, chat and quick tools", null, "com.victorious.launch.widgets.DroidCommandWidget"),
             WidgetSuggestion("routervpn", "Router VPN", "Your router's VPN, through Victorious Mesh or VictorMango", null, "com.victorious.launch.widgets.MeshVpnWidget"),
             WidgetSuggestion("security", "Security status", "Screen lock, Island and locked apps", null, "com.victorious.launch.widgets.SecurityWidget"),
         )

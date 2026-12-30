@@ -1,6 +1,32 @@
 package com.victorious.launch.launcher
 
 import android.appwidget.AppWidgetProviderInfo
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.VpnKey
+import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import com.victorious.launch.ui.GroupLabel
+import com.victorious.launch.ui.IconBadge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +39,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -42,8 +66,8 @@ private const val ROW_DP = 96
 
 /**
  * The page left of the first home page. It starts empty, with a one-tap Add card for each fleet
- * widget whose app is installed; + Add widget opens the widget list for any Android widget.
- * Each widget's Edit button offers Taller, Shorter, Move up, Move down and Remove.
+ * widget whose app is installed; Add any widget opens the widget list for any Android widget.
+ * Each widget's menu offers Taller, Shorter, Move up, Move down and Remove.
  */
 @Composable
 fun WidgetsPage(
@@ -55,6 +79,7 @@ fun WidgetsPage(
     onAddProvider: (AppWidgetProviderInfo) -> Unit,
     onAddAny: () -> Unit,
     onLockedTap: () -> Unit,
+    onHome: () -> Unit,
 ) {
     val colors = LocalFleetColors.current
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -82,10 +107,29 @@ fun WidgetsPage(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Widgets", color = colors.onBackground, fontSize = 22.sp, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Widgets", color = colors.onBackground, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Surface(
+                onClick = onHome,
+                shape = RoundedCornerShape(20.dp),
+                color = colors.surface.copy(alpha = 0.92f),
+                border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.32f)),
+                modifier = Modifier.height(40.dp).semantics { contentDescription = "Back to home" },
+            ) {
+                Row(Modifier.padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Home", color = colors.onBackground, fontSize = 13.sp)
+                    Icon(
+                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.padding(start = 2.dp).size(18.dp),
+                    )
+                }
+            }
+        }
         entries.forEach { entry ->
             key(entry.widgetId) {
                 WidgetSlot(
@@ -105,42 +149,87 @@ fun WidgetsPage(
             }
         }
         if (entries.isEmpty()) {
-            Text(
-                "Add the widgets you want here. Android may ask you once to allow VictorLaunch to add each app's widgets.",
-                color = colors.muted,
-                fontSize = 13.sp,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-        }
-        val canAdd = WidgetPageLayout.canAdd(entries)
-        suggestions.forEach { s ->
-            SuggestionCard(s, enabled = canAdd) {
-                if (locked) {
-                    onLockedTap()
-                    return@SuggestionCard
-                }
-                val pkg = s.packageName ?: context.packageName
-                providers.firstOrNull { it.provider.packageName == pkg && it.provider.className == s.providerClass }?.let(onAddProvider)
+            GlassCard(padding = 16.dp) {
+                Text(
+                    "Add the widgets you want here. Android may ask you once to allow VictorLaunch to add each app's widgets.",
+                    color = colors.onBackground,
+                    fontSize = 14.sp,
+                )
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            OutlinedButton(enabled = canAdd, onClick = { if (locked) onLockedTap() else onAddAny() }) { Text("+ Add widget") }
+        val canAdd = WidgetPageLayout.canAdd(entries)
+        if (suggestions.isNotEmpty()) {
+            GroupLabel("Suggested for you", Modifier.padding(top = 0.dp))
+            GlassCard(padding = 12.dp) {
+                Column {
+                    suggestions.forEachIndexed { i, s ->
+                        if (i > 0) HorizontalDivider(color = colors.onBackground.copy(alpha = 0.08f))
+                        SuggestionRow(s, enabled = canAdd) {
+                            if (locked) {
+                                onLockedTap()
+                                return@SuggestionRow
+                            }
+                            val pkg = s.packageName ?: context.packageName
+                            providers.firstOrNull { it.provider.packageName == pkg && it.provider.className == s.providerClass }?.let(onAddProvider)
+                        }
+                    }
+                }
+            }
+        }
+        Surface(
+            onClick = { if (locked) onLockedTap() else onAddAny() },
+            enabled = canAdd,
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surface.copy(alpha = 0.85f),
+            border = BorderStroke(1.5.dp, colors.primary.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                Text("Add any widget", color = colors.onBackground, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+            }
         }
         if (!canAdd) Text("This page holds ${WidgetPageLayout.MAX_WIDGETS} widgets at most.", color = colors.muted, fontSize = 12.sp)
     }
 }
 
+/** Icon and tint for each suggested fleet widget, in the Settings list's style. */
+private fun suggestionIcon(id: String): ImageVector =
+    when (id) {
+        "pyraclaw" -> Icons.Outlined.Hub
+        "victorlinux" -> Icons.Outlined.Computer
+        "droidcommand" -> Icons.Outlined.AutoAwesome
+        "routervpn" -> Icons.Outlined.VpnKey
+        "security" -> Icons.Outlined.Shield
+        else -> Icons.Outlined.Widgets
+    }
+
 @Composable
-private fun SuggestionCard(s: WidgetSuggestion, enabled: Boolean, onAdd: () -> Unit) {
+private fun SuggestionRow(s: WidgetSuggestion, enabled: Boolean, onAdd: () -> Unit) {
     val colors = LocalFleetColors.current
-    GlassCard(padding = 12.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(s.title, color = colors.onBackground, fontSize = 15.sp)
-                Text(s.summary, color = colors.muted, fontSize = 12.sp)
-            }
-            TextButton(enabled = enabled, onClick = onAdd) { Text("Add", color = colors.primary) }
+    val tint =
+        when (s.key) {
+            "droidcommand", "pyraclaw" -> colors.secondary
+            "routervpn" -> colors.stale
+            else -> colors.primary
         }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconBadge(suggestionIcon(s.key), tint)
+        Column(Modifier.weight(1f)) {
+            Text(s.title, color = colors.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(s.summary, color = colors.muted, fontSize = 12.sp, maxLines = 2)
+        }
+        Button(
+            onClick = onAdd,
+            enabled = enabled,
+            colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.background),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            modifier = Modifier.height(36.dp).semantics { contentDescription = "Add ${s.title}" },
+        ) { Text("Add", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
     }
 }
 
@@ -159,12 +248,18 @@ private fun WidgetSlot(
     val colors = LocalFleetColors.current
     var menu by remember { mutableStateOf(false) }
     val info = remember(entry.widgetId) { widgets.manager.getAppWidgetInfo(entry.widgetId) }
-    // A widget takes its own touches, so its menu sits on a small bar above it.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val name = remember(info) { info?.loadLabel(context.packageManager)?.toString() ?: "Widget" }
+    // A widget takes its own touches, so its name and menu sit on a small bar above it.
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(name, color = colors.onBackground, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.weight(1f))
             Box {
-                TextButton(onClick = { if (locked) onLockedTap() else menu = true }) {
-                    Text("Edit", color = colors.muted, fontSize = 12.sp)
+                IconButton(
+                    onClick = { if (locked) onLockedTap() else menu = true },
+                    modifier = Modifier.size(44.dp).semantics { contentDescription = "Edit $name widget" },
+                ) {
+                    Icon(Icons.Outlined.MoreVert, contentDescription = null, tint = colors.onBackground)
                 }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             if (entry.rows < WidgetPageEntry.MAX_ROWS) DropdownMenuItem(text = { Text("Taller") }, onClick = { menu = false; onResize(+1) })
@@ -183,7 +278,7 @@ private fun WidgetSlot(
                 )
             } else {
                 GlassCard(padding = 12.dp) {
-                    Text("This widget's app was removed. Tap Edit to remove it.", color = colors.muted, fontSize = 13.sp)
+                    Text("This widget's app was removed. Use its menu to remove it.", color = colors.muted, fontSize = 13.sp)
                 }
             }
         }

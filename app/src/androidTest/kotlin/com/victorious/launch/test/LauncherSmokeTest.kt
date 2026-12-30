@@ -74,7 +74,7 @@ class LauncherSmokeTest {
         Device.assertHomeFocused("home")
         Device.assertNotBlank("home")
         Device.waitFor(By.desc("App drawer"), "the dock's App drawer button")
-        Device.waitFor(By.desc("Add widget"), "the Add widget button")
+        Device.waitFor(By.desc("Edit home"), "the Edit home button above the dock")
     }
 
     @Test
@@ -217,9 +217,9 @@ class LauncherSmokeTest {
         val ui = Device.ui
         ui.swipe(ui.displayWidth / 6, ui.displayHeight / 2, ui.displayWidth * 5 / 6, ui.displayHeight / 2, 15)
         ui.waitForIdle()
-        Device.waitFor(By.text("+ Add widget"), "+ Add widget on the widget page")
+        Device.waitFor(By.text("Add any widget"), "Add any widget on the widget page")
         Device.assertNotBlank("widget-page")
-        Device.waitFor(By.text("Back to home"), "Back to home on the widget page").click()
+        Device.waitFor(By.desc("Back to home"), "the Home button on the widget page").click()
         Device.assertHomeFocused("after leaving the widget page")
     }
 
@@ -246,7 +246,8 @@ class LauncherSmokeTest {
 
     @Test
     fun widgets_pickerOpensAndAddsDeviceInfo() {
-        Device.clickDesc("Add widget")
+        Device.clickDesc("Edit home")
+        Device.waitFor(By.text("Add widget"), "Add widget in the Edit home menu").click()
         Device.waitFor(By.text("Widgets"), "the widget picker")
         Device.screenshot("widget-picker")
         val deviceInfo = Device.ui.findObject(By.text("Device info"))
@@ -268,12 +269,24 @@ class LauncherSmokeTest {
     @Test
     fun toolbarScreens_openAndCloseWithoutCrashing() {
         val pid = Device.pid()
+        // Network Monitor and Island sit on the bar; the rest are in its More menu.
+        val inMore = setOf("Help", "Mods", "My modules", "Developer panel")
         for (label in listOf("Help", "Mods", "My modules", "Network Monitor", "Developer panel", "Island")) {
-            if (!Device.has(By.desc(label), 2_000)) {
-                TestArtifacts.note("Toolbar button not shown: $label")
-                continue
+            if (label in inMore) {
+                Device.clickDesc("More")
+                if (!Device.has(By.text(label), 2_000)) {
+                    TestArtifacts.note("More menu item not shown: $label")
+                    Device.ui.pressBack()
+                    continue
+                }
+                Device.clickText(label)
+            } else {
+                if (!Device.has(By.desc(label), 2_000)) {
+                    TestArtifacts.note("Toolbar button not shown: $label")
+                    continue
+                }
+                Device.clickDesc(label)
             }
-            Device.clickDesc(label)
             SystemClock.sleep(1_500)
             Device.screenshot("screen-" + label.filter { it.isLetterOrDigit() })
             Device.assertHomeFocused("$label screen")

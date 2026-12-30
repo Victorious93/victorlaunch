@@ -287,7 +287,7 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
    manager. Installed Geto and MMRL show **Open** and **Get latest**, not **Download**. The second card
    reads **LSPatch-V**. The module pill turns into a count, or into **Module check failed** with a
    retry button, never stays on "Checking". **About, needs and risks** explains each tool.
-3. **My modules.** Tap the box icon on the home toolbar. **Pass:** your Xposed modules are listed,
+3. **My modules.** Tap **More** on the home top bar, then **My modules**. **Pass:** your Xposed modules are listed,
    yours first with **Yours**; **List root modules** shows the folder names or says why it can't.
 4. **Airplane toggle.** Network Monitor → toggle airplane (with Shizuku). **Pass:** the result reads
    "airplane on; airplane off" with no SecurityException; if it says "by setting only", note it.
@@ -295,11 +295,15 @@ Use a harmless setting such as **Animation speed** or **Pop-up notifications**.
    widget shows the network type and signal; the tile turns the monitor on and off.
 6. **Dock and pages.** Pin apps to the dock. **Pass:** the grid icon disappears; swipe up still opens
    the drawer. Swipe right from the first home page. **Pass:** the widget page opens, empty, with Add cards
-   for installed fleet widgets and **+ Add widget**; tap **Add** on Security status and allow it.
-   **Pass:** it appears; **Edit** → **Taller** grows it and **Remove** takes it away.
-   Tap **Fleet apps** above the dock. **Pass:** the Fleet dashboard opens full screen with its
-   Install buttons, icons and last-updated lines; **Back to home** and Back both close it. Tap the page line: Page overview
-   opens and **Add page** adds one.
+   under **Suggested for you** and **Add any widget**; tap **Add** on Security status and allow it.
+   **Pass:** it appears under its name; its **⋮** menu → **Taller** grows it and **Remove** takes it away;
+   **Home** at the top goes back. Tap **Fleet** above the dock. **Pass:** the Fleet dashboard opens full screen with its
+   Install buttons, icons and last-updated lines; **Back to home** and Back both close it. Tap the page dots: Page overview
+   opens and **Add page** adds one. **Edit home** (pencil) → **Add widget** opens the widget list.
+   **Pass:** the top bar shows Network Monitor, Island, Settings and **More**, and the row above the
+   dock never wraps one word per line. Add the DroidCommand AI widget: **Pass:** it shows the Ask box
+   and four buttons with icons; made one row tall it keeps Ask, Chat and Toolbox; without
+   DroidCommand it shows **Get it**, with the add-on off **Turn on**.
 7. **Search bar.** **Pass:** the bar above the dock opens search, the mic starts voice search, the
    assistant opens, and the store button asks which store when you have more than one (tick
    **Always use this store** once, then a long-press asks again). The drawer's search field has the

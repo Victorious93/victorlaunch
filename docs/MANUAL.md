@@ -704,10 +704,14 @@ permission, and only Root modules lists anything that needs root.
   It uses VictorLaunch's gesture accessibility service, not Usage Access, and needs no root.
 - **Root modules** opens Mods: VictorRoot manages Magisk, KernelSU and APatch modules, and My
   modules lists them when root can read them. Without root it says root isn't available.
-- **DroidCommand AI widget** (from the DroidCommand assistant add-on): **Chat**, **Toolbox**,
-  **Notes** and **Auto** open those DroidCommand screens; **Ask** opens the Ask box over home, and
-  DroidCommand asks you to allow each question. Every tap checks DroidCommand's signature again;
-  without a pinned DroidCommand it opens fleet Install / Update instead. Nothing runs a command.
+- **DroidCommand AI widget** (from the DroidCommand assistant add-on): a solid dark card with an
+  **Ask DroidCommand…** box and four buttons with icons: **Chat**, **Toolbox**, **Notes** and
+  **Automate**. Made one row tall it keeps the Ask box, **Chat** and **Toolbox**. The Ask box opens
+  the Ask box over home, and DroidCommand asks you to allow each question. Every tap checks
+  DroidCommand's signature again. When DroidCommand isn't installed from the fleet the card says
+  **Not on this phone yet** with **Get it**, which opens the Fleet page; when the add-on is off it
+  says **Switched off in Add-ons** with **Turn on**, which opens Settings at Add-ons. Nothing
+  switches on by itself and nothing runs a command.
 - **QuickSwitch** (the Magisk module that makes a launcher the Recents screen) only works with
   launchers that include Quickstep recents. VictorLaunch doesn't, so it isn't offered here.
 [Guessing] Not tested on a phone yet.
@@ -945,13 +949,19 @@ Long-press a fleet app (Mesh, Mango, Victorious Browser, VictorSMS, and the othe
 
 ### Fleet dashboard
 
-Tap the **Fleet apps** button (the hub icon) on the row above the dock. It opens full screen over home; **Back to home** or the Back gesture closes it. It used to be the page left of home; that page is now the widget page. A **Jump to a page** gesture that pointed at the old Fleet page opens this screen instead.
+Tap **Fleet** (the hub icon) on the row above the dock. It opens full screen over home; **Back to home** or the Back gesture closes it. It used to be the page left of home; that page is now the widget page. A **Jump to a page** gesture that pointed at the old Fleet page opens this screen instead.
+
+### Buttons on home
+
+- **Top bar:** status pills on the left (the network chip first), then **Network Monitor**, **Island**, **Settings** and **More**. **More** holds **Developer panel**, **Mods**, **My modules** and **Help**. Island and Developer panel hide where they would elsewhere (Island hidden, Safe Mode).
+- **Above the dock:** the Space button (**Personal** ▾), page dots, **Fleet** and **Edit home** (pencil). Tap the dots for page overview, long-press them to switch Space; TalkBack reads them as the page line ("Home 2 of 3 · tap for pages"). **Edit home** offers **Add widget** and **Pages**, and respects **Lock home layout**. On the trackpad page a **Back to home** button shows too.
+- Every button uses the Settings card look: a solid dark fill with a thin accent edge, 40 to 44 dp tall. [Guessing] Not tested on a phone yet.
 
 ### Widget page
 
-Swipe right from the first home page (the line above the dock says **Widgets · swipe left for home**; **Back to home** goes back). The page starts empty. For each fleet widget whose app is installed it shows a one-tap **Add** card: Pyra Claw dashboard, VictorLinux PC (from Victorious Browser), DroidCommand AI, Router VPN and Security status. **+ Add widget** opens the widget list, so any Android widget can go here too.
+Swipe right from the first home page (its page dot is the hollow one; **Home** at the top goes back). The page starts empty. Under **Suggested for you** each fleet widget whose app is installed has an **Add** button: Pyra Claw dashboard, VictorLinux PC (from Victorious Browser), DroidCommand AI, Router VPN and Security status. **Add any widget** opens the widget list, so any Android widget can go here too.
 
-- Widgets stack full width, top to bottom. Each one's **Edit** button offers **Taller**, **Shorter**, **Move up**, **Move down** and **Remove**. Up to 20 widgets.
+- Widgets stack full width, top to bottom, each under its name. Each one's **⋮** menu offers **Taller**, **Shorter**, **Move up**, **Move down** and **Remove**. Up to 20 widgets.
 - The first time you add a widget from an app, Android may ask whether VictorLaunch may create widgets. No new permission is involved.
 - Each Space (Personal, Developer) has its own widget page. **Lock home layout** also locks this page.
 - **Security status** is a VictorLaunch widget: whether a screen lock is set, whether Island is set up, and how many apps are locked in VictorLaunch. A tap opens the Device screen.

@@ -50,6 +50,11 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.ViewCarousel
@@ -576,6 +581,7 @@ fun LawnchairWorkspace(
                             picker = true
                         },
                         onLockedTap = { refuseIfLayoutLocked(settings, activity) },
+                        onHome = { scope.launch { pagerState.animateScrollToPage(mainPagerPage) } },
                     )
                     return@HorizontalPager
                 }
@@ -830,41 +836,69 @@ fun LawnchairWorkspace(
                 )
             }
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                val onTrackpad = trackpadOn && pagerState.currentPage == trackpadPage
                 val label =
-                    if (trackpadOn && pagerState.currentPage == trackpadPage) "Trackpad · swipe back for home"
+                    if (onTrackpad) "Trackpad · swipe back for home"
                     else com.victorious.launch.core.launcher.PageOverview.pagerLabel(pagerState.currentPage, workspacePages)
-                Text(
-                    label,
-                    color = colors.muted,
-                    fontSize = 11.sp,
-                    modifier = Modifier.weight(1f).combinedClickable(
-                        onClickLabel = "Open page overview",
-                        onClick = { overviewOpen = true },
-                        onLongClickLabel = "Switch Space",
-                        onLongClick = { showSpaces = true },
-                    ),
-                )
-                TextButton(onClick = { showSpaces = true }) {
-                    Text(currentSpace, fontSize = 12.sp)
+                HomeChip(onClick = { showSpaces = true }, accent = colors.primary) {
+                    Text(currentSpace, color = colors.onBackground, fontSize = 13.sp, maxLines = 1)
+                    Icon(
+                        Icons.Outlined.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = colors.muted,
+                        modifier = Modifier.padding(start = 2.dp).size(16.dp),
+                    )
                 }
-                if ((trackpadOn && pagerState.currentPage == trackpadPage) ||
-                    pagerState.currentPage < com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES
-                ) {
-                    TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(mainPagerPage) } }) {
-                        Text("Back to home", color = colors.primary, fontSize = 12.sp)
+                PageDots(
+                    count = pagerState.pageCount,
+                    current = pagerState.currentPage,
+                    leading = com.victorious.launch.core.launcher.PageOverview.LEADING_PAGES,
+                    label = label,
+                    modifier = Modifier.weight(1f),
+                    onClick = { overviewOpen = true },
+                    onLongClick = { showSpaces = true },
+                )
+                if (onTrackpad) {
+                    HomeChip(onClick = { scope.launch { pagerState.animateScrollToPage(mainPagerPage) } }, accent = colors.primary) {
+                        Text("Back to home", color = colors.primary, fontSize = 13.sp, maxLines = 1)
                     }
                 }
-                IconButton(onClick = { fleetOpen = true }) {
-                    Icon(Icons.Outlined.Hub, contentDescription = "Fleet apps", tint = colors.secondary)
+                HomeChip(onClick = { fleetOpen = true }, accent = colors.secondary, description = "Fleet apps") {
+                    Icon(Icons.Outlined.Hub, contentDescription = null, tint = colors.secondary, modifier = Modifier.size(16.dp))
+                    Text("Fleet", color = colors.onBackground, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
                 }
-                IconButton(onClick = { if (!refuseIfLayoutLocked(settings, activity)) overviewOpen = true }) {
-                    Icon(Icons.Outlined.ViewCarousel, contentDescription = "Add, remove or reorder home pages", tint = colors.secondary)
-                }
-                IconButton(onClick = { if (!refuseIfLayoutLocked(settings, activity)) picker = true }) {
-                    Icon(Icons.Outlined.Widgets, contentDescription = "Add widget", tint = colors.secondary)
+                Box {
+                    var editMenu by remember { mutableStateOf(false) }
+                    HomeChip(
+                        onClick = { if (!refuseIfLayoutLocked(settings, activity)) editMenu = true },
+                        accent = colors.primary,
+                        description = "Edit home",
+                        square = true,
+                    ) {
+                        Icon(Icons.Outlined.Edit, contentDescription = null, tint = colors.onBackground, modifier = Modifier.size(18.dp))
+                    }
+                    FitDropdownMenu(expanded = editMenu, onDismissRequest = { editMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Add widget", color = colors.onBackground) },
+                            leadingIcon = { Icon(Icons.Outlined.Widgets, contentDescription = null, tint = colors.primary) },
+                            onClick = {
+                                editMenu = false
+                                picker = true
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Pages", color = colors.onBackground) },
+                            leadingIcon = { Icon(Icons.Outlined.ViewCarousel, contentDescription = null, tint = colors.primary) },
+                            onClick = {
+                                editMenu = false
+                                overviewOpen = true
+                            },
+                        )
+                    }
                 }
             }
             DockRow(
@@ -1990,4 +2024,89 @@ private fun PageOverviewDialog(
             }
         },
     )
+}
+
+
+/** A pill above the dock in the Settings card style: solid dark fill, thin accent edge, 40dp tall. */
+@Composable
+private fun HomeChip(
+    onClick: () -> Unit,
+    accent: androidx.compose.ui.graphics.Color,
+    description: String? = null,
+    square: Boolean = false,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    val colors = LocalFleetColors.current
+    androidx.compose.material3.Surface(
+        onClick = onClick,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        color = colors.surface.copy(alpha = 0.92f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.32f)),
+        modifier =
+            Modifier.height(40.dp)
+                .let { if (square) it.size(40.dp) else it }
+                .let { m -> if (description != null) m.semantics { contentDescription = description } else m },
+    ) {
+        Row(
+            Modifier.padding(horizontal = if (square) 0.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            content = content,
+        )
+    }
+}
+
+/**
+ * One dot per page: the widget page is a hollow dot, the page you're on a wide bar. Tap for the
+ * page overview, long-press to switch Space. TalkBack reads the same words the old label showed.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun PageDots(
+    count: Int,
+    current: Int,
+    leading: Int,
+    label: String,
+    modifier: Modifier,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    val colors = LocalFleetColors.current
+    // Too many pages for dots: fall back to the short label.
+    if (count > 9) {
+        Text(
+            label,
+            color = colors.onBackground,
+            fontSize = 12.sp,
+            maxLines = 1,
+            modifier = modifier.combinedClickable(onClickLabel = "Open page overview", onClick = onClick, onLongClickLabel = "Switch Space", onLongClick = onLongClick),
+        )
+        return
+    }
+    Row(
+        modifier
+            .height(40.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+            .combinedClickable(onClickLabel = "Open page overview", onClick = onClick, onLongClickLabel = "Switch Space", onLongClick = onLongClick)
+            .semantics(mergeDescendants = true) { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(count) { i ->
+            val on = i == current
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(4.dp)
+            Box(
+                Modifier.height(8.dp)
+                    .width(if (on) 20.dp else 8.dp)
+                    .clip(shape)
+                    .let {
+                        when {
+                            on -> it.background(colors.primary)
+                            i < leading -> it.border(1.5.dp, colors.onBackground.copy(alpha = 0.8f), shape)
+                            else -> it.background(colors.onBackground.copy(alpha = 0.45f))
+                        }
+                    },
+            )
+        }
+    }
 }

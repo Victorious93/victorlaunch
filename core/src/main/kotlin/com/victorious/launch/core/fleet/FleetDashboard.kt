@@ -117,7 +117,7 @@ object KnownFleetApps {
             KnownFleetApp("notes", "VictorNotes", listOf("ai.victorious.notes", "ai.victorious.notes.debug"), FleetKind.OTHER, "Victorious93/VictorNotes"),
             KnownFleetApp("store", "Victorious Store", listOf("com.victorious.store", "com.victorious.store.debug"), FleetKind.OTHER, "Victorious93/VictoriousStore"),
             KnownFleetApp("tether", "Victorious Tether", listOf("com.victorious.tether"), FleetKind.OTHER, "Victorious93/VictorTether"),
-            KnownFleetApp("victorauth", "VictorAuth", listOf("com.victorious.victorauth", "com.victorious.victorauth.debug"), FleetKind.OTHER, "Victorious93/VictorAuth"),
+            KnownFleetApp("victorauth", "Victor2FA", listOf("com.victorious.victorauth", "com.victorious.victorauth.debug"), FleetKind.OTHER, "Victorious93/Victor2FA"),
             KnownFleetApp("rustdeskv", "RustDeskV", listOf("com.victorious.rustdeskv"), FleetKind.OTHER, "Victorious93/rustdeskV"),
             KnownFleetApp("victordrax", "VictorDrax", listOf("com.victorious.victordrax"), FleetKind.OTHER, "Victorious93/victordrax"),
             KnownFleetApp("recovery", "VictorRecovery", listOf("com.victorious.recovery"), FleetKind.OTHER, "Victorious93/VictorRecovery-Companion"),

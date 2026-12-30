@@ -26,6 +26,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Apps
 import androidx.lifecycle.repeatOnLifecycle
@@ -33,6 +36,7 @@ import androidx.compose.material.icons.outlined.CellTower
 import androidx.compose.material.icons.outlined.DeveloperMode
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.Icon
@@ -304,6 +308,10 @@ fun HomeScreen(
                 LauncherIntents.DEVICE -> Overlay.DEVICE
                 LauncherIntents.NETWORK -> Overlay.NETWORK
                 LauncherIntents.FLEET -> Overlay.FLEET
+                LauncherIntents.ADD_ONS -> {
+                    com.victorious.launch.settings.SettingsNav.lastPage = com.victorious.launch.core.settings.SettingsPage.ADDONS
+                    Overlay.SETTINGS
+                }
                 else -> null
             }
         if (target != null) overlay = target
@@ -810,26 +818,25 @@ private fun HomeHeader(
             if (nodes > 0) add("$nodes paired" to PillTone.INFO)
             if (controller != null) add(controller)
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(pills) { (text, tone) -> StatusPill(text, tone) }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(top = 6.dp),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = colors.surface.copy(alpha = 0.55f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.16f)),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    onIsland?.let { ToolbarButton(Icons.Outlined.WorkOutline, "Island", it) }
-                    onDev?.let { ToolbarButton(Icons.Outlined.DeveloperMode, "Developer panel", it) }
-                    onNetwork?.let { ToolbarButton(Icons.Outlined.CellTower, "Network Monitor", it) }
-                    onMods?.let { ToolbarButton(Icons.Outlined.Extension, "Mods", it) }
-                    ToolbarButton(Icons.Outlined.Inventory2, "My modules", onMyModules)
-                    ToolbarButton(Icons.AutoMirrored.Outlined.HelpOutline, "Help", onHelp)
-                    ToolbarButton(Icons.Outlined.Settings, "Settings", onSettings)
+        // One row: status pills on the left, then the three screens used most and a More menu
+        // for the rest, so the bar never shows a long strip of unlabelled icons.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(pills) { (text, tone) -> StatusPill(text, tone) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(start = 8.dp)) {
+                onNetwork?.let { ToolbarButton(Icons.Outlined.CellTower, "Network Monitor", it) }
+                onIsland?.let { ToolbarButton(Icons.Outlined.WorkOutline, "Island", it) }
+                ToolbarButton(Icons.Outlined.Settings, "Settings", onSettings)
+                Box {
+                    var more by remember { mutableStateOf(false) }
+                    ToolbarButton(Icons.Outlined.MoreHoriz, "More") { more = true }
+                    com.victorious.launch.ui.FitDropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                        onDev?.let { open -> MoreItem(Icons.Outlined.DeveloperMode, "Developer panel") { more = false; open() } }
+                        onMods?.let { open -> MoreItem(Icons.Outlined.Extension, "Mods") { more = false; open() } }
+                        MoreItem(Icons.Outlined.Inventory2, "My modules") { more = false; onMyModules() }
+                        MoreItem(Icons.AutoMirrored.Outlined.HelpOutline, "Help") { more = false; onHelp() }
+                    }
                 }
             }
         }
@@ -837,9 +844,29 @@ private fun HomeHeader(
 }
 
 @Composable
+private fun MoreItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    val colors = LocalFleetColors.current
+    DropdownMenuItem(
+        text = { Text(label, color = colors.onBackground) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = colors.primary) },
+        onClick = onClick,
+    )
+}
+
+@Composable
 private fun ToolbarButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.size(42.dp)) {
-        Icon(icon, contentDescription = label, tint = LocalFleetColors.current.onBackground, modifier = Modifier.size(20.dp))
+    val colors = LocalFleetColors.current
+    // Same card look as Settings: solid dark square, thin accent edge, 44dp touch target.
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = colors.surface.copy(alpha = 0.92f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.18f)),
+        modifier = Modifier.size(44.dp).semantics { contentDescription = label },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = colors.onBackground, modifier = Modifier.size(20.dp))
+        }
     }
 }
 

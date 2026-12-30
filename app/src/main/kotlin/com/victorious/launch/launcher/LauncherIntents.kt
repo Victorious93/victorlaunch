@@ -13,6 +13,9 @@ object LauncherIntents {
     const val NETWORK = "network"
     const val FLEET = "fleet"
 
+    /** Settings, opened at its Add-ons page. */
+    const val ADD_ONS = "addons"
+
     val open = MutableStateFlow<String?>(null)
 
     /** Home pressed while VictorLaunch was already showing (see HomeButton). */

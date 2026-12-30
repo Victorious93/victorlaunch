@@ -78,7 +78,7 @@ object Device {
     fun pressHomeOnceExpectHome(context: String) {
         ui.pressHome()
         ui.waitForIdle()
-        val home = has(By.desc("Settings"), 5_000) && has(By.desc("Add widget"), 1_000)
+        val home = has(By.desc("Settings"), 5_000) && has(By.desc("Edit home"), 1_000)
         if (!home) {
             screenshot("one-home-press-" + context.filter { it.isLetterOrDigit() }.take(40))
             fail("$context: one Home press did not show the home screen. Window: ${focusedWindow()}. On screen: ${visibleTexts()}")

@@ -95,6 +95,8 @@ Later: Quickstep recents and a Lawnchair preference overlay would need the Lawnc
 
 Add-ons phases 2 to 4 (owner said "Build them", 2026-12-27): Recent apps and Root modules rows on the Add-ons page, and the DroidCommand AI widget (Chat, Toolbox, Notes, Automation, Ask). QuickSwitch for Recents is not buildable on this tree: QuickSwitch only hands Recents to launchers that ship Quickstep, which needs the Lawnchair tree above. Still open: a VictorLinux PC status widget, which belongs in Victorious Browser (it holds the PC pairing), and DroidCommand recent tasks and pending approvals, which DroidCommand doesn't share yet.
 
+Home and widget redesign (owner OK'd the mockups, 2026-12-30): top bar cut to Network Monitor, Island, Settings and More; the row above the dock is Space, page dots, Fleet and Edit home; the widget page has a Home button, named widgets with a menu, and Suggested for you rows; the DroidCommand AI widget has an Ask box, icon buttons, a one-row layout and Get it / Turn on cards. Not tried on a phone yet.
+
 ## Nova 8.1.1 review (2026-12-23)
 
 The owner sent the Nova Launcher 8.1.1 APK to see what VictorLaunch could use. Only the manifest and the settings text were read to list features; no code was decompiled, and no Nova code, layouts, strings, icons or other assets are copied. Each item is rebuilt from scratch in VictorLaunch's own code. Already done or queued from Nova: R5, R6, R12 to R14, N2, N4, N5, N7, N8, N10, N12, N13, N15. One PR each.

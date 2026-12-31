@@ -141,7 +141,10 @@ class FleetPublicActionsTest {
     @Test
     fun smsComposeAndBrowserViewArePublicNoPermissionIntents() {
         val sms = FleetPublicActions.extras("com.victorious.sms")
-        assertEquals(listOf("Open", "Compose SMS"), sms.map { it.label })
+        assertEquals(listOf("Open", "Compose SMS", "Open dialer"), sms.map { it.label })
+        val dial = sms.first { it.id == "sms_dial" }
+        assertEquals("android.intent.action.DIAL", dial.action)
+        assertEquals(null, dial.dataUri)
         val compose = sms.first { it.id == "sms_compose" }
         assertEquals(FleetActionKind.SENDTO, compose.kind)
         assertEquals("android.intent.action.SENDTO", compose.action)
@@ -154,7 +157,7 @@ class FleetPublicActionsTest {
     @Test
     fun publishedShortcutsAreNotDuplicated() {
         val sms = FleetPublicActions.extras("com.victorious.sms", shortcutLabels = listOf("Compose"))
-        assertEquals(listOf("Open"), sms.map { it.label })
+        assertEquals(listOf("Open", "Open dialer"), sms.map { it.label })
         val browser = FleetPublicActions.extras("com.victorious.browser", shortcutLabels = listOf("Open new tab"))
         assertEquals(listOf("Open"), browser.map { it.label })
     }

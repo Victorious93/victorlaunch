@@ -116,6 +116,7 @@
         </intent>
         <package android:name="ai.droidcommand.app" />
         <package android:name="com.victorious.sms" />
+        <package android:name="com.victorious.bots" />
         <package android:name="com.victorious.browser" />
         <package android:name="com.victorious.mesh" />
         <package android:name="com.victorious.mango" />

@@ -229,6 +229,7 @@ object FleetPublicActions {
     const val ACTION_INFO = "android.settings.APPLICATION_DETAILS_SETTINGS"
     const val ACTION_SENDTO = "android.intent.action.SENDTO"
     const val ACTION_VIEW = "android.intent.action.VIEW"
+    const val ACTION_DIAL = "android.intent.action.DIAL"
 
     fun isFleetPackage(packageName: String): Boolean =
         KnownFleetApps.ALL.any { packageName in it.packages }
@@ -285,6 +286,16 @@ object FleetPublicActions {
                         kind = FleetActionKind.SENDTO,
                         action = ACTION_SENDTO,
                         dataUri = "smsto:",
+                    ),
+                    // VictorSMS is also a phone app: its keypad takes the public ACTION_DIAL. It
+                    // only opens the keypad; nothing is dialled until you press call there.
+                    FleetPublicAction(
+                        id = "sms_dial",
+                        label = "Open dialer",
+                        packageName = packageName,
+                        kind = FleetActionKind.VIEW,
+                        action = ACTION_DIAL,
+                        dataUri = null,
                     ),
                 )
             "com.victorious.browser" ->

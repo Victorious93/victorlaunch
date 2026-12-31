@@ -10,6 +10,12 @@ Victorious Framework · 2026-12-12. One PR per item. Merging publishes `debug-la
 | L4 | Move logic from `:app` to `:core` (done 2026-12-22: shell builders were already in `:core`; Island command parsing and checks now are too, in `IslandCommands`) | Keeps logic testable. | Island and network command building live in `:core` with tests. |
 | L5 | Release-signed build | Only debug builds exist. | Signed release from CI secrets, only when the owner asks. |
 
+## Victorious Store integration (2026-12-31)
+
+- [ ] VST1: recognize the official release and debug package IDs in the existing Store picker and App stores drawer category. Preserve the selected default; no extra permissions, data or background requests. Source implementation and focused tests; full CI and physical acceptance pending.
+- [ ] VST2: once VictoriousStore implements and verifies signed standard installation/update support, add an optional package-scoped, user-tapped catalog/detail handoff from Fleet and app long-press. Use the Store's documented explicit intent, validate the installed signer's independent pin before passing any package argument, preserve all standalone install/update flows for absent, unverified or outdated Store builds. No default replacement or automatic installation. Test absence, stale receipt, wrong signer and owner cancellation.
+- [ ] VST3: show update availability only from verified signed catalog or authenticated, bounded Store read-only status; unknown/stale data must be labeled. Never share the full installed-app inventory, account data or credentials. Do not add a second installer or scheduler. Keep the Store the owner of its download and update lifecycle.
+
 ## Headset (2026-12-17)
 
 | # | Item | Done when |

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -128,6 +129,23 @@ fun WidgetsPage(
                         modifier = Modifier.padding(start = 2.dp).size(18.dp),
                     )
                 }
+            }
+        }
+        Surface(
+            onClick = {
+                context.startActivity(android.content.Intent(context, com.victorious.launch.audio.MusicActivity::class.java))
+            },
+            shape = RoundedCornerShape(18.dp),
+            color = colors.surface.copy(alpha = 0.92f),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = colors.primary)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text("Music", color = colors.onBackground, fontWeight = FontWeight.SemiBold)
+                    Text("Open player or browse VictorFiles", color = colors.muted, fontSize = 12.sp)
+                }
+                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = colors.primary)
             }
         }
         entries.forEach { entry ->

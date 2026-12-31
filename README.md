@@ -250,3 +250,11 @@ Island screen → **Island firewall** → tick Island apps → **Turn on**, then
 ### Fleet Guide planning note
 
 The [Network Monitor roadmap](ROADMAP.md#network-monitor-and-optional-victorsignal-integration) keeps basic monitoring standalone. Optional VictorSignal summaries and shortcuts are planned. This entry changes no launcher behavior.
+
+### Fleet Guide — VictorLaunch Music
+
+Swipe right from the first Home page and tap **Music** on Widgets. **Choose audio** opens Android’s file picker.
+**VictorFiles** opens the file manager, where you can select songs and use **Share / export → VictorLaunch Music**.
+Review up to 200 tracks per selection. **Play selection** replaces the queue and starts playback. **Add to queue** keeps the current tracks.
+You can seek, shuffle, repeat, jump to a song or remove it. Closing the screen leaves playback running with media controls.
+The queue belongs to the running playback service. Choose files again after the session ends. No broad storage permission is required.

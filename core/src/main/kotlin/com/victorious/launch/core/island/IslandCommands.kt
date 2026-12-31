@@ -21,6 +21,9 @@ enum class IslandCommand(val wire: String, val needsPackage: Boolean) {
 
     /** Open the Island vault (encrypted files, key kept in Island) and turn on its Save to Island vault share target. */
     VAULT("vault", false),
+
+    /** Open the Island firewall screen inside Island, where the owner picks Island apps to cut off the internet. */
+    FIREWALL("firewall", false),
     ;
 
     companion object {

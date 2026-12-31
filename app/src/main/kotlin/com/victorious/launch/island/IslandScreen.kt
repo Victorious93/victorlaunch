@@ -124,6 +124,15 @@ fun IslandScreen(
                 island.openVault()
                 note = "Opened the Island vault inside Island."
             }) { Text("Open Island vault") }
+            Text("Island firewall (optional)", color = Cyan, modifier = Modifier.padding(top = 12.dp))
+            Text(
+                "Cut chosen Island apps off the internet with a VPN that runs inside Island. Android asks you to allow it first.",
+                color = Muted,
+                fontSize = 12.sp,
+            )
+            OutlinedButton(onClick = {
+                note = if (island.openFirewall()) "Opened the Island firewall inside Island." else com.victorious.launch.core.island.IslandOwnership.LEAVE_ALONE
+            }) { Text("Island firewall") }
             Text("Island's own lock (optional)", color = Cyan, modifier = Modifier.padding(top = 12.dp))
             Text(
                 "Give Island a lock of its own, separate from your phone's lock, so opening Island apps asks for it.",

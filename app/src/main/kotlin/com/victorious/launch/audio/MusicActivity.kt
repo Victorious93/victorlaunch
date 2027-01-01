@@ -26,7 +26,9 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.victorious.launch.theme.VictorLaunchTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
@@ -113,6 +115,64 @@ class MusicActivity : ComponentActivity() {
                 message = if (selection.isEmpty()) "Select at most $MAX_TRACKS tracks." else ""
             }
         }
+        val scope = rememberCoroutineScope()
+        val library = remember { MusicLibrary(applicationContext) }
+        var lists by remember { mutableStateOf<Playlists>(emptyMap()) }
+        var busy by remember { mutableStateOf(false) }
+        var expanded by remember { mutableStateOf(false) }
+        var deleting by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(Unit) {
+            lists = withContext(Dispatchers.IO) { runCatching { library.load() }.getOrDefault(emptyMap()) }
+        }
+        fun edit(name: String, tracks: List<String>?, toggle: Boolean = false) {
+            if (busy) return
+            busy = true
+            scope.launch {
+                try {
+                    lists = withContext(Dispatchers.IO) { library.change(name, tracks, toggle) }
+                    message = if (tracks == null) "Removed $name" else "Updated $name"
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: SecurityException) {
+                    message = "Temporary access only. Select the songs again with Choose audio or Scan folder before saving."
+                } catch (_: IllegalArgumentException) {
+                    message = "Use a new name and up to $MAX_TRACKS tracks."
+                } catch (_: Exception) {
+                    message = "Could not update your music library."
+                } finally {
+                    busy = false
+                }
+            }
+        }
+        val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
+            if (tree != null) scope.launch {
+                busy = true
+                try {
+                    val found = withContext(Dispatchers.IO) { scanMusic(tree) }
+                    selection = found.takeIf { it.size <= MAX_TRACKS }.orEmpty()
+                    message = when {
+                        found.size > MAX_TRACKS -> "Choose a folder with at most $MAX_TRACKS songs."
+                        found.isEmpty() -> "No audio in this folder. Open a subfolder to scan it."
+                        else -> ""
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    message = "Cannot scan that folder. Try Choose audio."
+                } finally {
+                    busy = false
+                }
+            }
+        }
+        deleting?.let { name ->
+            AlertDialog(
+                onDismissRequest = { deleting = null },
+                title = { Text("Remove $name?") },
+                text = { Text("Audio files will stay on your device.") },
+                confirmButton = { TextButton(onClick = { edit(name, null); deleting = null }) { Text("Remove") } },
+                dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            )
+        }
         val pending = selection
         var songs by remember(pending) { mutableStateOf<List<MediaItem>?>(null) }
         LaunchedEffect(pending) {
@@ -132,7 +192,28 @@ class MusicActivity : ComponentActivity() {
                     Button(onClick = { picker.launch(arrayOf("audio/*")) }) { Text("Choose audio") }
                     OutlinedButton(onClick = { browse() }) { Text("VictorFiles") }
                 }
-                if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
+                Row {
+                    TextButton(enabled = !busy, onClick = { folder.launch(null) }) { Text("Scan folder") }
+                    TextButton(onClick = { expanded = !expanded }) { Text("Library · ${lists.size}") }
+                }
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (message.isNotEmpty()) Text(message, style = MaterialTheme.typography.bodyMedium)
+                if (expanded && lists.isEmpty()) Text("Save the queue or tap the heart on a song to start your library.")
+            }
+            if (expanded) items(lists.size) { pos ->
+                val name = lists.keys.elementAt(pos)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        modifier = Modifier.weight(1f),
+                        enabled = !busy,
+                        onClick = {
+                            selection = lists.getValue(name).map(Uri::parse)
+                            expanded = false
+                            message = ""
+                        },
+                    ) { Text("$name · ${lists.getValue(name).size}") }
+                    IconButton(enabled = !busy, onClick = { deleting = name }) { Icon(Icons.Default.Delete, "Remove $name") }
+                }
             }
             if (pending.isNotEmpty()) item {
                 Card(Modifier.fillMaxWidth()) {
@@ -158,7 +239,12 @@ class MusicActivity : ComponentActivity() {
                 }
             }
             player?.let { controller ->
-                item { Playback(controller) }
+                item {
+                    Playback(controller, lists[FAVORITES].orEmpty().toSet(), busy,
+                        onFavorite = { edit(FAVORITES, listOf(it), true) },
+                        onSave = { name, ids -> edit(name, ids) },
+                    )
+                }
             }
         }
     }
@@ -170,7 +256,13 @@ private fun clock(ms: Long): String {
 }
 
 @Composable
-private fun Playback(player: Player) {
+private fun Playback(
+    player: Player,
+    favorites: Set<String>,
+    busy: Boolean,
+    onFavorite: (String) -> Unit,
+    onSave: (String, List<String>) -> Unit,
+) {
     var version by remember { mutableIntStateOf(0) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -184,6 +276,27 @@ private fun Playback(player: Player) {
         Text("Select songs in VictorFiles, then tap Share / export → VictorLaunch Music. Or choose audio from this phone.")
         return
     }
+    var naming by remember { mutableStateOf(false) }
+    if (naming) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { naming = false },
+            title = { Text("Save queue") },
+            text = {
+                Column {
+                    OutlinedTextField(value = name, onValueChange = { name = it.take(60) }, singleLine = true, label = { Text("Playlist name") })
+                    Text("Keeps read access to the selected files or scanned folder for later playback.")
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !busy && name.isNotBlank(), onClick = {
+                    onSave(name.trim(), tracks.map { it.mediaId })
+                    naming = false
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { naming = false }) { Text("Cancel") } },
+        )
+    }
     val index = player.currentMediaItemIndex
     val duration = player.duration.coerceAtLeast(0)
     var position by remember(index) { mutableLongStateOf(player.currentPosition) }
@@ -195,6 +308,7 @@ private fun Playback(player: Player) {
         } while (player.isPlaying)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MusicArtwork(player.mediaMetadata.artworkData)
         Text("NOW PLAYING", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
         Text(tracks.getOrNull(index)?.mediaMetadata?.title?.toString().orEmpty(), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (player.playerError != null) Text("Cannot play this track. Skip it or choose another file.", color = MaterialTheme.colorScheme.error)
@@ -230,12 +344,19 @@ private fun Playback(player: Player) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Queue · ${tracks.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            TextButton(enabled = !busy, onClick = { naming = true }) { Text("Save queue") }
             TextButton(onClick = { player.clearMediaItems() }) { Text("Clear") }
         }
         tracks.forEachIndexed { i, track ->
             Row(Modifier.fillMaxWidth().clickable { player.seekToDefaultPosition(i); player.prepare(); player.play() }, verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}   ${track.mediaMetadata.title}", modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = if (i == index) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                val favorite = track.mediaId in favorites
+                IconButton(enabled = !busy, onClick = { onFavorite(track.mediaId) }) {
+                    Icon(if (favorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        if (favorite) "Remove from Favorites" else "Save to Favorites",
+                        tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                }
                 IconButton(onClick = { player.removeMediaItem(i) }) { Icon(Icons.Default.Close, "Remove track ${i + 1}") }
             }
         }

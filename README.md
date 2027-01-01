@@ -259,3 +259,8 @@ Swipe right from the first Home page and tap **Music** on Widgets. **Choose audi
 Review up to 200 tracks per selection. **Play selection** replaces the queue and starts playback. **Add to queue** keeps the current tracks.
 You can seek, shuffle, repeat, jump to a song or remove it. Closing the screen leaves playback running with media controls.
 The queue belongs to the running playback service. Choose files again after the session ends. No broad storage permission is required.
+
+### Fleet Guide — Music controls on Home
+
+When Music has a queue, the main Home page shows a mini player. Tap the title for the full player or use previous, play/pause and next. Clear the queue to hide it.
+With the DroidCommand assistant add-on enabled, a verified DroidCommand AI build can request play, pause, next or previous for the current queue. The private playback service stays internal. No file, title or playlist goes to the assistant.

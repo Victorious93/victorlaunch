@@ -9,6 +9,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.victorious.launch.audio.MusicControls
 import com.victorious.launch.audio.MusicService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -51,7 +52,19 @@ class MusicSessionTest {
             instrumentation.runOnMainSync {
                 assertEquals(2, player.mediaItemCount)
                 assertEquals(1000L, player.duration)
-                player.seekToNextMediaItem()
+                assertTrue(MusicControls.state.value?.hasNext == true)
+                assertEquals(android.app.Activity.RESULT_CANCELED, MusicControls.applyCommand("DELETE"))
+                assertEquals(android.app.Activity.RESULT_OK, MusicControls.applyCommand("NEXT"))
+                assertEquals(MusicControls.END, MusicControls.applyCommand("NEXT"))
+                assertEquals(android.app.Activity.RESULT_OK, MusicControls.applyCommand("PAUSE"))
+            }
+            val until = SystemClock.elapsedRealtime() + 5000
+            var moved = false
+            while (!moved && SystemClock.elapsedRealtime() < until) {
+                SystemClock.sleep(50)
+                instrumentation.runOnMainSync { moved = player.currentMediaItemIndex == 1 }
+            }
+            instrumentation.runOnMainSync {
                 assertEquals(1, player.currentMediaItemIndex)
                 player.clearMediaItems()
             }

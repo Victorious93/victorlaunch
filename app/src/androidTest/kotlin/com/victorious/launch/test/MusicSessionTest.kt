@@ -11,6 +11,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.victorious.launch.audio.MusicControls
 import com.victorious.launch.audio.MusicService
+import com.victorious.launch.audio.MusicLibrary
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,6 +24,20 @@ import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class MusicSessionTest {
+    @Test fun cannotSaveUnpersistableShareOrLeavePartialPlaylist() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val library = MusicLibrary(context)
+        val before = library.load()
+        val name = "No grant ${System.nanoTime()}"
+        val error = runBlocking {
+            runCatching {
+                library.change(name, listOf("content://ai.victorious.filemanager.files/external/ungranted.mp3"))
+            }.exceptionOrNull()
+        }
+        assertTrue("Expected Android to refuse an ungranted URI", error is SecurityException)
+        assertEquals(before, library.load())
+    }
+
     @Test fun preparesAndSeeksSilentQueueThroughPrivateService() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext

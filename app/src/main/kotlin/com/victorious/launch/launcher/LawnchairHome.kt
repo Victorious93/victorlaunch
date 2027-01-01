@@ -826,6 +826,9 @@ fun LawnchairWorkspace(
                 }
             }
             SpacePanelRow(settings, panels, onOpenSearch, onDeveloper)
+            if (pagerState.currentPage == mainPagerPage) {
+                com.victorious.launch.audio.MusicMiniPlayer()
+            }
             if (look.homeSearchBar) {
                 HomeSearchBar(
                     activity = activity,

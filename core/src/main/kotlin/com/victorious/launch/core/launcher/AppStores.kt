@@ -12,6 +12,8 @@ object AppStores {
     /** Stores that may not declare CATEGORY_APP_MARKET; only used when they are installed. */
     val KNOWN: Map<String, String> =
         mapOf(
+            "com.victorious.store" to "Victorious Store",
+            "com.victorious.store.debug" to "Victorious Store (debug)",
             "com.android.vending" to "Google Play Store",
             "org.fdroid.fdroid" to "F-Droid",
             "org.fdroid.basic" to "F-Droid Basic",

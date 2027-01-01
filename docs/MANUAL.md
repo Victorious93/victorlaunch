@@ -727,7 +727,7 @@ it off). From left to right:
 - **Assistant**: opens your phone's assistant (whatever Android has set as the default).
 - **Store**: opens an app store. If you have one store, it opens. If you have several (Play Store,
   F-Droid, Aurora, Galaxy Store, Obtainium and so on), VictorLaunch asks which, with **Always use
-  this store**. Long-press the store button to forget that choice and pick again.
+  this store**. Long-press the store button to forget that choice and pick again. Installed Victorious Store release and debug builds now appear separately in this picker and the App stores category; choosing one opens its normal launcher screen. This does not share an app list, start an installation, change an existing default, or replace the current Fleet Install / Update path. Store installation and update support are still planned in VictoriousStore.
 - Today's date.
 
 The drawer's search field, above the Home and Island tabs, has the same assistant and store buttons next to its mic. Stores are found from

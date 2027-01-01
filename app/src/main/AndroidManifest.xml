@@ -24,6 +24,7 @@
       Fleet Install / Update runs as a WorkManager job that keeps going after you leave the
       screen; on Android 14+ its progress notification needs the dataSync foreground type.
     -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
@@ -218,6 +219,32 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.VictorLaunch"
         tools:targetApi="35">
+
+        <service
+            android:name=".audio.MusicService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+        <activity
+            android:name=".audio.MusicActivity"
+            android:exported="true"
+            android:label="VictorLaunch Music"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".launcher.HomeActivity"

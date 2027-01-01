@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -113,6 +114,19 @@ fun WidgetsPage(
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Widgets", color = colors.onBackground, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Surface(
+                onClick = {
+                    context.startActivity(android.content.Intent(context, com.victorious.launch.audio.MusicActivity::class.java))
+                },
+                shape = RoundedCornerShape(20.dp),
+                color = colors.surface.copy(alpha = 0.92f),
+                modifier = Modifier.padding(end = 6.dp).height(40.dp),
+            ) {
+                Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                    Text("Music", color = colors.onBackground, fontSize = 13.sp)
+                }
+            }
             Surface(
                 onClick = onHome,
                 shape = RoundedCornerShape(20.dp),

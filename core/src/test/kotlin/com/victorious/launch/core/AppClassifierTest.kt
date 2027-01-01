@@ -116,6 +116,8 @@ class AppClassifierTest {
 
     @Test
     fun appStoresGetTheirOwnCategory() {
+        assertEquals(AppCategory.APP_STORES, cat("com.victorious.store", "Victorious Store"))
+        assertEquals(AppCategory.APP_STORES, cat("com.victorious.store.debug", "Victorious Store (debug)"))
         assertEquals(AppCategory.APP_STORES, cat("org.fdroid.fdroid", "F-Droid"))
         assertEquals(AppCategory.APP_STORES, cat("com.looker.droidify", "Droid-ify"))
         assertEquals(AppCategory.APP_STORES, cat("com.aurora.store", "Aurora Store"))

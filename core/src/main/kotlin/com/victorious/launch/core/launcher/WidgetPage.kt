@@ -78,6 +78,8 @@ data class WidgetSuggestion(
 object WidgetSuggestions {
     const val PYRA_CLAW = "com.victorious.pyraclaw"
     const val BROWSER = "com.victorious.browser"
+    const val VICTORBOTS = "com.victorious.bots"
+    const val DROIDCOMMAND = "ai.droidcommand.app"
 
     val ALL: List<WidgetSuggestion> =
         listOf(
@@ -86,6 +88,8 @@ object WidgetSuggestions {
             WidgetSuggestion("droidcommand", "DroidCommand AI", "Ask, chat and quick tools", null, "com.victorious.launch.widgets.DroidCommandWidget"),
             WidgetSuggestion("routervpn", "Router VPN", "Your router's VPN, through Victorious Mesh or VictorMango", null, "com.victorious.launch.widgets.MeshVpnWidget"),
             WidgetSuggestion("security", "Security status", "Screen lock, Island and locked apps", null, "com.victorious.launch.widgets.SecurityWidget"),
+            WidgetSuggestion("victorbots", "VictorBots", "Ask one of your bots from home", VICTORBOTS, "com.victorious.bots.AskWidget"),
+            WidgetSuggestion("droidcommand_status", "DroidCommand status", "DroidCommand's one-line status; a tap opens Chat", DROIDCOMMAND, "ai.droidcommand.app.widget.StatusWidgetProvider"),
         )
 
     /**

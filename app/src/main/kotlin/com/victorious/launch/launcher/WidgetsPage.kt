@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.outlined.VpnKey
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Button
@@ -215,6 +216,8 @@ private fun suggestionIcon(id: String): ImageVector =
         "droidcommand" -> Icons.Outlined.AutoAwesome
         "routervpn" -> Icons.Outlined.VpnKey
         "security" -> Icons.Outlined.Shield
+        "victorbots" -> Icons.Outlined.SmartToy
+        "droidcommand_status" -> Icons.Outlined.AutoAwesome
         else -> Icons.Outlined.Widgets
     }
 
@@ -223,7 +226,7 @@ private fun SuggestionRow(s: WidgetSuggestion, enabled: Boolean, onAdd: () -> Un
     val colors = LocalFleetColors.current
     val tint =
         when (s.key) {
-            "droidcommand", "pyraclaw" -> colors.secondary
+            "droidcommand", "droidcommand_status", "pyraclaw", "victorbots" -> colors.secondary
             "routervpn" -> colors.stale
             else -> colors.primary
         }

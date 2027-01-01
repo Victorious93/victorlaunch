@@ -9,14 +9,22 @@ sealed class SearchExtra {
     data class UnitConversion(val text: String, val result: String) : SearchExtra()
 
     data class Web(val query: String) : SearchExtra()
+
+    /** Hand the query to VictorBots' own Ask a bot screen, only when tapped. */
+    data class AskBot(val query: String) : SearchExtra()
 }
 
 data class SearchExtrasConfig(
     val calculator: Boolean = true,
     val webFallback: Boolean = true,
+    /** VictorBots is installed and its Ask a bot screen can take the query. */
+    val askBot: Boolean = false,
 )
 
 object SearchExtras {
+    /** Longer text belongs in VictorBots itself, not a search box. */
+    const val MAX_ASK_CHARS = 2_000
+
     fun forQuery(query: String, config: SearchExtrasConfig = SearchExtrasConfig()): List<SearchExtra> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
@@ -31,6 +39,7 @@ object SearchExtras {
                 Calculator.evaluate(q)?.let { out += SearchExtra.Calculation(q, Calculator.format(it)) }
             }
         }
+        if (config.askBot && q.length <= MAX_ASK_CHARS) out += SearchExtra.AskBot(q)
         if (config.webFallback) out += SearchExtra.Web(q)
         return out
     }

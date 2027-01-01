@@ -111,4 +111,16 @@ class SearchExtrasTest {
             SearchExtras.forQuery("2+2", SearchExtrasConfig(calculator = false)),
         )
     }
+
+    @Test
+    fun askBotRow_onlyWhenVictorBotsCanTakeIt() {
+        val on = SearchExtrasConfig(calculator = false, askBot = true)
+        assertEquals(listOf(SearchExtra.AskBot("plan my week"), SearchExtra.Web("plan my week")), SearchExtras.forQuery("  plan my week ", on))
+        assertEquals(listOf(SearchExtra.Web("plan my week")), SearchExtras.forQuery("plan my week", SearchExtrasConfig(calculator = false)))
+        // The command palette and empty queries never reach a bot.
+        assertEquals(emptyList<SearchExtra>(), SearchExtras.forQuery(">logcat", on))
+        assertEquals(emptyList<SearchExtra>(), SearchExtras.forQuery("   ", on))
+        val long = "a".repeat(SearchExtras.MAX_ASK_CHARS + 1)
+        assertEquals(listOf(SearchExtra.Web(long)), SearchExtras.forQuery(long, on))
+    }
 }

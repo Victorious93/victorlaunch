@@ -856,6 +856,10 @@ Settings → **Fleet theme**.
    tap. Settings → **Search** turns either row off. `>` queries stay with the command palette and are
    never sent to the web. [Certain] the parser, units and URLs are unit-tested. [Guessing] Not tested
    on a phone yet.
+   With VictorBots installed, an **Ask VictorBots** row sits above the web row. Tapping it hands your
+   words to VictorBots' own **Ask a bot** screen, where you pick the bot; nothing goes to VictorBots
+   until you tap. VictorBots has no published release yet, so VictorLaunch can't check its signing key;
+   the row only shows when the installed VictorBots has that screen.
 
 7. **Contacts (optional, off by default).** Settings → **Contacts in search** → turn on, read the note,
    then allow Contacts when Android asks. Drawer search then lists up to three matching contacts by
@@ -943,7 +947,7 @@ device-tested.
 Long-press a fleet app (Mesh, Mango, Victorious Browser, VictorSMS, and the other known fleet packages) for extra actions. These use only **public** intents and shortcuts the app itself publishes:
 
 - **Open** and **App info** are always offered (safe, no extra permissions).
-- VictorSMS: **Compose SMS** via the public `ACTION_SENDTO` / `smsto:` intent, unless the app already publishes a Compose shortcut.
+- VictorSMS: **Compose SMS** via the public `ACTION_SENDTO` / `smsto:` intent, unless the app already publishes a Compose shortcut, and **Open dialer** via the public `ACTION_DIAL`, which opens VictorSMS's keypad and dials nothing by itself.
 - Victorious Browser: **Open new tab** via public `ACTION_VIEW` / `https://`, unless a similar shortcut exists.
 - **Mesh VPN on** / **Mesh VPN off** (Victorious Mesh, `com.victorious.mesh`): shown only if the app publishes static shortcuts `mesh_connect` / `mesh_disconnect`, or if `PackageManager` can resolve `com.victorious.mesh.action.MESH_CONNECT` / `MESH_DISCONNECT` (preferred component `com.victorious.mesh/com.tailscale.ipn.launch.MeshControlActivity`; falls back to whatever exported activity resolves). Shortcuts win when both exist. Mesh shows its own confirm; the first connect may show Android's VPN prompt. Hidden while Mesh has not shipped those contracts.
 - **Router VPN on** / **Router VPN off** (VictorMango, `com.victorious.mango`): same rule for shortcuts `vpn_on` / `vpn_off`, else `com.victorious.mango.action.VPN_ON` / `VPN_OFF` on `.VpnToggleActivity` when that resolves. If only `VPN_TOGGLE` resolves, a single **Router VPN on/off** item is shown. Distinct from Mesh. VictorMango confirms in its own UI. Hidden until Mango ships the contract.
@@ -961,7 +965,7 @@ Tap **Fleet** (the hub icon) on the row above the dock. It opens full screen ove
 
 ### Widget page
 
-Swipe right from the first home page (its page dot is the hollow one; **Home** at the top goes back). The page starts empty. Under **Suggested for you** each fleet widget whose app is installed has an **Add** button: Pyra Claw dashboard, VictorLinux PC (from Victorious Browser), DroidCommand AI, Router VPN and Security status. **Add any widget** opens the widget list, so any Android widget can go here too.
+Swipe right from the first home page (its page dot is the hollow one; **Home** at the top goes back). The page starts empty. Under **Suggested for you** each fleet widget whose app is installed has an **Add** button: Pyra Claw dashboard, VictorLinux PC (from Victorious Browser), DroidCommand AI, Router VPN, Security status, VictorBots (its own Ask widget) and DroidCommand status (DroidCommand's own one-line status widget). **Add any widget** opens the widget list, so any Android widget can go here too.
 
 - Widgets stack full width, top to bottom, each under its name. Each one's **⋮** menu offers **Taller**, **Shorter**, **Move up**, **Move down** and **Remove**. Up to 20 widgets.
 - The first time you add a widget from an app, Android may ask whether VictorLaunch may create widgets. No new permission is involved.

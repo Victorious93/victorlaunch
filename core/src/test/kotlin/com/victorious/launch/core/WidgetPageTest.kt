@@ -54,6 +54,17 @@ class WidgetPageTest {
         assertEquals(listOf("pyraclaw", "security"), keys)
         assertTrue(WidgetSuggestions.available(emptySet(), emptySet(), self).isEmpty())
     }
+
+    @Test
+    fun offersVictorBotsAndDroidCommandStatusWidgets() {
+        val self = "com.victorious.launch"
+        val installed =
+            setOf(
+                WidgetSuggestions.VICTORBOTS to "com.victorious.bots.AskWidget",
+                WidgetSuggestions.DROIDCOMMAND to "ai.droidcommand.app.widget.StatusWidgetProvider",
+            )
+        assertEquals(listOf("victorbots", "droidcommand_status"), WidgetSuggestions.available(installed, emptySet(), self).map { it.key })
+    }
 }
 
 class SecurityStatusTest {

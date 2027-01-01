@@ -264,3 +264,9 @@ The queue belongs to the running playback service. Choose files again after the 
 
 When Music has a queue, the main Home page shows a mini player. Tap the title for the full player or use previous, play/pause and next. Clear the queue to hide it.
 With the DroidCommand assistant add-on enabled, a verified DroidCommand AI build can request play, pause, next or previous for the current queue. The private playback service stays internal. No file, title or playlist goes to the assistant.
+
+### Fleet Guide — Music library
+
+In Widgets → Music, use **Choose audio** for individual files or **Scan folder** for up to 200 audio tracks directly inside a selected folder. Subfolders are separate. Review the selection, then play it or add it to the queue.
+Tap a heart to toggle Favorites or **Save queue** to create a named playlist. Open **Library** to review saved tracks before playing. Embedded artwork appears when the player supplies it.
+Saving retains read access to the chosen files or folder. Temporary shares from VictorFiles can play immediately. If access cannot be retained, reselect those songs with the Android picker. Removing a playlist leaves the original audio alone.
